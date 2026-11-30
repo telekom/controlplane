@@ -20,6 +20,9 @@ import (
 	"github.com/telekom/controlplane/common/pkg/util/labelutil"
 )
 
+// registrationWatchSelector selects registrations that may compete with obj for a basePath. It matches the
+// normalized spec.basePath and, if different, obj's current basePath label, which can still hold the previous
+// path, so registrations at both the old and the new path are reconciled.
 func registrationWatchSelector(obj client.Object, basePath string) (client.ListOption, error) {
 	paths := []string{labelutil.NormalizeLabelValue(basePath)}
 	if label, ok := obj.GetLabels()[agenticv1.BasePathLabelKey]; ok && label != paths[0] {
@@ -33,6 +36,9 @@ func registrationWatchSelector(obj client.Object, basePath string) (client.ListO
 	return client.MatchingLabelsSelector{Selector: selector}, nil
 }
 
+// enqueueMappedObjects enqueues the requests returned by mapFunc. On update it maps both the old and the new
+// object, so registrations that competed at the previous basePath or labels are reconciled too, for example
+// to let a blocked registration take over.
 func enqueueMappedObjects(mapFunc func(context.Context, client.Object) []reconcile.Request) handler.EventHandler {
 	enqueue := func(ctx context.Context, q workqueue.TypedRateLimitingInterface[reconcile.Request], objs ...client.Object) {
 		for _, obj := range objs {
