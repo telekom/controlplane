@@ -1,0 +1,19 @@
+gateway/internal/controller/controller_test.go
+  s_e4aa9506cd4245::t_9df8d3d2bc1166 128-130,134,136-141
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.14",
+  "base_commit_sha": "72060188cdc5b9db4a5e096aa00bf3ed006f6cab",
+  "prompts": {},
+  "sessions": {
+    "s_e4aa9506cd4245": {
+      "agent_id": {
+        "tool": "github-copilot-cli",
+        "id": "1a1a23f5-ff54-4637-a226-9a9de59b27f7",
+        "model": "unknown"
+      },
+      "human_author": "Ron Gummich <ron.gummich@telekom.de>"
+    }
+  }
+}
