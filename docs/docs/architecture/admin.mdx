@@ -43,7 +43,7 @@ With **Secret-Manager enabled**, the secret is stored at the stable shared-scope
 
 When an existing rover Client references an environment-scoped rover secret, reconciliation resolves it and seeds the shared path if it is missing. It switches the Client to the shared reference only when the shared value matches; if the values differ, it keeps the existing reference and emits a `SharedRoverSecretMismatch` warning event. Inline secrets remain unchanged. The reserved scope name `shared` must not be used as an Environment name.
 
-When Secret-Manager is disabled, rover credentials remain inline. A follower Client adopts the leader's inline secret, ensuring that every Zone sharing the Keycloak client uses the same credential. Rotate a Secret-Manager-backed rover credential by updating the shared path; Identity Clients and Gateways resolve the new value on their next reconciliation. The shared Secret-Manager entry is retained after Zone deletion.
+When Secret-Manager is disabled, rover credentials remain inline and are not shared. Zones sharing a Keycloak therefore require Secret-Manager; otherwise follower rover Clients report `client secret differs from leader`. Rotate a Secret-Manager-backed rover credential by updating the shared path; Identity Clients and Gateways resolve the new value on their next reconciliation. The shared Secret-Manager entry is retained after Zone deletion.
 
 With **Secret-Manager disabled**, credentials are kept inline on the client and gateways. Reconciliation still preserves an existing client's secret, but recreating a manually deleted client generates a new one. With Secret-Manager enabled, recreation reuses the stored value instead.
 

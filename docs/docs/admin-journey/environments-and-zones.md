@@ -170,7 +170,7 @@ flowchart TD
     K -->|No| M["Remove the Keycloak object after its last live owner is removed"]
 ```
 
-Zones configured with the exact same Keycloak Admin URL share the internal `rover` realm, its gateway admin client (`rover`), and its Event admin client (default ID `horizon-quasar`).
+Zones configured with the exact same Keycloak Admin URL share the internal `rover` realm, its gateway admin client (`rover`), and its Event admin client (default ID `horizon-quasar`). Sharing these credentials requires Secret-Manager.
 
 ```mermaid
 flowchart TD
@@ -178,11 +178,11 @@ flowchart TD
     B --> C["Share the gateway admin and Event admin clients"]
     C --> D["Handle credentials for each client separately"]
     D --> E{"Is Secret-Manager enabled?"}
-    E -->|No| F["One Zone supplies the credential; other Zones use it"]
+    E -->|No| F["Credentials are not shared; follower clients are not ready"]
     E -->|Yes| G{"Does a shared credential already exist?"}
     G -->|Yes| H{"Does an existing Zone credential differ?"}
     H -->|Yes| I["Keep the existing credential and record a warning"]
-    H -->|No| J["Use the shared credential"]
+    H -->|No| N
     G -->|No| K{"Does a Zone already have a credential?"}
     K -->|Yes| L["Use its value for the shared credential"]
     K -->|No| M["Create a shared credential"]

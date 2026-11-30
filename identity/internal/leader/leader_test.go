@@ -101,6 +101,22 @@ var _ = Describe("leader election", func() {
 		Expect(ElectRealm(peers)).To(HaveField("Namespace", "env-a--zone"))
 	})
 
+	It("finds peers on the same IdentityProvider after it was deleted", func() {
+		idp := identityProvider("env-a", "idp", "https://kc.example.com/auth")
+		deleting := realm("env-a--zone-a", idp, time.Unix(0, 0))
+		deleting.Status.AdminUrl = idp.Spec.AdminUrl
+		peer := realm("env-a--zone-b", idp, time.Unix(1, 0))
+		reader := indexedReader(deleting, peer)
+
+		peers, err := RealmPeersForRealm(context.Background(), reader, deleting)
+
+		Expect(err).NotTo(HaveOccurred())
+		Expect(peers).To(ConsistOf(
+			HaveField("ObjectMeta.Namespace", "env-a--zone-a"),
+			HaveField("ObjectMeta.Namespace", "env-a--zone-b"),
+		))
+	})
+
 	It("limits the reconciled-Keycloak group to the realm's status admin URL", func() {
 		idpOld := identityProvider("env-a", "idp-old", "https://old.example.com/auth")
 		idpNew := identityProvider("env-b", "idp", "https://new.example.com/auth")

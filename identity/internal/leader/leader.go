@@ -75,7 +75,12 @@ func RealmPeersForRealm(ctx context.Context, reader client.Reader, realm *identi
 	}
 
 	if realm.Status.AdminUrl != "" {
-		previousPeers, err := liveRealmsForAdminURL(ctx, reader, realm.Status.AdminUrl, realm.Name)
+		// Realms on a deleted IdentityProvider are only found through the recorded reference.
+		var recordedIdp []string
+		if realm.Spec.IdentityProvider != nil {
+			recordedIdp = append(recordedIdp, realm.Spec.IdentityProvider.String())
+		}
+		previousPeers, err := liveRealmsForAdminURL(ctx, reader, realm.Status.AdminUrl, realm.Name, recordedIdp...)
 		if err != nil {
 			return nil, err
 		}

@@ -8,7 +8,6 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"strings"
 
 	"github.com/pkg/errors"
 	admissionv1 "k8s.io/api/admission/v1"
@@ -27,8 +26,6 @@ import (
 	"github.com/telekom/controlplane/event/internal/handler/util"
 	secretsapi "github.com/telekom/controlplane/secret-manager/api"
 )
-
-const sharedSecretScope = "shared"
 
 var log = logf.Log.WithName("eventconfig-resource")
 
@@ -117,6 +114,10 @@ func (d *EventConfigCustomDefaulter) OnboardSecrets(ctx context.Context, eventCf
 
 	// Proxy zones have no admin client of their own; they forward config
 	// traffic to their target zone, so no admin secret is onboarded.
+	//
+	// An admin client in the rover realm is one Keycloak client shared by all Environments
+	// on that Keycloak. Its secret therefore lives in the shared Secret-Manager scope
+	// instead of the Environment's scope, so every Environment resolves the same value.
 	roverAdminClient := eventCfg.Spec.Local != nil &&
 		eventCfg.Spec.Local.Admin.Client.Realm.Name == util.RoverRealmName
 	needsAdminSecret := eventCfg.Spec.Local != nil &&
@@ -177,19 +178,19 @@ func (d *EventConfigCustomDefaulter) OnboardSecrets(ctx context.Context, eventCf
 	return nil
 }
 
+// onboardRoverAdminSecret points the shared rover Event admin client at its secret in the
+// shared Secret-Manager scope. An explicit or rotated value is stored there, and an empty value
+// reuses the shared value or creates it. A legacy Environment-scoped reference is migrated by
+// migrateRoverAdminSecret. References to any other secret are user-managed and kept unchanged.
 func (d *EventConfigCustomDefaulter) onboardRoverAdminSecret(ctx context.Context, envName, zoneName, path string, secret *string) error {
-	sharedRef := sharedSecretRef(path)
+	sharedRef := secretsapi.SharedSecretRef(path)
 	if secretsapi.IsRef(*secret) {
-		if *secret == sharedRef {
-			return nil
-		}
-		if !isEnvironmentSecretRef(*secret, envName, path) {
+		if *secret == sharedRef || !secretsapi.IsEnvironmentSecretRef(*secret, envName, path) {
 			return nil
 		}
 		return d.migrateRoverAdminSecret(ctx, zoneName, path, *secret, sharedRef, secret)
 	}
 
-	var secretValue string
 	if *secret == "" {
 		_, err := d.secretManager.Get(ctx, sharedRef)
 		if err == nil {
@@ -206,7 +207,7 @@ func (d *EventConfigCustomDefaulter) onboardRoverAdminSecret(ctx context.Context
 	if err != nil {
 		return errors.Wrap(err, "failed to determine rover Event admin client secret")
 	}
-	if _, err := d.secretManager.UpsertEnvironment(ctx, sharedSecretScope,
+	if _, err := d.secretManager.UpsertEnvironment(ctx, secretsapi.SharedScope,
 		secretsapi.WithMergeStrategy(),
 		secretsapi.WithSecretValue(path, secretValue)); err != nil {
 		return errors.Wrap(err, "failed to store shared rover Event admin client secret")
@@ -216,6 +217,10 @@ func (d *EventConfigCustomDefaulter) onboardRoverAdminSecret(ctx context.Context
 	return nil
 }
 
+// migrateRoverAdminSecret moves a legacy Environment-scoped reference to the shared one. The
+// legacy value seeds the shared entry when it is missing. When the shared entry holds a
+// different value, the legacy reference is kept so the credential is not replaced.
+// TODO: this function can be deleted once all EventConfigs use the shared reference.
 func (d *EventConfigCustomDefaulter) migrateRoverAdminSecret(ctx context.Context, zoneName, path, existingRef, sharedRef string, secret *string) error {
 	legacyValue, err := d.secretManager.Get(ctx, existingRef)
 	if err != nil {
@@ -235,26 +240,13 @@ func (d *EventConfigCustomDefaulter) migrateRoverAdminSecret(ctx context.Context
 		return errors.Wrap(err, "failed to read shared rover Event admin client secret")
 	}
 
-	if _, err := d.secretManager.UpsertEnvironment(ctx, sharedSecretScope,
+	if _, err := d.secretManager.UpsertEnvironment(ctx, secretsapi.SharedScope,
 		secretsapi.WithMergeStrategy(),
 		secretsapi.WithSecretValue(path, legacyValue)); err != nil {
 		return errors.Wrap(err, "failed to seed shared rover Event admin client secret")
 	}
 	*secret = sharedRef
 	return nil
-}
-
-func sharedSecretRef(path string) string {
-	return secretsapi.ToRef(sharedSecretScope + ":::" + path + ":")
-}
-
-func isEnvironmentSecretRef(ref, envName, path string) bool {
-	id, ok := secretsapi.FromRef(ref)
-	if !ok {
-		return false
-	}
-	scopedPath, _ := secretsapi.FromRef(secretsapi.ToRef(envName + ":::" + path + ":"))
-	return strings.HasPrefix(id, scopedPath) && !strings.Contains(strings.TrimPrefix(id, scopedPath), ":")
 }
 
 // Default implements webhook.CustomDefaulter so a webhook will be registered for the Kind EventConfig.
