@@ -104,7 +104,7 @@ func walk(path string, desired, current any, diffs *[]Diff) {
 		dm, dIsMap = map[string]any{}, true
 	}
 	if dIsMap && cIsMap {
-		keys := make([]string, 0, len(dm)+len(cm))
+		keys := make([]string, 0, len(dm))
 		for k := range dm {
 			keys = append(keys, k)
 		}
