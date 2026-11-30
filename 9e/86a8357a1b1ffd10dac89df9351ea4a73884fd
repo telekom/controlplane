@@ -1,0 +1,153 @@
+gateway/pkg/kong/client/plugin/ratelimit.go
+  s_e4aa9506cd4245::t_c4f69e7b104b82 68-69,131-133,135-136,145-159
+gateway/pkg/kong/client/plugin/acl.go
+  s_e4aa9506cd4245::t_c4f69e7b104b82 82-91
+gateway/pkg/kong/client/realm_route_test.go
+  s_e4aa9506cd4245::t_c4f69e7b104b82 1-788
+docs/design/gateway-realm.md
+  s_e4aa9506cd4245::t_c4f69e7b104b82 1-444
+gateway/pkg/kong/client/located_entity.go
+  s_e4aa9506cd4245::t_c4f69e7b104b82 1-114
+gateway/pkg/kong/client/plugin/jwt.go
+  s_e4aa9506cd4245::t_c4f69e7b104b82 85-94
+gateway/pkg/kong/client/plugin_cleanup_test.go
+  s_e4aa9506cd4245::t_c4f69e7b104b82 69-81
+gateway/pkg/kong/legacy/testdata/java-routes/default-api.yaml
+  s_e4aa9506cd4245::t_c4f69e7b104b82 1-40
+gateway/pkg/kong/client/route.go
+  s_e4aa9506cd4245::t_c4f69e7b104b82 13-14,17,20-130,136-151,155,167,194,203-214,218-232,234-237,239-278,285-286,288-289,296
+gateway/pkg/kong/client/plugin/request_termination.go
+  s_e4aa9506cd4245::t_c4f69e7b104b82 45-54
+gateway/pkg/kong/client/realm_route_errors_test.go
+  s_e4aa9506cd4245::t_c4f69e7b104b82 1-130
+gateway/pkg/kong/client/kongclient.go
+  s_e4aa9506cd4245::t_c4f69e7b104b82 19-20,49,56-57,61-62,78,81-96
+gateway/pkg/kong/legacy/testdata/java-routes/default-ai.yaml
+  s_e4aa9506cd4245::t_c4f69e7b104b82 1-40
+gateway/internal/features/feature/circuit_breaker.go
+  s_e4aa9506cd4245::t_c4f69e7b104b82 46-48,56,59,72-73,75-76,79-83,85,97,100,103-105,138,142,149,153,158-169,171
+gateway/pkg/kong/client/plugin.go
+  s_e4aa9506cd4245::t_c4f69e7b104b82 37-40,45,57-61,137-161,264-265,293,301,406,408
+gateway/pkg/kong/client/response.go
+  s_e4aa9506cd4245::t_c4f69e7b104b82 8,61-63,65,71-73,76-86,89-93
+gateway/api/v1/gateway_types.go
+  s_e4aa9506cd4245::t_c4f69e7b104b82 28-29,36-42
+gateway/Makefile
+  s_e4aa9506cd4245::t_c4f69e7b104b82 66,68
+gateway/pkg/kong/client/helpers_test.go
+  s_e4aa9506cd4245::t_c4f69e7b104b82 8-9,54-58
+gateway/internal/features/builder_test.go
+  s_e4aa9506cd4245::t_c4f69e7b104b82 15,388-537
+gateway/internal/features/builder.go
+  s_e4aa9506cd4245::t_c4f69e7b104b82 19-25,58,237,291-295,301-316,320,341
+gateway/pkg/kong/client/plugin_discovery.go
+  s_e4aa9506cd4245::t_c4f69e7b104b82 18,22-25,156,168-186,188,190-195,197,199,201-210,212,214-221,223-226,228-252,255-263
+gateway/pkg/kong/legacy/testdata/legacy-naming.yaml
+  s_e4aa9506cd4245::t_c4f69e7b104b82 1-20
+gateway/api/v1/zz_generated.deepcopy.go
+  s_e4aa9506cd4245::t_c4f69e7b104b82 828,980-1006,1111-1124
+gateway/config/samples/legacy_naming_configmap.yaml
+  s_e4aa9506cd4245::t_c4f69e7b104b82 1-28
+gateway/pkg/kong/legacy/migrator_test.go
+  s_e4aa9506cd4245::t_c4f69e7b104b82 1-182
+gateway/pkg/kong/legacy/testdata/java-routes/bond-publish.yaml
+  s_e4aa9506cd4245::t_c4f69e7b104b82 1-40
+gateway/api/v1/route_types.go
+  s_e4aa9506cd4245::t_c4f69e7b104b82 88,127-147,167-168,170-203,281-337
+gateway/internal/features/feature/circuit_breaker_test.go
+  s_e4aa9506cd4245::t_c4f69e7b104b82 21,32,39-45,48-50,54-60,62-73,75-77,82-85,87-88,91-105,107-110,112-114,116,119-128,130-132,135,137,139,141-142,144-145,150,155-160,162,166-172,181-221
+docs/docs/architecture/gateway.mdx
+  s_e4aa9506cd4245::t_c4f69e7b104b82 127-263,266-272,276-305,307,309,312,319,329,331,335,367
+gateway/pkg/kong/client/mock/mock_KongAdminApi.go
+  s_e4aa9506cd4245::t_c4f69e7b104b82 993-1290,1362-1435
+gateway/pkg/kong/legacy/testdata/java-routes/bond-voyager.yaml
+  s_e4aa9506cd4245::t_c4f69e7b104b82 1-40
+gateway/internal/controller/controller_test.go
+  s_e4aa9506cd4245::t_c4f69e7b104b82 10-11,13,120-251
+gateway/pkg/kong/client/plugin_helpers_test.go
+  s_e4aa9506cd4245::t_c4f69e7b104b82 165-187
+gateway/internal/controller/route_controller.go
+  s_e4aa9506cd4245::t_c4f69e7b104b82 10-11,20,22,28,69-71,123-155,157
+gateway/pkg/kong/client/fake_kong_test.go
+  s_e4aa9506cd4245::t_c4f69e7b104b82 1-264
+gateway/pkg/kong/client/legacy_roundtrip_test.go
+  s_e4aa9506cd4245::t_c4f69e7b104b82 23-25,30,39-40,42-49,52,68-72,77-81
+gateway/pkg/kong/legacy/suite_test.go
+  s_e4aa9506cd4245::t_c4f69e7b104b82 1-17
+gateway/pkg/kong/client/discovery.go
+  s_e4aa9506cd4245::t_c4f69e7b104b82 1-320
+gateway/pkg/kongutil/client_factory.go
+  s_e4aa9506cd4245::t_c4f69e7b104b82 12,23,71-86,159-162
+gateway/pkg/kong/client/upstream_test.go
+  s_e4aa9506cd4245::t_c4f69e7b104b82 330-357,367,378,390-393
+gateway/internal/features/mock/mock_FeaturesBuilder.go
+  s_e4aa9506cd4245::t_c4f69e7b104b82 602-648
+gateway/pkg/kong/legacy/testdata/java-routes/bond-api.yaml
+  s_e4aa9506cd4245::t_c4f69e7b104b82 1-40
+gateway/internal/controller/index.go
+  s_e4aa9506cd4245::t_c4f69e7b104b82 19-22,56-66,68
+gateway/pkg/kong/client/plugin_cleanup.go
+  s_e4aa9506cd4245::t_c4f69e7b104b82 44,47-50,53,55
+gateway/cmd/main.go
+  s_e4aa9506cd4245::t_c4f69e7b104b82 34,57,69-70,81-86
+gateway/pkg/kong/client/types.go
+  s_e4aa9506cd4245::t_c4f69e7b104b82 10-12,44-91
+gateway/pkg/kong/naming/suite_test.go
+  s_e4aa9506cd4245::t_c4f69e7b104b82 1-17
+gateway/pkg/kong/client/plugin/util.go
+  s_e4aa9506cd4245::t_c4f69e7b104b82 8,19-34
+gateway/go.mod
+  s_e4aa9506cd4245::t_c4f69e7b104b82 42
+gateway/pkg/kong/legacy/testdata/java-routes/bond-callback.yaml
+  s_e4aa9506cd4245::t_c4f69e7b104b82 1-40
+gateway/pkg/kong/client/upstream.go
+  s_e4aa9506cd4245::t_c4f69e7b104b82 18-36,38,41,45,47-63,72-75,78-81,89-90,92-114,118-133,136-149,362-363
+gateway/pkg/kong/client/plugin/rtp.go
+  s_e4aa9506cd4245::t_c4f69e7b104b82 138-147
+gateway/pkg/kong/naming/naming.go
+  s_e4aa9506cd4245::t_c4f69e7b104b82 1-70
+gateway/internal/handler/route/handler.go
+  s_e4aa9506cd4245::t_c4f69e7b104b82 138,164-165
+gateway/pkg/kong/client/plugin_discovery_test.go
+  s_e4aa9506cd4245::t_c4f69e7b104b82 24-35,73,78,94,105,108,136,174,182-183,191,209,222,225,230-231,235-279,283,444-492,509-510,593
+gateway/internal/features/feature/ratelimit_test.go
+  s_e4aa9506cd4245::t_c4f69e7b104b82 326,381,525
+docs/docs/architecture/gateway-realm-migration.mdx
+  s_e4aa9506cd4245::t_c4f69e7b104b82 1-215
+gateway/pkg/kongutil/migrator_test.go
+  s_e4aa9506cd4245::t_c4f69e7b104b82 1-97
+gateway/pkg/kong/client/ownership.go
+  s_e4aa9506cd4245::t_c4f69e7b104b82 1-93
+gateway/pkg/kong/client/kinds.go
+  s_e4aa9506cd4245::t_c4f69e7b104b82 1-149
+gateway/pkg/kong/naming/naming_test.go
+  s_e4aa9506cd4245::t_c4f69e7b104b82 1-115
+gateway/pkg/kong/legacy/testdata/java-routes/bond-sse.yaml
+  s_e4aa9506cd4245::t_c4f69e7b104b82 1-40
+gateway/pkg/kong/client/plugin/route_binding_test.go
+  s_e4aa9506cd4245::t_c4f69e7b104b82 1-59
+gateway/config/crd/bases/gateway.cp.ei.telekom.de_gateways.yaml
+  s_e4aa9506cd4245::t_c4f69e7b104b82 72-79,127-130
+gateway/internal/handler/route/handler_test.go
+  s_e4aa9506cd4245::t_c4f69e7b104b82 95-96,101,132-177
+gateway/pkg/kong/legacy/migrator.go
+  s_e4aa9506cd4245::t_c4f69e7b104b82 1-159
+gateway/internal/controller/suite_test.go
+  s_e4aa9506cd4245::t_c4f69e7b104b82 13-14,188-189,236-258
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.14",
+  "base_commit_sha": "9e86a8357a1b1ffd10dac89df9351ea4a73884fd",
+  "prompts": {},
+  "sessions": {
+    "s_e4aa9506cd4245": {
+      "agent_id": {
+        "tool": "github-copilot-cli",
+        "id": "1a1a23f5-ff54-4637-a226-9a9de59b27f7",
+        "model": "unknown"
+      },
+      "human_author": "Ron Gummich <ron.gummich@telekom.de>"
+    }
+  }
+}
