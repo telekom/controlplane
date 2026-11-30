@@ -2311,6 +2311,26 @@ type ApiWhereInput struct {
 	RoadmapEqualFold    *string  `json:"roadmapEqualFold,omitempty"`
 	RoadmapContainsFold *string  `json:"roadmapContainsFold,omitempty"`
 
+	// "changelog_generation" field predicates.
+	ChangelogGeneration      *int  `json:"changelogGeneration,omitempty"`
+	ChangelogGenerationNEQ   *int  `json:"changelogGenerationNEQ,omitempty"`
+	ChangelogGenerationIn    []int `json:"changelogGenerationIn,omitempty"`
+	ChangelogGenerationNotIn []int `json:"changelogGenerationNotIn,omitempty"`
+	ChangelogGenerationGT    *int  `json:"changelogGenerationGT,omitempty"`
+	ChangelogGenerationGTE   *int  `json:"changelogGenerationGTE,omitempty"`
+	ChangelogGenerationLT    *int  `json:"changelogGenerationLT,omitempty"`
+	ChangelogGenerationLTE   *int  `json:"changelogGenerationLTE,omitempty"`
+
+	// "roadmap_generation" field predicates.
+	RoadmapGeneration      *int  `json:"roadmapGeneration,omitempty"`
+	RoadmapGenerationNEQ   *int  `json:"roadmapGenerationNEQ,omitempty"`
+	RoadmapGenerationIn    []int `json:"roadmapGenerationIn,omitempty"`
+	RoadmapGenerationNotIn []int `json:"roadmapGenerationNotIn,omitempty"`
+	RoadmapGenerationGT    *int  `json:"roadmapGenerationGT,omitempty"`
+	RoadmapGenerationGTE   *int  `json:"roadmapGenerationGTE,omitempty"`
+	RoadmapGenerationLT    *int  `json:"roadmapGenerationLT,omitempty"`
+	RoadmapGenerationLTE   *int  `json:"roadmapGenerationLTE,omitempty"`
+
 	// "active" field predicates.
 	Active    *bool `json:"active,omitempty"`
 	ActiveNEQ *bool `json:"activeNEQ,omitempty"`
@@ -2832,6 +2852,54 @@ func (i *ApiWhereInput) P() (predicate.Api, error) {
 	}
 	if i.RoadmapContainsFold != nil {
 		predicates = append(predicates, api.RoadmapContainsFold(*i.RoadmapContainsFold))
+	}
+	if i.ChangelogGeneration != nil {
+		predicates = append(predicates, api.ChangelogGenerationEQ(*i.ChangelogGeneration))
+	}
+	if i.ChangelogGenerationNEQ != nil {
+		predicates = append(predicates, api.ChangelogGenerationNEQ(*i.ChangelogGenerationNEQ))
+	}
+	if len(i.ChangelogGenerationIn) > 0 {
+		predicates = append(predicates, api.ChangelogGenerationIn(i.ChangelogGenerationIn...))
+	}
+	if len(i.ChangelogGenerationNotIn) > 0 {
+		predicates = append(predicates, api.ChangelogGenerationNotIn(i.ChangelogGenerationNotIn...))
+	}
+	if i.ChangelogGenerationGT != nil {
+		predicates = append(predicates, api.ChangelogGenerationGT(*i.ChangelogGenerationGT))
+	}
+	if i.ChangelogGenerationGTE != nil {
+		predicates = append(predicates, api.ChangelogGenerationGTE(*i.ChangelogGenerationGTE))
+	}
+	if i.ChangelogGenerationLT != nil {
+		predicates = append(predicates, api.ChangelogGenerationLT(*i.ChangelogGenerationLT))
+	}
+	if i.ChangelogGenerationLTE != nil {
+		predicates = append(predicates, api.ChangelogGenerationLTE(*i.ChangelogGenerationLTE))
+	}
+	if i.RoadmapGeneration != nil {
+		predicates = append(predicates, api.RoadmapGenerationEQ(*i.RoadmapGeneration))
+	}
+	if i.RoadmapGenerationNEQ != nil {
+		predicates = append(predicates, api.RoadmapGenerationNEQ(*i.RoadmapGenerationNEQ))
+	}
+	if len(i.RoadmapGenerationIn) > 0 {
+		predicates = append(predicates, api.RoadmapGenerationIn(i.RoadmapGenerationIn...))
+	}
+	if len(i.RoadmapGenerationNotIn) > 0 {
+		predicates = append(predicates, api.RoadmapGenerationNotIn(i.RoadmapGenerationNotIn...))
+	}
+	if i.RoadmapGenerationGT != nil {
+		predicates = append(predicates, api.RoadmapGenerationGT(*i.RoadmapGenerationGT))
+	}
+	if i.RoadmapGenerationGTE != nil {
+		predicates = append(predicates, api.RoadmapGenerationGTE(*i.RoadmapGenerationGTE))
+	}
+	if i.RoadmapGenerationLT != nil {
+		predicates = append(predicates, api.RoadmapGenerationLT(*i.RoadmapGenerationLT))
+	}
+	if i.RoadmapGenerationLTE != nil {
+		predicates = append(predicates, api.RoadmapGenerationLTE(*i.RoadmapGenerationLTE))
 	}
 	if i.Active != nil {
 		predicates = append(predicates, api.ActiveEQ(*i.Active))

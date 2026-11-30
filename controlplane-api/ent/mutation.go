@@ -4471,33 +4471,37 @@ func (m *AgenticSubscriptionMutation) ResetEdge(name string) error {
 // APIMutation represents an operation that mutates the Api nodes in the graph.
 type APIMutation struct {
 	config
-	op                  Op
-	typ                 string
-	id                  *int
-	created_at          *time.Time
-	last_modified_at    *time.Time
-	status_phase        *api.StatusPhase
-	status_message      *string
-	namespace           *string
-	base_path           *string
-	version             *string
-	category            *string
-	oauth2_scopes       *[]string
-	appendoauth2_scopes []string
-	x_vendor            *bool
-	specification       *string
-	changelog           *string
-	roadmap             *string
-	active              *bool
-	clearedFields       map[string]struct{}
-	owner               *int
-	clearedowner        bool
-	exposures           map[int]struct{}
-	removedexposures    map[int]struct{}
-	clearedexposures    bool
-	done                bool
-	oldValue            func(context.Context) (*Api, error)
-	predicates          []predicate.Api
+	op                      Op
+	typ                     string
+	id                      *int
+	created_at              *time.Time
+	last_modified_at        *time.Time
+	status_phase            *api.StatusPhase
+	status_message          *string
+	namespace               *string
+	base_path               *string
+	version                 *string
+	category                *string
+	oauth2_scopes           *[]string
+	appendoauth2_scopes     []string
+	x_vendor                *bool
+	specification           *string
+	changelog               *string
+	roadmap                 *string
+	changelog_generation    *int
+	addchangelog_generation *int
+	roadmap_generation      *int
+	addroadmap_generation   *int
+	active                  *bool
+	clearedFields           map[string]struct{}
+	owner                   *int
+	clearedowner            bool
+	exposures               map[int]struct{}
+	removedexposures        map[int]struct{}
+	clearedexposures        bool
+	done                    bool
+	oldValue                func(context.Context) (*Api, error)
+	predicates              []predicate.Api
 }
 
 var _ ent.Mutation = (*APIMutation)(nil)
@@ -5173,6 +5177,118 @@ func (m *APIMutation) ResetRoadmap() {
 	delete(m.clearedFields, api.FieldRoadmap)
 }
 
+// SetChangelogGeneration sets the "changelog_generation" field.
+func (m *APIMutation) SetChangelogGeneration(i int) {
+	m.changelog_generation = &i
+	m.addchangelog_generation = nil
+}
+
+// ChangelogGeneration returns the value of the "changelog_generation" field in the mutation.
+func (m *APIMutation) ChangelogGeneration() (r int, exists bool) {
+	v := m.changelog_generation
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldChangelogGeneration returns the old "changelog_generation" field's value of the Api entity.
+// If the Api object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *APIMutation) OldChangelogGeneration(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldChangelogGeneration is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldChangelogGeneration requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldChangelogGeneration: %w", err)
+	}
+	return oldValue.ChangelogGeneration, nil
+}
+
+// AddChangelogGeneration adds i to the "changelog_generation" field.
+func (m *APIMutation) AddChangelogGeneration(i int) {
+	if m.addchangelog_generation != nil {
+		*m.addchangelog_generation += i
+	} else {
+		m.addchangelog_generation = &i
+	}
+}
+
+// AddedChangelogGeneration returns the value that was added to the "changelog_generation" field in this mutation.
+func (m *APIMutation) AddedChangelogGeneration() (r int, exists bool) {
+	v := m.addchangelog_generation
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetChangelogGeneration resets all changes to the "changelog_generation" field.
+func (m *APIMutation) ResetChangelogGeneration() {
+	m.changelog_generation = nil
+	m.addchangelog_generation = nil
+}
+
+// SetRoadmapGeneration sets the "roadmap_generation" field.
+func (m *APIMutation) SetRoadmapGeneration(i int) {
+	m.roadmap_generation = &i
+	m.addroadmap_generation = nil
+}
+
+// RoadmapGeneration returns the value of the "roadmap_generation" field in the mutation.
+func (m *APIMutation) RoadmapGeneration() (r int, exists bool) {
+	v := m.roadmap_generation
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRoadmapGeneration returns the old "roadmap_generation" field's value of the Api entity.
+// If the Api object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *APIMutation) OldRoadmapGeneration(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRoadmapGeneration is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRoadmapGeneration requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRoadmapGeneration: %w", err)
+	}
+	return oldValue.RoadmapGeneration, nil
+}
+
+// AddRoadmapGeneration adds i to the "roadmap_generation" field.
+func (m *APIMutation) AddRoadmapGeneration(i int) {
+	if m.addroadmap_generation != nil {
+		*m.addroadmap_generation += i
+	} else {
+		m.addroadmap_generation = &i
+	}
+}
+
+// AddedRoadmapGeneration returns the value that was added to the "roadmap_generation" field in this mutation.
+func (m *APIMutation) AddedRoadmapGeneration() (r int, exists bool) {
+	v := m.addroadmap_generation
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetRoadmapGeneration resets all changes to the "roadmap_generation" field.
+func (m *APIMutation) ResetRoadmapGeneration() {
+	m.roadmap_generation = nil
+	m.addroadmap_generation = nil
+}
+
 // SetActive sets the "active" field.
 func (m *APIMutation) SetActive(b bool) {
 	m.active = &b
@@ -5336,7 +5452,7 @@ func (m *APIMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *APIMutation) Fields() []string {
-	fields := make([]string, 0, 14)
+	fields := make([]string, 0, 16)
 	if m.created_at != nil {
 		fields = append(fields, api.FieldCreatedAt)
 	}
@@ -5376,6 +5492,12 @@ func (m *APIMutation) Fields() []string {
 	if m.roadmap != nil {
 		fields = append(fields, api.FieldRoadmap)
 	}
+	if m.changelog_generation != nil {
+		fields = append(fields, api.FieldChangelogGeneration)
+	}
+	if m.roadmap_generation != nil {
+		fields = append(fields, api.FieldRoadmapGeneration)
+	}
 	if m.active != nil {
 		fields = append(fields, api.FieldActive)
 	}
@@ -5413,6 +5535,10 @@ func (m *APIMutation) Field(name string) (ent.Value, bool) {
 		return m.Changelog()
 	case api.FieldRoadmap:
 		return m.Roadmap()
+	case api.FieldChangelogGeneration:
+		return m.ChangelogGeneration()
+	case api.FieldRoadmapGeneration:
+		return m.RoadmapGeneration()
 	case api.FieldActive:
 		return m.Active()
 	}
@@ -5450,6 +5576,10 @@ func (m *APIMutation) OldField(ctx context.Context, name string) (ent.Value, err
 		return m.OldChangelog(ctx)
 	case api.FieldRoadmap:
 		return m.OldRoadmap(ctx)
+	case api.FieldChangelogGeneration:
+		return m.OldChangelogGeneration(ctx)
+	case api.FieldRoadmapGeneration:
+		return m.OldRoadmapGeneration(ctx)
 	case api.FieldActive:
 		return m.OldActive(ctx)
 	}
@@ -5552,6 +5682,20 @@ func (m *APIMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetRoadmap(v)
 		return nil
+	case api.FieldChangelogGeneration:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetChangelogGeneration(v)
+		return nil
+	case api.FieldRoadmapGeneration:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRoadmapGeneration(v)
+		return nil
 	case api.FieldActive:
 		v, ok := value.(bool)
 		if !ok {
@@ -5566,13 +5710,26 @@ func (m *APIMutation) SetField(name string, value ent.Value) error {
 // AddedFields returns all numeric fields that were incremented/decremented during
 // this mutation.
 func (m *APIMutation) AddedFields() []string {
-	return nil
+	var fields []string
+	if m.addchangelog_generation != nil {
+		fields = append(fields, api.FieldChangelogGeneration)
+	}
+	if m.addroadmap_generation != nil {
+		fields = append(fields, api.FieldRoadmapGeneration)
+	}
+	return fields
 }
 
 // AddedField returns the numeric value that was incremented/decremented on a field
 // with the given name. The second boolean return value indicates that this field
 // was not set, or was not defined in the schema.
 func (m *APIMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case api.FieldChangelogGeneration:
+		return m.AddedChangelogGeneration()
+	case api.FieldRoadmapGeneration:
+		return m.AddedRoadmapGeneration()
+	}
 	return nil, false
 }
 
@@ -5581,6 +5738,20 @@ func (m *APIMutation) AddedField(name string) (ent.Value, bool) {
 // type.
 func (m *APIMutation) AddField(name string, value ent.Value) error {
 	switch name {
+	case api.FieldChangelogGeneration:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddChangelogGeneration(v)
+		return nil
+	case api.FieldRoadmapGeneration:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddRoadmapGeneration(v)
+		return nil
 	}
 	return fmt.Errorf("unknown Api numeric field %s", name)
 }
@@ -5691,6 +5862,12 @@ func (m *APIMutation) ResetField(name string) error {
 		return nil
 	case api.FieldRoadmap:
 		m.ResetRoadmap()
+		return nil
+	case api.FieldChangelogGeneration:
+		m.ResetChangelogGeneration()
+		return nil
+	case api.FieldRoadmapGeneration:
+		m.ResetRoadmapGeneration()
 		return nil
 	case api.FieldActive:
 		m.ResetActive()

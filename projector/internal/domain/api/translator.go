@@ -34,17 +34,21 @@ func (t *Translator) Translate(_ context.Context, obj *apiv1.Api) (*ApiData, err
 	}
 
 	return &ApiData{
-		Meta:          shared.NewMetadata(obj.Namespace, obj.Name, obj.Labels),
-		StatusPhase:   phase,
-		StatusMessage: message,
-		BasePath:      obj.Spec.BasePath,
-		Version:       obj.Spec.Version,
-		Category:      obj.Spec.Category,
-		Oauth2Scopes:  scopes,
-		XVendor:       obj.Spec.XVendor,
-		Specification: obj.Spec.Specification,
-		Active:        obj.Status.Active,
-		TeamName:      shared.TeamNameFromNamespace(obj.Namespace),
+		Meta:                shared.NewMetadata(obj.Namespace, obj.Name, obj.Labels),
+		StatusPhase:         phase,
+		StatusMessage:       message,
+		BasePath:            obj.Spec.BasePath,
+		Version:             obj.Spec.Version,
+		Category:            obj.Spec.Category,
+		Oauth2Scopes:        scopes,
+		XVendor:             obj.Spec.XVendor,
+		Specification:       obj.Spec.Specification,
+		Changelog:           obj.Spec.Changelog,
+		Roadmap:             obj.Spec.Roadmap,
+		ChangelogGeneration: int(obj.Spec.ChangelogGeneration),
+		RoadmapGeneration:   int(obj.Spec.RoadmapGeneration),
+		Active:              obj.Status.Active,
+		TeamName:            shared.TeamNameFromNamespace(obj.Namespace),
 	}, nil
 }
 

@@ -48,6 +48,10 @@ type Api struct {
 	Changelog string `json:"changelog,omitempty"`
 	// Roadmap holds the value of the "roadmap" field.
 	Roadmap string `json:"roadmap,omitempty"`
+	// Generation of the changelog resource the file ID was taken from. Changes when its content is updated.
+	ChangelogGeneration int `json:"changelog_generation,omitempty"`
+	// Generation of the roadmap resource the file ID was taken from. Changes when its content is updated.
+	RoadmapGeneration int `json:"roadmap_generation,omitempty"`
 	// Only the oldest entry for a base path is active. Entries of other teams with the same base path are inactive. Filter on active to get one API per base path.
 	Active bool `json:"active,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
@@ -99,7 +103,7 @@ func (*Api) scanValues(columns []string) ([]any, error) {
 			values[i] = new([]byte)
 		case api.FieldXVendor, api.FieldActive:
 			values[i] = new(sql.NullBool)
-		case api.FieldID:
+		case api.FieldID, api.FieldChangelogGeneration, api.FieldRoadmapGeneration:
 			values[i] = new(sql.NullInt64)
 		case api.FieldStatusPhase, api.FieldStatusMessage, api.FieldNamespace, api.FieldBasePath, api.FieldVersion, api.FieldCategory, api.FieldSpecification, api.FieldChangelog, api.FieldRoadmap:
 			values[i] = new(sql.NullString)
@@ -210,6 +214,18 @@ func (_m *Api) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.Roadmap = value.String
 			}
+		case api.FieldChangelogGeneration:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field changelog_generation", values[i])
+			} else if value.Valid {
+				_m.ChangelogGeneration = int(value.Int64)
+			}
+		case api.FieldRoadmapGeneration:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field roadmap_generation", values[i])
+			} else if value.Valid {
+				_m.RoadmapGeneration = int(value.Int64)
+			}
 		case api.FieldActive:
 			if value, ok := values[i].(*sql.NullBool); !ok {
 				return fmt.Errorf("unexpected type %T for field active", values[i])
@@ -311,6 +327,12 @@ func (_m *Api) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("roadmap=")
 	builder.WriteString(_m.Roadmap)
+	builder.WriteString(", ")
+	builder.WriteString("changelog_generation=")
+	builder.WriteString(fmt.Sprintf("%v", _m.ChangelogGeneration))
+	builder.WriteString(", ")
+	builder.WriteString("roadmap_generation=")
+	builder.WriteString(fmt.Sprintf("%v", _m.RoadmapGeneration))
 	builder.WriteString(", ")
 	builder.WriteString("active=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Active))

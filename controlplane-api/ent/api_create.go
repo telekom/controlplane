@@ -177,6 +177,34 @@ func (_c *APICreate) SetNillableRoadmap(v *string) *APICreate {
 	return _c
 }
 
+// SetChangelogGeneration sets the "changelog_generation" field.
+func (_c *APICreate) SetChangelogGeneration(v int) *APICreate {
+	_c.mutation.SetChangelogGeneration(v)
+	return _c
+}
+
+// SetNillableChangelogGeneration sets the "changelog_generation" field if the given value is not nil.
+func (_c *APICreate) SetNillableChangelogGeneration(v *int) *APICreate {
+	if v != nil {
+		_c.SetChangelogGeneration(*v)
+	}
+	return _c
+}
+
+// SetRoadmapGeneration sets the "roadmap_generation" field.
+func (_c *APICreate) SetRoadmapGeneration(v int) *APICreate {
+	_c.mutation.SetRoadmapGeneration(v)
+	return _c
+}
+
+// SetNillableRoadmapGeneration sets the "roadmap_generation" field if the given value is not nil.
+func (_c *APICreate) SetNillableRoadmapGeneration(v *int) *APICreate {
+	if v != nil {
+		_c.SetRoadmapGeneration(*v)
+	}
+	return _c
+}
+
 // SetActive sets the "active" field.
 func (_c *APICreate) SetActive(v bool) *APICreate {
 	_c.mutation.SetActive(v)
@@ -272,6 +300,14 @@ func (_c *APICreate) defaults() error {
 		v := api.DefaultXVendor
 		_c.mutation.SetXVendor(v)
 	}
+	if _, ok := _c.mutation.ChangelogGeneration(); !ok {
+		v := api.DefaultChangelogGeneration
+		_c.mutation.SetChangelogGeneration(v)
+	}
+	if _, ok := _c.mutation.RoadmapGeneration(); !ok {
+		v := api.DefaultRoadmapGeneration
+		_c.mutation.SetRoadmapGeneration(v)
+	}
 	if _, ok := _c.mutation.Active(); !ok {
 		v := api.DefaultActive
 		_c.mutation.SetActive(v)
@@ -318,6 +354,12 @@ func (_c *APICreate) check() error {
 	}
 	if _, ok := _c.mutation.XVendor(); !ok {
 		return &ValidationError{Name: "x_vendor", err: errors.New(`ent: missing required field "Api.x_vendor"`)}
+	}
+	if _, ok := _c.mutation.ChangelogGeneration(); !ok {
+		return &ValidationError{Name: "changelog_generation", err: errors.New(`ent: missing required field "Api.changelog_generation"`)}
+	}
+	if _, ok := _c.mutation.RoadmapGeneration(); !ok {
+		return &ValidationError{Name: "roadmap_generation", err: errors.New(`ent: missing required field "Api.roadmap_generation"`)}
 	}
 	if _, ok := _c.mutation.Active(); !ok {
 		return &ValidationError{Name: "active", err: errors.New(`ent: missing required field "Api.active"`)}
@@ -403,6 +445,14 @@ func (_c *APICreate) createSpec() (*Api, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.Roadmap(); ok {
 		_spec.SetField(api.FieldRoadmap, field.TypeString, value)
 		_node.Roadmap = value
+	}
+	if value, ok := _c.mutation.ChangelogGeneration(); ok {
+		_spec.SetField(api.FieldChangelogGeneration, field.TypeInt, value)
+		_node.ChangelogGeneration = value
+	}
+	if value, ok := _c.mutation.RoadmapGeneration(); ok {
+		_spec.SetField(api.FieldRoadmapGeneration, field.TypeInt, value)
+		_node.RoadmapGeneration = value
 	}
 	if value, ok := _c.mutation.Active(); ok {
 		_spec.SetField(api.FieldActive, field.TypeBool, value)
@@ -679,6 +729,42 @@ func (u *ApiUpsert) ClearRoadmap() *ApiUpsert {
 	return u
 }
 
+// SetChangelogGeneration sets the "changelog_generation" field.
+func (u *ApiUpsert) SetChangelogGeneration(v int) *ApiUpsert {
+	u.Set(api.FieldChangelogGeneration, v)
+	return u
+}
+
+// UpdateChangelogGeneration sets the "changelog_generation" field to the value that was provided on create.
+func (u *ApiUpsert) UpdateChangelogGeneration() *ApiUpsert {
+	u.SetExcluded(api.FieldChangelogGeneration)
+	return u
+}
+
+// AddChangelogGeneration adds v to the "changelog_generation" field.
+func (u *ApiUpsert) AddChangelogGeneration(v int) *ApiUpsert {
+	u.Add(api.FieldChangelogGeneration, v)
+	return u
+}
+
+// SetRoadmapGeneration sets the "roadmap_generation" field.
+func (u *ApiUpsert) SetRoadmapGeneration(v int) *ApiUpsert {
+	u.Set(api.FieldRoadmapGeneration, v)
+	return u
+}
+
+// UpdateRoadmapGeneration sets the "roadmap_generation" field to the value that was provided on create.
+func (u *ApiUpsert) UpdateRoadmapGeneration() *ApiUpsert {
+	u.SetExcluded(api.FieldRoadmapGeneration)
+	return u
+}
+
+// AddRoadmapGeneration adds v to the "roadmap_generation" field.
+func (u *ApiUpsert) AddRoadmapGeneration(v int) *ApiUpsert {
+	u.Add(api.FieldRoadmapGeneration, v)
+	return u
+}
+
 // SetActive sets the "active" field.
 func (u *ApiUpsert) SetActive(v bool) *ApiUpsert {
 	u.Set(api.FieldActive, v)
@@ -950,6 +1036,48 @@ func (u *ApiUpsertOne) UpdateRoadmap() *ApiUpsertOne {
 func (u *ApiUpsertOne) ClearRoadmap() *ApiUpsertOne {
 	return u.Update(func(s *ApiUpsert) {
 		s.ClearRoadmap()
+	})
+}
+
+// SetChangelogGeneration sets the "changelog_generation" field.
+func (u *ApiUpsertOne) SetChangelogGeneration(v int) *ApiUpsertOne {
+	return u.Update(func(s *ApiUpsert) {
+		s.SetChangelogGeneration(v)
+	})
+}
+
+// AddChangelogGeneration adds v to the "changelog_generation" field.
+func (u *ApiUpsertOne) AddChangelogGeneration(v int) *ApiUpsertOne {
+	return u.Update(func(s *ApiUpsert) {
+		s.AddChangelogGeneration(v)
+	})
+}
+
+// UpdateChangelogGeneration sets the "changelog_generation" field to the value that was provided on create.
+func (u *ApiUpsertOne) UpdateChangelogGeneration() *ApiUpsertOne {
+	return u.Update(func(s *ApiUpsert) {
+		s.UpdateChangelogGeneration()
+	})
+}
+
+// SetRoadmapGeneration sets the "roadmap_generation" field.
+func (u *ApiUpsertOne) SetRoadmapGeneration(v int) *ApiUpsertOne {
+	return u.Update(func(s *ApiUpsert) {
+		s.SetRoadmapGeneration(v)
+	})
+}
+
+// AddRoadmapGeneration adds v to the "roadmap_generation" field.
+func (u *ApiUpsertOne) AddRoadmapGeneration(v int) *ApiUpsertOne {
+	return u.Update(func(s *ApiUpsert) {
+		s.AddRoadmapGeneration(v)
+	})
+}
+
+// UpdateRoadmapGeneration sets the "roadmap_generation" field to the value that was provided on create.
+func (u *ApiUpsertOne) UpdateRoadmapGeneration() *ApiUpsertOne {
+	return u.Update(func(s *ApiUpsert) {
+		s.UpdateRoadmapGeneration()
 	})
 }
 
@@ -1392,6 +1520,48 @@ func (u *ApiUpsertBulk) UpdateRoadmap() *ApiUpsertBulk {
 func (u *ApiUpsertBulk) ClearRoadmap() *ApiUpsertBulk {
 	return u.Update(func(s *ApiUpsert) {
 		s.ClearRoadmap()
+	})
+}
+
+// SetChangelogGeneration sets the "changelog_generation" field.
+func (u *ApiUpsertBulk) SetChangelogGeneration(v int) *ApiUpsertBulk {
+	return u.Update(func(s *ApiUpsert) {
+		s.SetChangelogGeneration(v)
+	})
+}
+
+// AddChangelogGeneration adds v to the "changelog_generation" field.
+func (u *ApiUpsertBulk) AddChangelogGeneration(v int) *ApiUpsertBulk {
+	return u.Update(func(s *ApiUpsert) {
+		s.AddChangelogGeneration(v)
+	})
+}
+
+// UpdateChangelogGeneration sets the "changelog_generation" field to the value that was provided on create.
+func (u *ApiUpsertBulk) UpdateChangelogGeneration() *ApiUpsertBulk {
+	return u.Update(func(s *ApiUpsert) {
+		s.UpdateChangelogGeneration()
+	})
+}
+
+// SetRoadmapGeneration sets the "roadmap_generation" field.
+func (u *ApiUpsertBulk) SetRoadmapGeneration(v int) *ApiUpsertBulk {
+	return u.Update(func(s *ApiUpsert) {
+		s.SetRoadmapGeneration(v)
+	})
+}
+
+// AddRoadmapGeneration adds v to the "roadmap_generation" field.
+func (u *ApiUpsertBulk) AddRoadmapGeneration(v int) *ApiUpsertBulk {
+	return u.Update(func(s *ApiUpsert) {
+		s.AddRoadmapGeneration(v)
+	})
+}
+
+// UpdateRoadmapGeneration sets the "roadmap_generation" field to the value that was provided on create.
+func (u *ApiUpsertBulk) UpdateRoadmapGeneration() *ApiUpsertBulk {
+	return u.Update(func(s *ApiUpsert) {
+		s.UpdateRoadmapGeneration()
 	})
 }
 

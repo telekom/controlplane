@@ -83,10 +83,29 @@ func (r *Repository) Upsert(ctx context.Context, data *ApiData) error {
 		create.SetSpecification(data.Specification)
 	}
 
-	apiID, upsertErr := create.
+	create.SetChangelogGeneration(data.ChangelogGeneration).
+		SetRoadmapGeneration(data.RoadmapGeneration)
+
+	if data.Changelog != "" {
+		create.SetChangelog(data.Changelog)
+	}
+
+	if data.Roadmap != "" {
+		create.SetRoadmap(data.Roadmap)
+	}
+
+	upsert := create.
 		OnConflictColumns(entapi.FieldBasePath, entapi.OwnerColumn).
-		UpdateNewValues().
-		ID(ctx)
+		UpdateNewValues()
+	// UpdateNewValues only writes the fields that are set, so removed documents are cleared explicitly.
+	if data.Changelog == "" {
+		upsert = upsert.ClearChangelog()
+	}
+	if data.Roadmap == "" {
+		upsert = upsert.ClearRoadmap()
+	}
+
+	apiID, upsertErr := upsert.ID(ctx)
 	if upsertErr != nil {
 		return fmt.Errorf("upsert api %q (team %q): %w",
 			data.BasePath, data.TeamName, upsertErr)

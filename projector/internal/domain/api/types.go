@@ -17,15 +17,19 @@ type ApiKey struct {
 
 // ApiData carries the transformed data for an Api catalogue entity.
 type ApiData struct {
-	Meta          shared.Metadata
-	StatusPhase   string // "READY", "PENDING", "ERROR", "UNKNOWN"
-	StatusMessage string
-	BasePath      string
-	Version       string
-	Category      string
-	Oauth2Scopes  []string
-	XVendor       bool
-	Specification string // file-manager file ID (optional)
-	Active        bool   // cluster-wide active singleton flag
-	TeamName      string // resolved to owner Team FK
+	Meta                shared.Metadata
+	StatusPhase         string // "READY", "PENDING", "ERROR", "UNKNOWN"
+	StatusMessage       string
+	BasePath            string
+	Version             string
+	Category            string
+	Oauth2Scopes        []string
+	XVendor             bool
+	Specification       string // file-manager file ID (optional)
+	Changelog           string // file-manager file ID of the changelog (optional)
+	Roadmap             string // file-manager file ID of the roadmap (optional)
+	ChangelogGeneration int
+	RoadmapGeneration   int
+	Active              bool   // cluster-wide active singleton flag
+	TeamName            string // resolved to owner Team FK
 }

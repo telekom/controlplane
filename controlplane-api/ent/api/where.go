@@ -113,6 +113,16 @@ func Roadmap(v string) predicate.Api {
 	return predicate.Api(sql.FieldEQ(FieldRoadmap, v))
 }
 
+// ChangelogGeneration applies equality check predicate on the "changelog_generation" field. It's identical to ChangelogGenerationEQ.
+func ChangelogGeneration(v int) predicate.Api {
+	return predicate.Api(sql.FieldEQ(FieldChangelogGeneration, v))
+}
+
+// RoadmapGeneration applies equality check predicate on the "roadmap_generation" field. It's identical to RoadmapGenerationEQ.
+func RoadmapGeneration(v int) predicate.Api {
+	return predicate.Api(sql.FieldEQ(FieldRoadmapGeneration, v))
+}
+
 // Active applies equality check predicate on the "active" field. It's identical to ActiveEQ.
 func Active(v bool) predicate.Api {
 	return predicate.Api(sql.FieldEQ(FieldActive, v))
@@ -816,6 +826,86 @@ func RoadmapEqualFold(v string) predicate.Api {
 // RoadmapContainsFold applies the ContainsFold predicate on the "roadmap" field.
 func RoadmapContainsFold(v string) predicate.Api {
 	return predicate.Api(sql.FieldContainsFold(FieldRoadmap, v))
+}
+
+// ChangelogGenerationEQ applies the EQ predicate on the "changelog_generation" field.
+func ChangelogGenerationEQ(v int) predicate.Api {
+	return predicate.Api(sql.FieldEQ(FieldChangelogGeneration, v))
+}
+
+// ChangelogGenerationNEQ applies the NEQ predicate on the "changelog_generation" field.
+func ChangelogGenerationNEQ(v int) predicate.Api {
+	return predicate.Api(sql.FieldNEQ(FieldChangelogGeneration, v))
+}
+
+// ChangelogGenerationIn applies the In predicate on the "changelog_generation" field.
+func ChangelogGenerationIn(vs ...int) predicate.Api {
+	return predicate.Api(sql.FieldIn(FieldChangelogGeneration, vs...))
+}
+
+// ChangelogGenerationNotIn applies the NotIn predicate on the "changelog_generation" field.
+func ChangelogGenerationNotIn(vs ...int) predicate.Api {
+	return predicate.Api(sql.FieldNotIn(FieldChangelogGeneration, vs...))
+}
+
+// ChangelogGenerationGT applies the GT predicate on the "changelog_generation" field.
+func ChangelogGenerationGT(v int) predicate.Api {
+	return predicate.Api(sql.FieldGT(FieldChangelogGeneration, v))
+}
+
+// ChangelogGenerationGTE applies the GTE predicate on the "changelog_generation" field.
+func ChangelogGenerationGTE(v int) predicate.Api {
+	return predicate.Api(sql.FieldGTE(FieldChangelogGeneration, v))
+}
+
+// ChangelogGenerationLT applies the LT predicate on the "changelog_generation" field.
+func ChangelogGenerationLT(v int) predicate.Api {
+	return predicate.Api(sql.FieldLT(FieldChangelogGeneration, v))
+}
+
+// ChangelogGenerationLTE applies the LTE predicate on the "changelog_generation" field.
+func ChangelogGenerationLTE(v int) predicate.Api {
+	return predicate.Api(sql.FieldLTE(FieldChangelogGeneration, v))
+}
+
+// RoadmapGenerationEQ applies the EQ predicate on the "roadmap_generation" field.
+func RoadmapGenerationEQ(v int) predicate.Api {
+	return predicate.Api(sql.FieldEQ(FieldRoadmapGeneration, v))
+}
+
+// RoadmapGenerationNEQ applies the NEQ predicate on the "roadmap_generation" field.
+func RoadmapGenerationNEQ(v int) predicate.Api {
+	return predicate.Api(sql.FieldNEQ(FieldRoadmapGeneration, v))
+}
+
+// RoadmapGenerationIn applies the In predicate on the "roadmap_generation" field.
+func RoadmapGenerationIn(vs ...int) predicate.Api {
+	return predicate.Api(sql.FieldIn(FieldRoadmapGeneration, vs...))
+}
+
+// RoadmapGenerationNotIn applies the NotIn predicate on the "roadmap_generation" field.
+func RoadmapGenerationNotIn(vs ...int) predicate.Api {
+	return predicate.Api(sql.FieldNotIn(FieldRoadmapGeneration, vs...))
+}
+
+// RoadmapGenerationGT applies the GT predicate on the "roadmap_generation" field.
+func RoadmapGenerationGT(v int) predicate.Api {
+	return predicate.Api(sql.FieldGT(FieldRoadmapGeneration, v))
+}
+
+// RoadmapGenerationGTE applies the GTE predicate on the "roadmap_generation" field.
+func RoadmapGenerationGTE(v int) predicate.Api {
+	return predicate.Api(sql.FieldGTE(FieldRoadmapGeneration, v))
+}
+
+// RoadmapGenerationLT applies the LT predicate on the "roadmap_generation" field.
+func RoadmapGenerationLT(v int) predicate.Api {
+	return predicate.Api(sql.FieldLT(FieldRoadmapGeneration, v))
+}
+
+// RoadmapGenerationLTE applies the LTE predicate on the "roadmap_generation" field.
+func RoadmapGenerationLTE(v int) predicate.Api {
+	return predicate.Api(sql.FieldLTE(FieldRoadmapGeneration, v))
 }
 
 // ActiveEQ applies the EQ predicate on the "active" field.

@@ -109,6 +109,49 @@ var _ = Describe("Api Repository", func() {
 			Expect(owner.ID).To(Equal(teamID))
 		})
 
+		It("should store the changelog and roadmap file IDs and clear them when removed", func() {
+			data := &api.ApiData{
+				Meta:                shared.NewMetadata("prod--platform--narvi", "api-weather-v1", nil),
+				StatusPhase:         "READY",
+				BasePath:            "/api/weather/v1",
+				Version:             "1.0.0",
+				Changelog:           "changelog-file-id",
+				Roadmap:             "roadmap-file-id",
+				ChangelogGeneration: 3,
+				RoadmapGeneration:   5,
+				TeamName:            "platform--narvi",
+			}
+			Expect(repo.Upsert(ctx, data)).To(Succeed())
+
+			a, err := client.Api.Query().Where(entapi.BasePathEQ("/api/weather/v1")).Only(ctx)
+			Expect(err).NotTo(HaveOccurred())
+			Expect(a.Changelog).To(Equal("changelog-file-id"))
+			Expect(a.Roadmap).To(Equal("roadmap-file-id"))
+			Expect(a.ChangelogGeneration).To(Equal(3))
+			Expect(a.RoadmapGeneration).To(Equal(5))
+
+			data.ChangelogGeneration = 4
+			Expect(repo.Upsert(ctx, data)).To(Succeed())
+			a, err = client.Api.Query().Where(entapi.BasePathEQ("/api/weather/v1")).Only(ctx)
+			Expect(err).NotTo(HaveOccurred())
+			Expect(a.ChangelogGeneration).To(Equal(4))
+
+			data.Changelog = ""
+			Expect(repo.Upsert(ctx, data)).To(Succeed())
+
+			a, err = client.Api.Query().Where(entapi.BasePathEQ("/api/weather/v1")).Only(ctx)
+			Expect(err).NotTo(HaveOccurred())
+			Expect(a.Changelog).To(BeEmpty())
+			Expect(a.Roadmap).To(Equal("roadmap-file-id"))
+
+			data.Roadmap = ""
+			Expect(repo.Upsert(ctx, data)).To(Succeed())
+
+			a, err = client.Api.Query().Where(entapi.BasePathEQ("/api/weather/v1")).Only(ctx)
+			Expect(err).NotTo(HaveOccurred())
+			Expect(a.Roadmap).To(BeEmpty())
+		})
+
 		It("should return ErrDependencyMissing when the owner Team is missing", func() {
 			deps.teamIDs = map[string]int{}
 			data := &api.ApiData{

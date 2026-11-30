@@ -25,7 +25,8 @@ var _ handler.Handler[*roverv1.ApiSpecification] = (*ApiSpecificationHandler)(ni
 // ApiSpecificationHandler reconciles ApiSpecification resources.
 // Linting is enforced by rover-server at upload time; specs that fail linting
 // in block mode are rejected and never stored in the cluster.
-// This handler creates the downstream Api resource unconditionally.
+// This handler creates the downstream Api resource unconditionally and is its only writer:
+// it also carries the file IDs and generations of the ApiChangelog and Roadmap that describe this specification.
 type ApiSpecificationHandler struct{}
 
 func (h *ApiSpecificationHandler) CreateOrUpdate(ctx context.Context, apiSpec *roverv1.ApiSpecification) error {
@@ -48,6 +49,11 @@ func (h *ApiSpecificationHandler) createOrUpdateApi(ctx context.Context, apiSpec
 		},
 	}
 
+	changelog, roadmap, err := findDocuments(ctx, c, apiSpec)
+	if err != nil {
+		return err
+	}
+
 	apiSpec.Status.Api = *types.ObjectRefFromObject(api)
 
 	mutator := func() error {
@@ -67,12 +73,17 @@ func (h *ApiSpecificationHandler) createOrUpdateApi(ctx context.Context, apiSpec
 			Oauth2Scopes:  apiSpec.Spec.Oauth2Scopes,
 			XVendor:       apiSpec.Spec.XVendor,
 			Specification: apiSpec.Spec.Specification,
+			Changelog:     changelog.FileID,
+			Roadmap:       roadmap.FileID,
+
+			ChangelogGeneration: changelog.Generation,
+			RoadmapGeneration:   roadmap.Generation,
 		}
 
 		return nil
 	}
 
-	_, err := c.CreateOrUpdate(ctx, api, mutator)
+	_, err = c.CreateOrUpdate(ctx, api, mutator)
 	if err != nil {
 		return errors.Wrap(err, "failed to create or update api")
 	}

@@ -25,6 +25,26 @@ type ApiSpec struct {
 	// the optional OpenAPI specification document that describes this API.
 	// +optional
 	Specification string `json:"specification,omitempty"`
+
+	// Changelog contains the file ID reference from the file manager for
+	// the optional changelog document that describes this API.
+	// +optional
+	Changelog string `json:"changelog,omitempty"`
+
+	// ChangelogGeneration is the metadata.generation of the changelog that Changelog was taken from.
+	// The file ID stays the same when the content is updated, so this makes the Api change with it.
+	// +optional
+	ChangelogGeneration int64 `json:"changelogGeneration,omitempty"`
+
+	// Roadmap contains the file ID reference from the file manager for
+	// the optional roadmap document that describes this API.
+	// +optional
+	Roadmap string `json:"roadmap,omitempty"`
+
+	// RoadmapGeneration is the metadata.generation of the roadmap that Roadmap was taken from.
+	// The file ID stays the same when the content is updated, so this makes the Api change with it.
+	// +optional
+	RoadmapGeneration int64 `json:"roadmapGeneration,omitempty"`
 }
 
 // ApiStatus defines the observed state of Api

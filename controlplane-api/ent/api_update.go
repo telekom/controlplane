@@ -234,6 +234,48 @@ func (_u *APIUpdate) ClearRoadmap() *APIUpdate {
 	return _u
 }
 
+// SetChangelogGeneration sets the "changelog_generation" field.
+func (_u *APIUpdate) SetChangelogGeneration(v int) *APIUpdate {
+	_u.mutation.ResetChangelogGeneration()
+	_u.mutation.SetChangelogGeneration(v)
+	return _u
+}
+
+// SetNillableChangelogGeneration sets the "changelog_generation" field if the given value is not nil.
+func (_u *APIUpdate) SetNillableChangelogGeneration(v *int) *APIUpdate {
+	if v != nil {
+		_u.SetChangelogGeneration(*v)
+	}
+	return _u
+}
+
+// AddChangelogGeneration adds value to the "changelog_generation" field.
+func (_u *APIUpdate) AddChangelogGeneration(v int) *APIUpdate {
+	_u.mutation.AddChangelogGeneration(v)
+	return _u
+}
+
+// SetRoadmapGeneration sets the "roadmap_generation" field.
+func (_u *APIUpdate) SetRoadmapGeneration(v int) *APIUpdate {
+	_u.mutation.ResetRoadmapGeneration()
+	_u.mutation.SetRoadmapGeneration(v)
+	return _u
+}
+
+// SetNillableRoadmapGeneration sets the "roadmap_generation" field if the given value is not nil.
+func (_u *APIUpdate) SetNillableRoadmapGeneration(v *int) *APIUpdate {
+	if v != nil {
+		_u.SetRoadmapGeneration(*v)
+	}
+	return _u
+}
+
+// AddRoadmapGeneration adds value to the "roadmap_generation" field.
+func (_u *APIUpdate) AddRoadmapGeneration(v int) *APIUpdate {
+	_u.mutation.AddRoadmapGeneration(v)
+	return _u
+}
+
 // SetActive sets the "active" field.
 func (_u *APIUpdate) SetActive(v bool) *APIUpdate {
 	_u.mutation.SetActive(v)
@@ -449,6 +491,18 @@ func (_u *APIUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if _u.mutation.RoadmapCleared() {
 		_spec.ClearField(api.FieldRoadmap, field.TypeString)
+	}
+	if value, ok := _u.mutation.ChangelogGeneration(); ok {
+		_spec.SetField(api.FieldChangelogGeneration, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedChangelogGeneration(); ok {
+		_spec.AddField(api.FieldChangelogGeneration, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.RoadmapGeneration(); ok {
+		_spec.SetField(api.FieldRoadmapGeneration, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedRoadmapGeneration(); ok {
+		_spec.AddField(api.FieldRoadmapGeneration, field.TypeInt, value)
 	}
 	if value, ok := _u.mutation.Active(); ok {
 		_spec.SetField(api.FieldActive, field.TypeBool, value)
@@ -747,6 +801,48 @@ func (_u *APIUpdateOne) ClearRoadmap() *APIUpdateOne {
 	return _u
 }
 
+// SetChangelogGeneration sets the "changelog_generation" field.
+func (_u *APIUpdateOne) SetChangelogGeneration(v int) *APIUpdateOne {
+	_u.mutation.ResetChangelogGeneration()
+	_u.mutation.SetChangelogGeneration(v)
+	return _u
+}
+
+// SetNillableChangelogGeneration sets the "changelog_generation" field if the given value is not nil.
+func (_u *APIUpdateOne) SetNillableChangelogGeneration(v *int) *APIUpdateOne {
+	if v != nil {
+		_u.SetChangelogGeneration(*v)
+	}
+	return _u
+}
+
+// AddChangelogGeneration adds value to the "changelog_generation" field.
+func (_u *APIUpdateOne) AddChangelogGeneration(v int) *APIUpdateOne {
+	_u.mutation.AddChangelogGeneration(v)
+	return _u
+}
+
+// SetRoadmapGeneration sets the "roadmap_generation" field.
+func (_u *APIUpdateOne) SetRoadmapGeneration(v int) *APIUpdateOne {
+	_u.mutation.ResetRoadmapGeneration()
+	_u.mutation.SetRoadmapGeneration(v)
+	return _u
+}
+
+// SetNillableRoadmapGeneration sets the "roadmap_generation" field if the given value is not nil.
+func (_u *APIUpdateOne) SetNillableRoadmapGeneration(v *int) *APIUpdateOne {
+	if v != nil {
+		_u.SetRoadmapGeneration(*v)
+	}
+	return _u
+}
+
+// AddRoadmapGeneration adds value to the "roadmap_generation" field.
+func (_u *APIUpdateOne) AddRoadmapGeneration(v int) *APIUpdateOne {
+	_u.mutation.AddRoadmapGeneration(v)
+	return _u
+}
+
 // SetActive sets the "active" field.
 func (_u *APIUpdateOne) SetActive(v bool) *APIUpdateOne {
 	_u.mutation.SetActive(v)
@@ -992,6 +1088,18 @@ func (_u *APIUpdateOne) sqlSave(ctx context.Context) (_node *Api, err error) {
 	}
 	if _u.mutation.RoadmapCleared() {
 		_spec.ClearField(api.FieldRoadmap, field.TypeString)
+	}
+	if value, ok := _u.mutation.ChangelogGeneration(); ok {
+		_spec.SetField(api.FieldChangelogGeneration, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedChangelogGeneration(); ok {
+		_spec.AddField(api.FieldChangelogGeneration, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.RoadmapGeneration(); ok {
+		_spec.SetField(api.FieldRoadmapGeneration, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedRoadmapGeneration(); ok {
+		_spec.AddField(api.FieldRoadmapGeneration, field.TypeInt, value)
 	}
 	if value, ok := _u.mutation.Active(); ok {
 		_spec.SetField(api.FieldActive, field.TypeBool, value)

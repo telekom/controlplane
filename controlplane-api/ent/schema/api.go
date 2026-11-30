@@ -51,6 +51,12 @@ func (Api) Fields() []ent.Field {
 		field.Text("roadmap").
 			Optional().
 			Annotations(entgql.Skip(entgql.SkipType)),
+		field.Int("changelog_generation").
+			Default(0).
+			Comment("Generation of the changelog resource the file ID was taken from. Changes when its content is updated."),
+		field.Int("roadmap_generation").
+			Default(0).
+			Comment("Generation of the roadmap resource the file ID was taken from. Changes when its content is updated."),
 		field.Bool("active").
 			Default(false).
 			Comment("Only the oldest entry for a base path is active. Entries of other teams with the same base path " +

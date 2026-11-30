@@ -61,10 +61,32 @@ spec:
                 type: string
               category:
                 type: string
+              changelog:
+                description: |-
+                  Changelog contains the file ID reference from the file manager for
+                  the optional changelog document that describes this API.
+                type: string
+              changelogGeneration:
+                description: |-
+                  ChangelogGeneration is the metadata.generation of the changelog that Changelog was taken from.
+                  The file ID stays the same when the content is updated, so this makes the Api change with it.
+                format: int64
+                type: integer
               oauth2Scopes:
                 items:
                   type: string
                 type: array
+              roadmap:
+                description: |-
+                  Roadmap contains the file ID reference from the file manager for
+                  the optional roadmap document that describes this API.
+                type: string
+              roadmapGeneration:
+                description: |-
+                  RoadmapGeneration is the metadata.generation of the roadmap that Roadmap was taken from.
+                  The file ID stays the same when the content is updated, so this makes the Api change with it.
+                format: int64
+                type: integer
               specification:
                 description: |-
                   Specification contains the file ID reference from the file manager for

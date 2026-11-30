@@ -47,6 +47,10 @@ const (
 	FieldChangelog = "changelog"
 	// FieldRoadmap holds the string denoting the roadmap field in the database.
 	FieldRoadmap = "roadmap"
+	// FieldChangelogGeneration holds the string denoting the changelog_generation field in the database.
+	FieldChangelogGeneration = "changelog_generation"
+	// FieldRoadmapGeneration holds the string denoting the roadmap_generation field in the database.
+	FieldRoadmapGeneration = "roadmap_generation"
 	// FieldActive holds the string denoting the active field in the database.
 	FieldActive = "active"
 	// EdgeOwner holds the string denoting the owner edge name in mutations.
@@ -87,6 +91,8 @@ var Columns = []string{
 	FieldSpecification,
 	FieldChangelog,
 	FieldRoadmap,
+	FieldChangelogGeneration,
+	FieldRoadmapGeneration,
 	FieldActive,
 }
 
@@ -133,6 +139,10 @@ var (
 	VersionValidator func(string) error
 	// DefaultXVendor holds the default value on creation for the "x_vendor" field.
 	DefaultXVendor bool
+	// DefaultChangelogGeneration holds the default value on creation for the "changelog_generation" field.
+	DefaultChangelogGeneration int
+	// DefaultRoadmapGeneration holds the default value on creation for the "roadmap_generation" field.
+	DefaultRoadmapGeneration int
 	// DefaultActive holds the default value on creation for the "active" field.
 	DefaultActive bool
 )
@@ -228,6 +238,16 @@ func ByChangelog(opts ...sql.OrderTermOption) OrderOption {
 // ByRoadmap orders the results by the roadmap field.
 func ByRoadmap(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldRoadmap, opts...).ToFunc()
+}
+
+// ByChangelogGeneration orders the results by the changelog_generation field.
+func ByChangelogGeneration(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldChangelogGeneration, opts...).ToFunc()
+}
+
+// ByRoadmapGeneration orders the results by the roadmap_generation field.
+func ByRoadmapGeneration(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldRoadmapGeneration, opts...).ToFunc()
 }
 
 // ByActive orders the results by the active field.
