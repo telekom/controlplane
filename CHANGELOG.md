@@ -1,3 +1,15 @@
+# [0.50.0](https://github.com/telekom/controlplane/compare/v0.49.1...v0.50.0) (2026-11-30)
+
+
+### Bug Fixes
+
+* **spectre:** load controlplane-env and spectre-env in manager deployment ([#892](https://github.com/telekom/controlplane/issues/892)) ([85fea20](https://github.com/telekom/controlplane/commit/85fea20b592dd6079bce9c57c2c67056feb70503))
+
+
+### Features
+
+* apply oldest-wins across McpServer and AgentCard registrations ([#888](https://github.com/telekom/controlplane/issues/888)) ([c8cbd19](https://github.com/telekom/controlplane/commit/c8cbd19503ae8a8d08f1cfe260b4f006e596fdd8))
+
 ## [0.49.1](https://github.com/telekom/controlplane/compare/v0.49.0...v0.49.1) (2026-11-27)
 
 
