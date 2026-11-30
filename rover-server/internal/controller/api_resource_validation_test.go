@@ -19,7 +19,6 @@ var _ = Describe("validateChangelogItems", func() {
 			Expect(validateChangelogItems([]api.ApiChangelogItem{item})).To(Succeed())
 		},
 		Entry("plain release", valid),
-		Entry("pre-release and build metadata", api.ApiChangelogItem{Date: "2022-06-20", Version: "1.0.0-rc.1+build.5", Description: "x"}),
 		Entry("with version url", api.ApiChangelogItem{Date: "2022-06-20", Version: "0.1.0", Description: "x", VersionUrl: "https://example.com"}),
 	)
 
@@ -34,6 +33,8 @@ var _ = Describe("validateChangelogItems", func() {
 		Entry("empty date", api.ApiChangelogItem{Version: "1.0.0", Description: "x"}, "date"),
 		Entry("leading v in version", api.ApiChangelogItem{Date: "2022-06-20", Version: "v1.0.0", Description: "x"}, "version"),
 		Entry("two-part version", api.ApiChangelogItem{Date: "2022-06-20", Version: "1.0", Description: "x"}, "version"),
+		Entry("pre-release version", api.ApiChangelogItem{Date: "2022-06-20", Version: "1.0.0-rc.1", Description: "x"}, "version"),
+		Entry("build metadata", api.ApiChangelogItem{Date: "2022-06-20", Version: "1.0.0+build.5", Description: "x"}, "version"),
 		Entry("empty version", api.ApiChangelogItem{Date: "2022-06-20", Description: "x"}, "version"),
 		Entry("blank description", api.ApiChangelogItem{Date: "2022-06-20", Version: "1.0.0", Description: "  "}, "description"),
 	)

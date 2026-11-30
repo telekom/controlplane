@@ -60,7 +60,7 @@ func MapDocumentToApiSpecification(_ context.Context, obj client.Object) []recon
 	default:
 		return nil
 	}
-	if ref.Name == "" || !apispec_handler.DescribesApiSpecification(ref, ref.Name) {
+	if ref.Name == "" || !apispec_handler.DescribesApiSpecification(ref, obj.GetNamespace(), ref.Name) {
 		return nil
 	}
 	return []reconcile.Request{{NamespacedName: client.ObjectKey{Name: ref.Name, Namespace: obj.GetNamespace()}}}

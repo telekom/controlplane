@@ -194,6 +194,18 @@ var _ = Describe("ApiSpecification Handler", func() {
 			Expect(after.Spec).NotTo(Equal(before.Spec))
 		})
 
+		It("should ignore documents that reference a specification in another namespace", func() {
+			foreign := newChangelog("eni-test", "test-spec", "foreign-file")
+			foreign.Spec.SpecificationRef.Namespace = "other-env--other-team"
+			own := newChangelog("eni-own", "test-spec", "own-file")
+			own.Spec.SpecificationRef.Namespace = "test-env--test-team"
+			var api *apiapi.Api
+			mockCtx := setupMockClientWith(ctx, []roverv1.ApiChangelog{foreign, own}, nil, &api)
+
+			Expect((&handler.ApiSpecificationHandler{}).CreateOrUpdate(mockCtx, newApiSpec("other"))).To(Succeed())
+			Expect(api.Spec.Changelog).To(Equal("own-file"))
+		})
+
 		It("should ignore documents of other specifications, other kinds and deleting documents", func() {
 			deleting := newChangelog("deleting", "test-spec", "deleting-file")
 			now := metav1.Now()

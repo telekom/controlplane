@@ -40,6 +40,16 @@ var _ = Describe("MapDocumentToApiSpecification", func() {
 		Expect(MapDocumentToApiSpecification(context.Background(), roadmap)).To(Equal(expected))
 	})
 
+	It("ignores a document that references a specification in another namespace", func() {
+		foreign := ref("ApiSpecification", "eni-test-v1")
+		foreign.Namespace = "env--other"
+		changelog := &roverv1.ApiChangelog{
+			ObjectMeta: metav1.ObjectMeta{Name: "eni-test", Namespace: "env--team"},
+			Spec:       roverv1.ApiChangelogSpec{SpecificationRef: foreign},
+		}
+		Expect(MapDocumentToApiSpecification(context.Background(), changelog)).To(BeEmpty())
+	})
+
 	It("ignores a Roadmap of another specification kind", func() {
 		roadmap := &roverv1.Roadmap{
 			ObjectMeta: metav1.ObjectMeta{Name: "events", Namespace: "env--team"},

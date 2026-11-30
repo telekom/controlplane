@@ -21,8 +21,8 @@ import (
 
 const changelogDateLayout = "2006-01-02"
 
-// semverRe is the official regular expression from https://semver.org
-var semverRe = regexp.MustCompile(`^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-((?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\.(?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*))*))?(?:\+([0-9a-zA-Z-]+(?:\.[0-9a-zA-Z-]+)*))?$`)
+// versionRe is the same pattern the OpenAPI definition of ApiChangelogItem.version enforces.
+var versionRe = regexp.MustCompile(`^\d+\.\d+\.\d+$`)
 
 // validateChangelogItems checks the formats required by the API changelog documentation:
 // date as yyyy-MM-dd, version as MAJOR.MINOR.PATCH and a non-empty description.
@@ -32,7 +32,7 @@ func validateChangelogItems(items []api.ApiChangelogItem) error {
 		if _, err := time.Parse(changelogDateLayout, item.Date); err != nil {
 			violations = append(violations, fmt.Sprintf("items[%d].date %q must have the format yyyy-MM-dd", i, item.Date))
 		}
-		if !semverRe.MatchString(item.Version) {
+		if !versionRe.MatchString(item.Version) {
 			violations = append(violations, fmt.Sprintf("items[%d].version %q must have the format MAJOR.MINOR.PATCH", i, item.Version))
 		}
 		if strings.TrimSpace(item.Description) == "" {

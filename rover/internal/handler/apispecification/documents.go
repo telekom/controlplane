@@ -21,8 +21,13 @@ import (
 // in order to be linked to an Api.
 const SpecificationKind = "ApiSpecification"
 
-// DescribesApiSpecification reports whether ref points to the given ApiSpecification.
-func DescribesApiSpecification(ref types.TypedObjectRef, name string) bool {
+// DescribesApiSpecification reports whether ref points to the ApiSpecification with the given
+// name in the given namespace. A reference without namespace points into the namespace of the
+// document that holds it, which must be the same one.
+func DescribesApiSpecification(ref types.TypedObjectRef, namespace, name string) bool {
+	if ref.Namespace != "" && ref.Namespace != namespace {
+		return false
+	}
 	return (ref.Kind == "" || ref.Kind == SpecificationKind) && ref.Name == name
 }
 
@@ -52,14 +57,14 @@ func findDocuments(ctx context.Context, c client.JanitorClient, apiSpec *roverv1
 
 	for i := range changelogs.Items {
 		item := &changelogs.Items[i]
-		if item.DeletionTimestamp.IsZero() && DescribesApiSpecification(item.Spec.SpecificationRef, apiSpec.Name) {
+		if item.DeletionTimestamp.IsZero() && DescribesApiSpecification(item.Spec.SpecificationRef, apiSpec.Namespace, apiSpec.Name) {
 			changelog = document{FileID: item.Spec.Contents, Generation: item.Generation}
 			break
 		}
 	}
 	for i := range roadmaps.Items {
 		item := &roadmaps.Items[i]
-		if item.DeletionTimestamp.IsZero() && DescribesApiSpecification(item.Spec.SpecificationRef, apiSpec.Name) {
+		if item.DeletionTimestamp.IsZero() && DescribesApiSpecification(item.Spec.SpecificationRef, apiSpec.Namespace, apiSpec.Name) {
 			roadmap = document{FileID: item.Spec.Contents, Generation: item.Generation}
 			break
 		}
