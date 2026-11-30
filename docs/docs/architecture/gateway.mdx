@@ -128,7 +128,7 @@ API and Agentic controllers use this field for traffic classification, with tags
 
 Several virtual environments, for example `bond`, `cit2` and `cit4`, can share one Kong. If Kong entities are named only after `Route.metadata.name`, the same Route name in two environments maps to the same Kong route, service and upstream, and the environments overwrite each other.
 
-The optional field `Gateway.spec.namePrefix` keeps them apart by putting the realm in front of every Kong name. It applies to every Route on the Gateway; Routes have no prefix field of their own. The Admin operator sets it to the realm name of the environment when it creates or updates the Gateway. If the feature flag `FEATURE_LEGACY_GATEWAY_NAMING_ENABLED` is `true` (default `false`), Gateways of the realm `default` get no prefix, so their Kong entities keep the names `metadata.name`; a prefix that is already set is kept.
+The optional field `Gateway.spec.namePrefix` keeps them apart by putting the realm in front of every Kong name ([ADR-0003](../decisions/0003-environments-share-a-kong-through-a-name-prefix-per-gateway.md)). It applies to every Route on the Gateway; Routes have no prefix field of their own. The Admin operator sets it to the realm name of the environment when it creates or updates the Gateway. If the feature flag `FEATURE_LEGACY_GATEWAY_NAMING_ENABLED` is `true` (default `false`), Gateways of the realm `default` get no prefix, so their Kong entities keep the names `metadata.name`; a prefix that is already set is kept.
 
 ```mermaid
 ---

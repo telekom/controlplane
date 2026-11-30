@@ -7,7 +7,8 @@
 // them, then decides on them as one bundle and only then applies them. The gate decides:
 // in Migration Mode, a change with a difference that is neither on the ignore list nor
 // approved is blocked, so the takeover from an earlier operator cannot change the backend
-// unnoticed. Every applied change is recorded on the object. See docs/adrs/0006 to 0014.
+// unnoticed. Every applied change is recorded on the object. See ADR-0005 and ADR-0006
+// in docs/docs/decisions.
 package changeset
 
 import (

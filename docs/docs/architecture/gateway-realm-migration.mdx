@@ -10,7 +10,7 @@ SPDX-FileCopyrightText: 2026 Deutsche Telekom AG
 SPDX-License-Identifier: CC0-1.0
 -->
 
-When a Route's Gateway gets a `spec.namePrefix`, the Route's Kong entities move to the name `<namePrefix>--<metadata.name>` (see [Kong entity naming and realms](./gateway.mdx#kong-entity-naming-and-realms)). Kong may already hold these entities under an older name. The Gateway operator finds them, checks that they belong to the Route and renames them in place, so their Kong IDs stay the same.
+When a Route's Gateway gets a `spec.namePrefix`, the Route's Kong entities move to the name `<namePrefix>--<metadata.name>` (see [Kong entity naming and realms](./gateway.mdx#kong-entity-naming-and-realms)). Kong may already hold these entities under an older name. The Gateway operator finds them, checks that they belong to the Route and renames them in place, so their Kong IDs stay the same ([ADR-0004](../decisions/0004-legacy-kong-entities-are-adopted-in-place.md)).
 
 Older names come from two sources:
 
@@ -186,9 +186,9 @@ data:
 
 ## Migration Mode
 
-Migration Mode makes the switch from the legacy operator safe. The Gateway operator compares the Kong changes of a Route or Consumer with the current Kong state before it writes any of them. A difference that is not expected blocks all of them and is shown on the Route or Consumer. Kong stays as the legacy operator left it until the difference is expected, fixed or approved.
+Migration Mode makes the switch from the legacy operator safe. The Gateway operator compares the Kong changes of a Route or Consumer with the current Kong state before it writes any of them. A difference that is not expected blocks all of them and is shown on the Route or Consumer. Kong stays as the legacy operator left it until the difference is expected, fixed or approved ([ADR-0005](../decisions/0005-the-gateway-operator-checks-kong-changes-before-writing-them.md)).
 
-The comparison is the shared change pipeline in `common/pkg/changeset` ([ADR-0012](https://github.com/telekom/controlplane/blob/main/docs/adrs/0012-shared-changeset-for-all-backend-operators.md)). It always runs; Migration Mode only decides whether a change needs an approval. Every applied change is recorded on the Route or Consumer, also with Migration Mode `off`.
+The comparison is the shared change pipeline in `common/pkg/changeset` ([ADR-0006](../decisions/0006-backend-operators-share-one-change-pipeline.md)). It always runs; Migration Mode only decides whether a change needs an approval. Every applied change is recorded on the Route or Consumer, also with Migration Mode `off`.
 
 | Mode | The Kong changes of a Route or Consumer are written if |
 | ---- | ------------------------------------------------------ |
@@ -244,7 +244,7 @@ sequenceDiagram
 
 Both sides are compared as the operator compares them for a normal reconcile. Tags, hosts and protocols are sorted. Legacy tags of an adopted entity are kept. Plugin config fields the operator does not set are left out. A missing value, `null`, an empty list and an empty object count as the same. Lists of different length differ as a whole; lists of equal length differ per element.
 
-Secrets never appear in clear ([ADR-0014](https://github.com/telekom/controlplane/blob/main/docs/adrs/0014-mask-secrets-in-change-records.md)). The Redis password of rate limiting and the values of the `jumper_config` and `routing_config` request headers, which carry client secrets and basic-auth passwords, are replaced on both sides with `sha256:` and the first 16 hex digits of their hash. A failover route passes its jumper config inside `routing_config`. A changed secret is still a diff, but its value is not shown.
+Secrets never appear in clear ([ADR-0006](../decisions/0006-backend-operators-share-one-change-pipeline.md)). The Redis password of rate limiting and the values of the `jumper_config` and `routing_config` request headers, which carry client secrets and basic-auth passwords, are replaced on both sides with `sha256:` and the first 16 hex digits of their hash. A failover route passes its jumper config inside `routing_config`. A changed secret is still a diff, but its value is not shown.
 
 ### Reviewing blocked changes
 
@@ -299,7 +299,7 @@ An approval stays valid as long as the hash does not change. It does not have to
 
 ### Last applied changes
 
-Every bundle that is written is recorded in `status.lastAppliedChanges` ([ADR-0013](https://github.com/telekom/controlplane/blob/main/docs/adrs/0013-record-last-applied-changes.md)), in every mode. The record is replaced by the next written bundle; a reconcile without changes keeps it. It is not a history: each written bundle also emits the event `ChangesApplied` with its hash, and the operator logs it.
+Every bundle that is written is recorded in `status.lastAppliedChanges` ([ADR-0006](../decisions/0006-backend-operators-share-one-change-pipeline.md)), in every mode. The record is replaced by the next written bundle; a reconcile without changes keeps it. It is not a history: each written bundle also emits the event `ChangesApplied` with its hash, and the operator logs it.
 
 ```yaml
 status:
