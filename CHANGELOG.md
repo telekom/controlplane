@@ -1,3 +1,10 @@
+# [0.51.0](https://github.com/telekom/controlplane/compare/v0.50.0...v0.51.0) (2026-12-01)
+
+
+### Features
+
+* File-Download-Proxy in Controlplane-API for files stored in File-Manager ([#883](https://github.com/telekom/controlplane/issues/883)) ([b32f1c5](https://github.com/telekom/controlplane/commit/b32f1c530d23967d2e9a0d8d33f294517fc09f0d))
+
 # [0.50.0](https://github.com/telekom/controlplane/compare/v0.49.1...v0.50.0) (2026-11-30)
 
 
