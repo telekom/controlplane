@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"net/http"
 	"slices"
+	"strings"
 
 	"github.com/go-logr/logr"
 	"github.com/google/uuid"
@@ -272,12 +273,33 @@ var (
 
 func (e *pluginEntity) Kind() string { return kindPlugin }
 
-// pluginSecrets masks the secrets of plugin configs in change records: the Redis password of
-// rate limiting and the jumper and routing configs, which carry client secrets and basic-auth
-// passwords.
-var pluginSecrets = changeset.MaskEntriesOrDie("$.config.*.headers", JumperConfigKey, RoutingConfigKey)
+// pluginSecrets decodes the jumper and routing configs of request headers, so that a diff
+// shows the field that changed inside them, and masks their client secrets and passwords.
+var pluginSecrets = changeset.DecodeEntriesOrDie("$.config.*.headers",
+	[]string{JumperConfigKey, RoutingConfigKey}, changeset.MaskFields(isJumperSecret))
 
 var redisSecrets = changeset.MaskPathsOrDie("$.config.redis_password")
+
+// jumperSecretNames are the parts of the field names that hold secrets in a jumper or routing
+// config, such as clientSecret, clientKey, refreshToken, password and gatewayClient.secret.
+// A legacy config may carry fields the operator does not know, so names are matched loosely.
+var jumperSecretNames = []string{"secret", "password", "clientkey", "privatekey", "token"}
+
+// jumperNonSecretNames are fields that match jumperSecretNames but hold no secret.
+var jumperNonSecretNames = []string{"tokenrequest", "tokenendpoint"}
+
+func isJumperSecret(name string) bool {
+	lower := strings.ToLower(name)
+	if slices.Contains(jumperNonSecretNames, lower) {
+		return false
+	}
+	for _, part := range jumperSecretNames {
+		if strings.Contains(lower, part) {
+			return true
+		}
+	}
+	return false
+}
 
 // Masker implements changeset.SecretMasker.
 func (e *pluginEntity) Masker() changeset.Masker {

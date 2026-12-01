@@ -6,6 +6,7 @@ package changeset_test
 
 import (
 	"context"
+	"encoding/base64"
 	"errors"
 	"flag"
 	"time"
@@ -136,17 +137,41 @@ var _ = Describe("Masking", func() {
 		Expect(diffs[0].Desired).NotTo(Equal(diffs[0].Current))
 	})
 
-	It("masks the value of key:value entries and keeps the key", func() {
-		masker := changeset.MaskEntriesOrDie("$.config.*.headers", "jumper_config")
+	It("decodes base64-encoded JSON entries, so a diff names the changed field, and masks their secrets", func() {
+		encode := func(upstream, secret string) string {
+			body := `{"loadBalancing":{"servers":[{"upstream":"` + upstream + `"}]},"oauth":{"team":{"clientId":"id","clientSecret":"` + secret + `"}}}`
+			return "jumper_config:" + base64.StdEncoding.EncodeToString([]byte(body))
+		}
+		masker := changeset.DecodeEntriesOrDie("$.config.*.headers", []string{"jumper_config", "routing_config"},
+			changeset.MaskFields(func(name string) bool { return name == "clientSecret" }))
 		diffs, err := changeset.Compare(
-			map[string]any{"config": map[string]any{"add": map[string]any{"headers": []any{"jumper_config:c2VjcmV0", "routing_config:abc"}}}},
-			map[string]any{"config": map[string]any{"add": map[string]any{"headers": []any{"jumper_config:b2xk", "routing_config:abc"}}}},
+			map[string]any{"config": map[string]any{"add": map[string]any{"headers": []any{encode("http://new", "new-secret"), "routing_config:abc"}}}},
+			map[string]any{"config": map[string]any{"add": map[string]any{"headers": []any{encode("http://old", "old-secret"), "routing_config:abc"}}}},
 			masker,
 		)
 		Expect(err).NotTo(HaveOccurred())
-		Expect(diffs).To(HaveLen(1))
-		Expect(diffs[0].Desired).To(HavePrefix("jumper_config:sha256:"))
-		Expect(diffs[0].Desired).NotTo(ContainSubstring("c2VjcmV0"))
+		Expect(diffs).To(HaveLen(2))
+		Expect(diffs[0].Path).To(Equal("$.config.add.headers[0].jumper_config.loadBalancing.servers[0].upstream"))
+		Expect(diffs[0].Desired).To(Equal("http://new"))
+		Expect(diffs[0].Current).To(Equal("http://old"))
+		Expect(diffs[1].Path).To(Equal("$.config.add.headers[0].jumper_config.oauth.team.clientSecret"))
+		Expect(diffs[1].Desired).To(HavePrefix("sha256:"))
+		Expect(diffs[1].Desired).NotTo(Equal(diffs[1].Current))
+	})
+
+	It("masks an entry that is not a base64-encoded JSON object or array as a whole", func() {
+		masker := changeset.DecodeEntriesOrDie("$.headers", []string{"jumper_config"})
+		for _, value := range []string{"not base64", base64.StdEncoding.EncodeToString([]byte("secret")), base64.StdEncoding.EncodeToString([]byte(`"secret"`))} {
+			diffs, err := changeset.Compare(
+				map[string]any{"headers": []any{"jumper_config:" + value}},
+				map[string]any{"headers": []any{"jumper_config:b2xk"}},
+				masker,
+			)
+			Expect(err).NotTo(HaveOccurred())
+			Expect(diffs).To(HaveLen(1))
+			Expect(diffs[0].Path).To(Equal("$.headers[0]"))
+			Expect(diffs[0].Desired).To(HavePrefix("jumper_config:sha256:"))
+		}
 	})
 
 	It("does not report a secret that did not change", func() {
@@ -157,7 +182,7 @@ var _ = Describe("Masking", func() {
 
 	It("panics on an invalid secret path", func() {
 		Expect(func() { changeset.MaskPathsOrDie("secret") }).To(Panic())
-		Expect(func() { changeset.MaskEntriesOrDie("$..headers", "k") }).To(Panic())
+		Expect(func() { changeset.DecodeEntriesOrDie("$..headers", []string{"k"}) }).To(Panic())
 	})
 })
 

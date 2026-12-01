@@ -107,16 +107,23 @@ var _ = Describe("Migration mode", func() {
 		Expect(plan.Changes()[1].Diffs[0].Desired).To(HaveKeyWithValue("service", map[string]any{"id": "planned--service--bond--eni-example-v1"}))
 	})
 
-	It("never records a plugin secret in clear", func() {
+	It("records the jumper and routing configs decoded, with their secrets masked", func() {
 		Expect(client.CreateOrReplaceRoute(planCtx, route, upstream)).To(Succeed())
 
-		jumperConfig := plugin.ToBase64OrDie(plugin.JumperConfig{OAuth: map[plugin.ConsumerId]plugin.OauthCredentials{
-			"eni--team": {ClientSecret: "top-secret-client"},
-		}})
+		jumperConfig := plugin.ToBase64OrDie(plugin.JumperConfig{
+			OAuth: map[plugin.ConsumerId]plugin.OauthCredentials{
+				"eni--team": {ClientId: "visible-client", ClientSecret: "top-secret-client", RefreshToken: "top-secret-refresh"},
+			},
+			GatewayClient: &plugin.GatewayClient{Id: "visible-gateway-client", Secret: "top-secret-gateway"},
+		})
 		// A failover route passes the jumper config, with its secrets, inside the routing configs.
-		routingConfigs := plugin.ToBase64OrDie(plugin.RoutingConfigs{{JumperConfig: &plugin.JumperConfig{
-			BasicAuth: map[plugin.ConsumerId]plugin.BasicAuthCredentials{"default": {Username: "user", Password: "top-secret-basic"}},
-		}}})
+		routingConfigs := plugin.ToBase64OrDie(plugin.RoutingConfigs{{
+			JumperConfig: &plugin.JumperConfig{
+				BasicAuth: map[plugin.ConsumerId]plugin.BasicAuthCredentials{"default": {Username: "visible-user", Password: "top-secret-basic"}},
+			},
+			RemoteApiUrl: "https://visible.example.com",
+			ClientSecret: "top-secret-routing",
+		}})
 		rtp := plugin.RequestTransformerPluginFromRoute(route)
 		rtp.Config.Add.AddHeader(plugin.JumperConfigKey, jumperConfig)
 		rtp.Config.Append.AddHeader(plugin.RoutingConfigKey, routingConfigs)
@@ -128,12 +135,12 @@ var _ = Describe("Migration mode", func() {
 		Expect(client.CreateOrReplacePlugin(planCtx, rateLimit)).Error().NotTo(HaveOccurred())
 
 		recorded := render(plan.Status(plan.Hash(), changeset.ModeOn))
-		Expect(recorded).NotTo(ContainSubstring("top-secret-redis"))
+		Expect(recorded).NotTo(ContainSubstring("top-secret"))
 		Expect(recorded).NotTo(ContainSubstring(jumperConfig))
 		Expect(recorded).NotTo(ContainSubstring(routingConfigs))
-		Expect(recorded).To(ContainSubstring(plugin.JumperConfigKey + `:sha256:`))
-		Expect(recorded).To(ContainSubstring(plugin.RoutingConfigKey + `:sha256:`))
-		Expect(recorded).To(ContainSubstring("realm:visible"))
+		for _, visible := range []string{"visible-client", "visible-gateway-client", "visible-user", "https://visible.example.com", "realm:visible"} {
+			Expect(recorded).To(ContainSubstring(visible))
+		}
 	})
 
 	It("ignores the operator's rate-limiting plugins with the shipped sample ignore list", func() {

@@ -244,7 +244,9 @@ sequenceDiagram
 
 Both sides are compared as the operator compares them for a normal reconcile. Tags, hosts and protocols are sorted. Legacy tags of an adopted entity are kept. Plugin config fields the operator does not set are left out. A missing value, `null`, an empty list and an empty object count as the same. Lists of different length differ as a whole; lists of equal length differ per element.
 
-Secrets never appear in clear ([ADR-0006](../decisions/0006-backend-operators-share-one-change-pipeline.md)). The Redis password of rate limiting and the values of the `jumper_config` and `routing_config` request headers, which carry client secrets and basic-auth passwords, are replaced on both sides with `sha256:` and the first 16 hex digits of their hash. A failover route passes its jumper config inside `routing_config`. A changed secret is still a diff, but its value is not shown.
+Secrets never appear in clear ([ADR-0006](../decisions/0006-backend-operators-share-one-change-pipeline.md)). They are replaced on both sides with `sha256:` and the first 16 hex digits of their hash, so a changed secret is still a diff, but its value is not shown. This applies to the Redis password of rate limiting and to the secrets of the `jumper_config` and `routing_config` request headers. A failover route passes its jumper config inside `routing_config`.
+
+The values of `jumper_config` and `routing_config` are base64-encoded JSON. They are decoded before the comparison and compared field by field, so a diff names the field that changed, such as `$.config.add.headers[0].jumper_config.loadBalancing.servers[0].upstream`. Inside them, every field whose name contains `secret`, `password`, `clientKey`, `privateKey` or `token` is masked, except `tokenRequest` and `tokenEndpoint`. This covers client secrets, client keys, refresh tokens, basic-auth passwords and the gateway client secret. A value that is not a base64-encoded JSON object or array is masked as a whole.
 
 ### Reviewing blocked changes
 
