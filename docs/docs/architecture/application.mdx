@@ -17,6 +17,10 @@ When an Application is created with `needsClient: true` and `needsConsumer: true
 1. Creates an **Identity Client** with the client ID `{team}--{application-name}`
 2. Creates a **Gateway Consumer** so the application can be identified at the API gateway
 
+### Server-side Dry Runs
+
+For an Application with an empty secret, a server-side dry run returns the schema-valid placeholder `$<dry-run>` without generating or onboarding a secret. This value is reserved for previews: a real create or update containing it generates and onboards a new secret instead.
+
 ### Secret Rotation
 
 When graceful secret rotation is enabled for the zone, the Application operator manages the rotation lifecycle:

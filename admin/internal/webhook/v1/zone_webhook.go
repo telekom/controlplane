@@ -80,6 +80,68 @@ func secretValueOrGenerate(value string) (string, error) {
 	return value, nil
 }
 
+func preserveExistingSecrets(ctx context.Context, zone *adminv1.Zone) {
+	oldZone, isUpdate := getOldZone(ctx)
+	if !isUpdate {
+		return
+	}
+
+	oldIdentityProviders := make(map[string]adminv1.IdentityProviderConfig, len(oldZone.Spec.IdentityProviders))
+	for i := range oldZone.Spec.IdentityProviders {
+		identityProvider := &oldZone.Spec.IdentityProviders[i]
+		oldIdentityProviders[identityProvider.Name] = *identityProvider
+	}
+	for i := range zone.Spec.IdentityProviders {
+		oldIdentityProvider, found := oldIdentityProviders[zone.Spec.IdentityProviders[i].Name]
+		if !found {
+			continue
+		}
+		zone.Spec.IdentityProviders[i].Admin.Password = resolveSecretForUpdate(
+			zone.Spec.IdentityProviders[i].Admin.Password,
+			oldIdentityProvider.Admin.Password,
+		)
+	}
+	if zone.Spec.Redis != nil && oldZone.Spec.Redis != nil {
+		zone.Spec.Redis.Password = resolveSecretForUpdate(zone.Spec.Redis.Password, oldZone.Spec.Redis.Password)
+	}
+}
+
+func defaultInlineSecrets(zone *adminv1.Zone) error {
+	for i := range zone.Spec.IdentityProviders {
+		password := zone.Spec.IdentityProviders[i].Admin.Password
+		if password != "" && password != secretsapi.KeywordRotate {
+			continue
+		}
+
+		secret, err := secretsapi.GenerateSecret()
+		if err != nil {
+			return errors.Wrap(err, "failed to generate IDP admin password")
+		}
+		zone.Spec.IdentityProviders[i].Admin.Password = secret
+	}
+
+	if zone.Spec.Redis == nil || (zone.Spec.Redis.Password != "" && zone.Spec.Redis.Password != secretsapi.KeywordRotate) {
+		return nil
+	}
+	secret, err := secretsapi.GenerateSecret()
+	if err != nil {
+		return errors.Wrap(err, "failed to generate Redis password")
+	}
+	zone.Spec.Redis.Password = secret
+	return nil
+}
+
+func handleSecretManagerDryRun(ctx context.Context, zone *adminv1.Zone) (bool, error) {
+	req, err := admission.RequestFromContext(ctx)
+	if err != nil || req.DryRun == nil || !*req.DryRun {
+		return false, nil
+	}
+	if _, ok := controller.GetEnvironment(zone); !ok {
+		return true, errors.Wrap(fmt.Errorf("environment label is required"), "failed to onboard secrets")
+	}
+	return true, nil
+}
+
 // OnboardSecrets uploads zone secrets to the secret-manager and replaces clear-text values with refs.
 func (d *ZoneCustomDefaulter) OnboardSecrets(ctx context.Context, zone *adminv1.Zone) error {
 	envName, ok := controller.GetEnvironment(zone)
@@ -162,27 +224,13 @@ func (d *ZoneCustomDefaulter) Default(ctx context.Context, zone *adminv1.Zone) e
 
 	// On UPDATE: preserve existing secrets when the new value is empty.
 	// This prevents accidental secret regeneration when users omit the field.
-	if oldZone, isUpdate := getOldZone(ctx); isUpdate {
-		oldIdentityProviders := make(map[string]adminv1.IdentityProviderConfig, len(oldZone.Spec.IdentityProviders))
-		for i := range oldZone.Spec.IdentityProviders {
-			identityProvider := &oldZone.Spec.IdentityProviders[i]
-			oldIdentityProviders[identityProvider.Name] = *identityProvider
-		}
-		for i := range zone.Spec.IdentityProviders {
-			oldIdentityProvider, found := oldIdentityProviders[zone.Spec.IdentityProviders[i].Name]
-			if found {
-				zone.Spec.IdentityProviders[i].Admin.Password = resolveSecretForUpdate(
-					zone.Spec.IdentityProviders[i].Admin.Password,
-					oldIdentityProvider.Admin.Password,
-				)
-			}
-		}
-		if zone.Spec.Redis != nil && oldZone.Spec.Redis != nil {
-			zone.Spec.Redis.Password = resolveSecretForUpdate(zone.Spec.Redis.Password, oldZone.Spec.Redis.Password)
-		}
-	}
+	preserveExistingSecrets(ctx, zone)
 
 	if config.FeatureSecretManager.IsEnabled() {
+		isDryRun, err := handleSecretManagerDryRun(ctx, zone)
+		if isDryRun {
+			return err
+		}
 		zonelog.Info("Secret-Manager is enabled, onboarding secrets for Zone")
 
 		if d.secretManager == nil {
@@ -196,26 +244,5 @@ func (d *ZoneCustomDefaulter) Default(ctx context.Context, zone *adminv1.Zone) e
 	}
 
 	zonelog.Info("Secret-Manager is disabled, generating secrets inline for Zone")
-
-	for i := range zone.Spec.IdentityProviders {
-		password := zone.Spec.IdentityProviders[i].Admin.Password
-		if password == "" || password == secretsapi.KeywordRotate {
-			secret, err := secretsapi.GenerateSecret()
-			if err != nil {
-				return errors.Wrap(err, "failed to generate IDP admin password")
-			}
-			zone.Spec.IdentityProviders[i].Admin.Password = secret
-		}
-	}
-
-	// Generate Redis password if empty or rotate
-	if zone.Spec.Redis != nil && (zone.Spec.Redis.Password == "" || zone.Spec.Redis.Password == secretsapi.KeywordRotate) {
-		secret, err := secretsapi.GenerateSecret()
-		if err != nil {
-			return errors.Wrap(err, "failed to generate Redis password")
-		}
-		zone.Spec.Redis.Password = secret
-	}
-
-	return nil
+	return defaultInlineSecrets(zone)
 }

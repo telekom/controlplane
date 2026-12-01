@@ -383,6 +383,16 @@ var _ = Describe("Team Webhook", func() {
 			}
 		})
 
+		It("defaults a dry-run team without creating secrets", func() {
+			teamObj.Spec.Secret = ""
+			Expect(k8sClient.Create(ctx, teamObj, client.DryRunAll)).To(Succeed())
+			Expect(teamObj.Spec.Secret).To(BeEmpty())
+			Expect(teamObj.Spec.TeamToken).To(BeEmpty())
+			Expect(teamObj.Spec.Members[0].Email).To(Equal("alice@example.com"))
+			err := k8sClient.Get(ctx, client.ObjectKeyFromObject(teamObj), &organizationv1.Team{})
+			Expect(errors.IsNotFound(err)).To(BeTrue())
+		})
+
 		DescribeTable("detects duplicates without defaulting on create and update", func(first, duplicate string) {
 			teamObj.Spec.Members = []organizationv1.Member{
 				{Name: "First", Email: first},

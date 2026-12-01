@@ -8,7 +8,9 @@ import (
 	"context"
 
 	"github.com/stretchr/testify/mock"
+	admissionv1 "k8s.io/api/admission/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"sigs.k8s.io/controller-runtime/pkg/webhook/admission"
 
 	"github.com/telekom/controlplane/common/pkg/config"
 	roverv1 "github.com/telekom/controlplane/rover/api/v1"
@@ -779,6 +781,33 @@ var _ = Describe("Secrets Handling", func() {
 				},
 				Spec: roverv1.RoverSpec{},
 			}
+		})
+
+		It("does not onboard or modify secrets during a dry run", func() {
+			dryRun := true
+			testCtx = admission.NewContextWithRequest(testCtx, admission.Request{AdmissionRequest: admissionv1.AdmissionRequest{DryRun: &dryRun}})
+			rover.Spec.ClientSecret = "provided"
+
+			Expect(OnboardApplication(testCtx, rover, fakeSecretManager)).To(Succeed())
+			Expect(rover.Spec.ClientSecret).To(Equal("provided"))
+		})
+
+		It("rejects an invalid namespace during a dry run", func() {
+			dryRun := true
+			testCtx = admission.NewContextWithRequest(testCtx, admission.Request{AdmissionRequest: admissionv1.AdmissionRequest{DryRun: &dryRun}})
+			rover.Namespace = "default"
+			rover.Spec.ClientSecret = "provided"
+
+			Expect(OnboardApplication(testCtx, rover, fakeSecretManager)).To(MatchError(ContainSubstring("namespace must be in the format")))
+			Expect(rover.Spec.ClientSecret).To(Equal("provided"))
+		})
+
+		It("rejects a missing environment label during a dry run", func() {
+			dryRun := true
+			testCtx = admission.NewContextWithRequest(testCtx, admission.Request{AdmissionRequest: admissionv1.AdmissionRequest{DryRun: &dryRun}})
+			delete(rover.Labels, config.EnvironmentLabelKey)
+
+			Expect(OnboardApplication(testCtx, rover, fakeSecretManager)).To(MatchError(ContainSubstring("environment label is required")))
 		})
 
 		It("should onboard an application with no external secrets", func() {

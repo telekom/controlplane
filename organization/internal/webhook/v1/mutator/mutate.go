@@ -13,6 +13,7 @@ import (
 	"github.com/go-logr/logr"
 	"k8s.io/apimachinery/pkg/api/errors"
 	"sigs.k8s.io/controller-runtime/pkg/client"
+	"sigs.k8s.io/controller-runtime/pkg/webhook/admission"
 
 	adminv1 "github.com/telekom/controlplane/admin/api/v1"
 	organisationv1 "github.com/telekom/controlplane/organization/api/v1"
@@ -27,6 +28,10 @@ func wrapCommunicationError(err error, purposeOfCommunication string) error {
 }
 
 func MutateSecret(ctx context.Context, env string, teamObj *organisationv1.Team, zoneObj *adminv1.Zone) error {
+	if req, err := admission.RequestFromContext(ctx); err == nil && req.DryRun != nil && *req.DryRun {
+		return nil
+	}
+
 	log := logr.FromContextOrDiscard(ctx)
 	var availableSecrets map[string]string
 	var clientSecret string
