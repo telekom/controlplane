@@ -67,8 +67,6 @@ require (
 	go.yaml.in/yaml/v2 v2.4.4 // indirect
 	go.yaml.in/yaml/v3 v3.0.5 // indirect
 	golang.org/x/mod v0.43.0 // indirect
-	k8s.io/streaming v0.37.2 // indirect
-	golang.org/x/mod v0.42.0 // indirect
 	k8s.io/streaming v0.37.3 // indirect
 	sigs.k8s.io/structured-merge-diff/v6 v6.4.2 // indirect
 )
