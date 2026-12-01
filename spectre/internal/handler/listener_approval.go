@@ -20,6 +20,7 @@ import (
 	"github.com/telekom/controlplane/approval/api/v1/builder"
 	cclient "github.com/telekom/controlplane/common/pkg/client"
 	"github.com/telekom/controlplane/common/pkg/condition"
+	cconfig "github.com/telekom/controlplane/common/pkg/config"
 	ctypes "github.com/telekom/controlplane/common/pkg/types"
 	"github.com/telekom/controlplane/common/pkg/util/contextutil"
 	spectrev1 "github.com/telekom/controlplane/spectre/api/v1"
@@ -201,6 +202,7 @@ func (h *ListenerHandler) buildScopedGate(
 	ab.WithRequester(requester)
 	ab.WithDecider(decider)
 	ab.WithStrategy(strategy)
+	ab.WithLabels(map[string]string{cconfig.DomainLabelKey: spectreDomain})
 
 	buildResult, err := ab.Build(ctx)
 	if err != nil {

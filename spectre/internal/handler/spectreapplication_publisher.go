@@ -37,6 +37,7 @@ func (h *SpectreApplicationHandler) ensurePublisher(ctx context.Context, obj *sp
 			publisher.Labels = make(map[string]string)
 		}
 		publisher.Labels[cconfig.OwnerUidLabelKey] = string(obj.UID)
+		publisher.Labels[cconfig.DomainLabelKey] = spectreDomain
 		publisher.Labels[eventv1.EventTypeLabelKey] = labelutil.NormalizeLabelValue(eventType)
 		publisher.Spec = pubsubv1.PublisherSpec{
 			EventStore:  *ctypes.ObjectRefFromObject(eventStore),
@@ -76,6 +77,7 @@ func (h *SpectreApplicationHandler) ensureSubscriber(ctx context.Context, obj *s
 			subscriber.Labels = make(map[string]string)
 		}
 		subscriber.Labels[cconfig.OwnerUidLabelKey] = string(obj.UID)
+		subscriber.Labels[cconfig.DomainLabelKey] = spectreDomain
 		subscriber.Labels[eventv1.EventTypeLabelKey] = labelutil.NormalizeLabelValue(eventType)
 		subscriber.Spec = pubsubv1.SubscriberSpec{
 			Publisher:    *ctypes.ObjectRefFromObject(publisher),

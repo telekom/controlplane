@@ -62,6 +62,7 @@ var _ = Describe("ApprovalRequest Controller", func() {
 	arTempl := approvalv1.NewApprovalRequest(sourceResource, sourceResource.Spec)
 	arTempl.SetLabels(map[string]string{
 		config.EnvironmentLabelKey: testEnvironment,
+		config.DomainLabelKey:      "spectre",
 	})
 
 	Context("When reconciling a resource", func() {
@@ -110,6 +111,8 @@ var _ = Describe("ApprovalRequest Controller", func() {
 				g.Expect(err).NotTo(HaveOccurred())
 
 				g.Expect(a.Spec.State).To(Equal(approvalv1.ApprovalStateGranted))
+				By("Checking the domain label was carried from the ApprovalRequest to the Approval")
+				g.Expect(a.Labels).To(HaveKeyWithValue(config.DomainLabelKey, "spectre"))
 				g.Expect(a.Spec.Requester.Properties.Raw).NotTo(BeNil())
 				g.Expect(a.Spec.Requester.TeamName).To(Equal("test--requester"))
 				g.Expect(a.Spec.Requester.TeamEmail).To(Equal("test@requester.com"))

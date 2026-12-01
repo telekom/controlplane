@@ -42,6 +42,7 @@ func (h *ListenerHandler) ensureGenericPublisher(
 			publisher.Labels = make(map[string]string)
 		}
 		publisher.Labels[eventv1.EventTypeLabelKey] = labelutil.NormalizeLabelValue(util.GenericEventType)
+		publisher.Labels[cconfig.DomainLabelKey] = spectreDomain
 		publisher.Spec = pubsubv1.PublisherSpec{
 			EventStore:  *ctypes.ObjectRefFromObject(eventStore),
 			EventType:   util.GenericEventType,
@@ -121,6 +122,7 @@ func (h *ListenerHandler) ensureBridgeSubscriber(
 			subscriber.Labels = make(map[string]string)
 		}
 		subscriber.Labels[cconfig.OwnerUidLabelKey] = string(listener.UID)
+		subscriber.Labels[cconfig.DomainLabelKey] = spectreDomain
 		subscriber.Labels[AuthorizationFingerprintLabelKey] = fingerprint
 		subscriber.Labels[eventv1.EventTypeLabelKey] = labelutil.NormalizeLabelValue(util.GenericEventType)
 		subscriber.Spec = pubsubv1.SubscriberSpec{

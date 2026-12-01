@@ -409,6 +409,7 @@ var _ = Describe("ListenerHandler", func() {
 			Run(func(_ context.Context, obj client.Object, mutate controllerutil.MutateFn) {
 				req := obj.(*approvalv1.ApprovalRequest)
 				_ = mutate()
+				Expect(req.Labels).To(HaveKeyWithValue(cconfig.DomainLabelKey, "spectre"))
 				if req.Spec.Strategy == approvalv1.ApprovalStrategyAuto {
 					req.Spec.State = approvalv1.ApprovalStateGranted
 				}
@@ -1745,6 +1746,7 @@ var _ = Describe("ListenerHandler", func() {
 				// Verify authorization fingerprint label is present.
 				Expect(capturedRL.Labels).To(HaveKey(handler.AuthorizationFingerprintLabelKey))
 				Expect(capturedRL.Labels[handler.AuthorizationFingerprintLabelKey]).ToNot(BeEmpty())
+				Expect(capturedRL.Labels).To(HaveKeyWithValue(cconfig.DomainLabelKey, "spectre"))
 			})
 
 			It("should create generic Publisher with correct event type", func() {
@@ -1781,6 +1783,7 @@ var _ = Describe("ListenerHandler", func() {
 
 				Expect(capturedPub).ToNot(BeNil())
 				Expect(capturedPub.Labels[eventv1.EventTypeLabelKey]).To(Equal("de.telekom.ei.listener"))
+				Expect(capturedPub.Labels).To(HaveKeyWithValue(cconfig.DomainLabelKey, "spectre"))
 				Expect(capturedPub.Spec.EventType).To(Equal("de.telekom.ei.listener"))
 				Expect(capturedPub.Spec.PublisherId).To(Equal("gateway"))
 				Expect(capturedPub.Spec.EventStore.Name).To(Equal("eventstore-aws"))
@@ -1844,6 +1847,8 @@ var _ = Describe("ListenerHandler", func() {
 				// Both bridge Subscribers carry the generic Publisher's event type label.
 				Expect(rqSub.Labels[eventv1.EventTypeLabelKey]).To(Equal("de.telekom.ei.listener"))
 				Expect(rpSub.Labels[eventv1.EventTypeLabelKey]).To(Equal("de.telekom.ei.listener"))
+				Expect(rqSub.Labels).To(HaveKeyWithValue(cconfig.DomainLabelKey, "spectre"))
+				Expect(rpSub.Labels).To(HaveKeyWithValue(cconfig.DomainLabelKey, "spectre"))
 			})
 
 			It("should set Ready condition when all children are ready", func() {

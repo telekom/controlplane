@@ -181,7 +181,7 @@ func createSpectreSSEPrimaryRoute(
 	mutator := func() error {
 		route.Labels = map[string]string{
 			config.OwnerUidLabelKey:      string(obj.UID),
-			config.DomainLabelKey:        "spectre",
+			config.DomainLabelKey:        spectreDomain,
 			config.BuildLabelKey("zone"): zone.Name,
 			config.BuildLabelKey("type"): "sse",
 			config.BuildLabelKey("app"):  labelutil.NormalizeLabelValue(appId),
@@ -273,7 +273,7 @@ func createSpectreSSEProxyRoute(
 	mutator := func() error {
 		route.Labels = map[string]string{
 			config.OwnerUidLabelKey:      string(obj.UID),
-			config.DomainLabelKey:        "spectre",
+			config.DomainLabelKey:        spectreDomain,
 			config.BuildLabelKey("zone"): appZone.Name,
 			config.BuildLabelKey("type"): "sse-proxy",
 			config.BuildLabelKey("app"):  labelutil.NormalizeLabelValue(appId),
@@ -440,3 +440,6 @@ func parseSSEUpstream(rawUrl string) (gatewayv1.Upstream, error) {
 		Path:     u.Path,
 	}, nil
 }
+
+// spectreDomain is the value of the domain label stamped on every object Spectre creates.
+const spectreDomain = "spectre"

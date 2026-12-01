@@ -617,6 +617,7 @@ func (h *ListenerHandler) ensureRouteListener(
 			rl.Labels = make(map[string]string)
 		}
 		rl.Labels[cconfig.OwnerUidLabelKey] = string(listener.UID)
+		rl.Labels[cconfig.DomainLabelKey] = spectreDomain
 		rl.Labels[AuthorizationFingerprintLabelKey] = fingerprint
 		rl.Spec = gatewayv1.RouteListenerSpec{
 			Route: routeRef,

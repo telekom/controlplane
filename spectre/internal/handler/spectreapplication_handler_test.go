@@ -489,6 +489,7 @@ var _ = Describe("SpectreApplicationHandler", func() {
 
 				Expect(capturedPublisher).ToNot(BeNil())
 				Expect(capturedPublisher.Labels[cconfig.OwnerUidLabelKey]).To(Equal(string(obj.UID)))
+				Expect(capturedPublisher.Labels).To(HaveKeyWithValue(cconfig.DomainLabelKey, "spectre"))
 				Expect(capturedPublisher.Labels[eventv1.EventTypeLabelKey]).To(Equal("de.telekom.ei.listener.pandora--my-app"))
 				Expect(capturedPublisher.Spec.EventType).To(Equal("de.telekom.ei.listener.pandora--my-app"))
 				Expect(capturedPublisher.Spec.PublisherId).To(Equal("gateway"))
@@ -532,6 +533,7 @@ var _ = Describe("SpectreApplicationHandler", func() {
 
 				Expect(capturedSubscriber).ToNot(BeNil())
 				Expect(capturedSubscriber.Labels[cconfig.OwnerUidLabelKey]).To(Equal(string(obj.UID)))
+				Expect(capturedSubscriber.Labels).To(HaveKeyWithValue(cconfig.DomainLabelKey, "spectre"))
 				Expect(capturedSubscriber.Labels[eventv1.EventTypeLabelKey]).To(Equal("de.telekom.ei.listener.pandora--my-app"))
 				Expect(capturedSubscriber.Spec.SubscriberId).To(Equal("pandora--my-app"))
 				Expect(capturedSubscriber.Spec.Delivery.Type).To(Equal(pubsubv1.DeliveryTypeServerSentEvent))
@@ -570,6 +572,7 @@ var _ = Describe("SpectreApplicationHandler", func() {
 
 				Expect(capturedSubscriber).ToNot(BeNil())
 				Expect(capturedSubscriber.Labels[cconfig.OwnerUidLabelKey]).To(Equal(string(obj.UID)))
+				Expect(capturedSubscriber.Labels).To(HaveKeyWithValue(cconfig.DomainLabelKey, "spectre"))
 				Expect(capturedSubscriber.Spec.Delivery.Type).To(Equal(pubsubv1.DeliveryTypeCallback))
 				// The callback must route through the Gateway, not use the raw customer URL.
 				Expect(capturedSubscriber.Spec.Delivery.Callback).To(ContainSubstring(testGatewayCallbackURL))
@@ -612,6 +615,7 @@ var _ = Describe("SpectreApplicationHandler", func() {
 
 				Expect(capturedRoute).ToNot(BeNil())
 				Expect(capturedRoute.Labels[cconfig.OwnerUidLabelKey]).To(Equal(string(obj.UID)))
+				Expect(capturedRoute.Labels).To(HaveKeyWithValue(cconfig.DomainLabelKey, "spectre"))
 				Expect(capturedRoute.Namespace).To(Equal(testZoneStatusNs))
 				Expect(capturedRoute.Spec.GatewayRef.Name).To(Equal("gateway-aws"))
 				Expect(capturedRoute.Spec.GatewayRef.Namespace).To(Equal(testZoneStatusNs))
