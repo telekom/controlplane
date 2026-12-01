@@ -40,6 +40,35 @@ Users do not create PubSub resources directly. EventStore ownership is unchanged
 
 `roverctl get-info` lists the Listeners (consumer and provider as full application IDs) and `listenerSubscription` with the delivery type, callback and `sseUrl`. It evaluates the Listeners and the SpectreApplication referenced in the Rover status like the Rover status endpoint does, so a Rover reports `blocked` while a Listener waits for an approval decision. A gate whose ApprovalRequest is already granted (always the case for an auto-approved gate) keeps the Listener `processing` until the approval controller issues its Approval. If no Approval is issued within 5 minutes of the grant, the Listener is `blocked` with a message naming the ApprovalRequest, so that the approval controller can be checked. A removed Listener that is still draining appears only in the status endpoint.
 
+## Controller Cache
+
+Every object Spectre creates carries the label `cp.ei.telekom.de/domain: spectre`
+(Route, Publisher, Subscriber, RouteListener, ApprovalRequest, Approval). The manager's cache
+filters a type by that label only if **every** object of that type Spectre needs is one it created
+itself. This keeps the controller's memory bounded instead of caching these types cluster-wide.
+
+| Type | Cache | Why |
+|---|---|---|
+| ApprovalRequest | filtered | Only Listener-owned requests are read (`Owns`). |
+| Approval | filtered | Only Approvals for Listener requests are read (`Owns`); the approval controller copies the label from the ApprovalRequest. |
+| RouteListener | filtered | Only Listener-owned RouteListeners are watched and listed (owner label). |
+| Subscriber | filtered | Only SpectreApplication and bridge Subscribers are watched and listed (owner label). |
+| Route | unfiltered | Listeners read and watch *target* Routes that the API domain created. |
+| Publisher | unfiltered | Listeners wait for the zone's shared generic Publisher, which may have been created elsewhere. |
+| Application, Zone, EventConfig, Realm, EventStore, ApiExposure | unfiltered | Owned by other domains; Spectre cannot set their labels. |
+| Listener, SpectreApplication | unfiltered | Spectre's own CRDs, created by users or Rover. |
+
+Before the cache starts, Spectre relabels once, through the uncached API reader, existing objects of
+the filtered types that have no domain label and are owned by a Spectre Listener or
+SpectreApplication (a controller ownerReference to one of these kinds, or the
+`cp.ei.telekom.de/owner.uid` label naming an existing one). Other objects are not touched. The
+relabel is idempotent; if it fails, the manager does not start.
+
+Read-path audit: cached reads of the filtered types are the owner-label lists of the janitor cleanup
+and the drain (`OwnedByLabel(listener|spectreApplication)`), the create-or-update `Get`s of objects
+Spectre names and creates itself, and the watch mappers above. All of them only address objects
+Spectre created. Safety reads (revocation, deletion) use the API reader.
+
 ## Listener Placement
 
 Each Listener involves three zones: the consumer zone (C), the provider zone (P) and the observer zone (A), the zone of the listening application.

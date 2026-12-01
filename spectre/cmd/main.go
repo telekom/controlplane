@@ -128,7 +128,14 @@ func main() {
 		metricsServerOptions.KeyName = metricsCertKey
 	}
 
+	cacheOptions, err := controller.CacheOptions()
+	if err != nil {
+		setupLog.Error(err, "Failed to build cache options")
+		os.Exit(1)
+	}
+
 	mgr, err := ctrl.NewManager(ctrl.GetConfigOrDie(), ctrl.Options{
+		Cache:                  cacheOptions,
 		Scheme:                 scheme,
 		Metrics:                metricsServerOptions,
 		WebhookServer:          webhookServer,
@@ -142,6 +149,9 @@ func main() {
 	}
 
 	setupIndexes(mgr)
+
+	signalCtx := ctrl.SetupSignalHandler()
+	ctx := ctrl.LoggerInto(signalCtx, setupLog)
 
 	if err := (&controller.ListenerReconciler{
 		Client: mgr.GetClient(),
@@ -169,8 +179,15 @@ func main() {
 		os.Exit(1)
 	}
 
+	// One-time relabel of pre-existing Spectre-owned children so the filtered
+	// cache sees them. Runs before the cache starts; a failure blocks startup.
+	if err := controller.RelabelSpectreChildren(ctx, mgr.GetAPIReader(), mgr.GetClient()); err != nil {
+		setupLog.Error(err, "Failed to relabel Spectre-owned children")
+		os.Exit(1)
+	}
+
 	setupLog.Info("Starting manager")
-	if err := mgr.Start(ctrl.SetupSignalHandler()); err != nil {
+	if err := mgr.Start(signalCtx); err != nil {
 		setupLog.Error(err, "Failed to run manager")
 		os.Exit(1)
 	}
