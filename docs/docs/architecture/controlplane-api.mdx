@@ -293,7 +293,7 @@ sequenceDiagram
   end
 ```
 
-The proxy authenticates with its own projected token (`fileManager.tokenFilePath`) and never forwards the caller's `Authorization` header. The file is buffered before it is sent, so a checksum failure never results in a truncated response. The `specificationUrl` field of `Api`, `EventType`, `McpServer` and `AgentCard`, and the `changelogUrl` and `roadmapUrl` fields of `Api`, are built from `fileDownload.publicBaseUrl` and is `null` while that setting is empty. See the [ControlPlane API README](https://github.com/telekom/controlplane/blob/main/controlplane-api/README.md) for the configuration keys.
+The proxy authenticates with its own projected token (`fileManager.tokenFilePath`) and never forwards the caller's `Authorization` header. The file is buffered before it is sent, so a checksum failure never results in a truncated response. The `specificationUrl` field of `Api`, `EventType`, `McpServer` and `AgentCard`, and the `changelogUrl` and `roadmapUrl` fields of `Api`, are built from `fileDownload.publicBaseUrl` and are `null` while that setting is empty. See the [ControlPlane API README](https://github.com/telekom/controlplane/blob/main/controlplane-api/README.md) for the configuration keys.
 
 ## Domain Interactions
 
