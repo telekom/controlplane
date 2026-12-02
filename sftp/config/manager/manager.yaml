@@ -34,6 +34,13 @@ spec:
         - --health-probe-bind-address=:8081
         image: ghcr.io/telekom/controlplane/sftp:stable
         name: manager
+        envFrom:
+          - configMapRef:
+              name: controlplane-env
+              optional: true
+          - configMapRef:
+              name: sftp-env
+              optional: true
         ports:
         - containerPort: 8081
           name: health
