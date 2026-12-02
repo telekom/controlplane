@@ -69,9 +69,9 @@ var _ = Describe("Listener repository", func() {
 		seedExposure(provider)
 		seedExposure(otherProvider)
 		data = &Data{Meta: shared.NewMetadata("prod--observer-team", "listener", nil), StatusPhase: "READY",
-			BasePath: "/api", Observer: Key{Namespace: observer.Namespace, Name: observer.Name},
-			Consumer: Key{Namespace: consumer.Namespace, Name: consumer.Name},
-			Provider: Key{Namespace: provider.Namespace, Name: provider.Name}}
+			BasePath: "/api", Observer: ApplicationRef{Namespace: observer.Namespace, Name: observer.Name},
+			Consumer: ApplicationRef{Namespace: consumer.Namespace, Name: consumer.Name},
+			Provider: ApplicationRef{Namespace: provider.Namespace, Name: provider.Name}}
 	})
 	AfterEach(func() {
 		Expect(client.Close()).To(Succeed())
@@ -94,9 +94,9 @@ var _ = Describe("Listener repository", func() {
 		data.RequestFilter = &model.ListenerFilter{Trigger: map[string]any{"method": "GET"}}
 		Expect(repo.Upsert(ctx, data)).To(Succeed())
 		id := client.Listener.Query().OnlyX(ctx).ID
-		data.Observer = Key{Namespace: consumer.Namespace, Name: consumer.Name}
-		data.Consumer = Key{Namespace: otherConsumer.Namespace, Name: otherConsumer.Name}
-		data.Provider = Key{Namespace: otherProvider.Namespace, Name: otherProvider.Name}
+		data.Observer = ApplicationRef{Namespace: consumer.Namespace, Name: consumer.Name}
+		data.Consumer = ApplicationRef{Namespace: otherConsumer.Namespace, Name: otherConsumer.Name}
+		data.Provider = ApplicationRef{Namespace: otherProvider.Namespace, Name: otherProvider.Name}
 		data.StatusPhase = "ERROR"
 		data.RequestFilter = nil
 		Expect(repo.Upsert(ctx, data)).To(Succeed())
@@ -177,11 +177,11 @@ var _ = Describe("Listener repository", func() {
 		data.Consumer.Name = "missing"
 		Expect(projectorruntime.IsDependencyMissing(repo.Upsert(ctx, data))).To(BeTrue())
 		Expect(client.Listener.Query().CountX(ctx)).To(BeZero())
-		data.Consumer = Key{Namespace: consumer.Namespace, Name: consumer.Name}
+		data.Consumer = ApplicationRef{Namespace: consumer.Namespace, Name: consumer.Name}
 		data.Provider.Name = "missing"
 		Expect(projectorruntime.IsDependencyMissing(repo.Upsert(ctx, data))).To(BeTrue())
 		Expect(client.Listener.Query().CountX(ctx)).To(BeZero())
-		data.Provider = Key{Namespace: provider.Namespace, Name: provider.Name}
+		data.Provider = ApplicationRef{Namespace: provider.Namespace, Name: provider.Name}
 		data.Observer.Name = "missing"
 		Expect(projectorruntime.IsDependencyMissing(repo.Upsert(ctx, data))).To(BeTrue())
 		Expect(client.Listener.Query().CountX(ctx)).To(BeZero())
@@ -189,7 +189,7 @@ var _ = Describe("Listener repository", func() {
 
 	It("keeps previous edges when retargeting waits for a missing Application", func() {
 		Expect(repo.Upsert(ctx, data)).To(Succeed())
-		data.Observer = Key{Namespace: observer.Namespace, Name: "missing"}
+		data.Observer = ApplicationRef{Namespace: observer.Namespace, Name: "missing"}
 		Expect(projectorruntime.IsDependencyMissing(repo.Upsert(ctx, data))).To(BeTrue())
 		row := client.Listener.Query().OnlyX(ctx)
 		Expect(row.QueryApplication().OnlyX(ctx).ID).To(Equal(observer.ID))
@@ -226,6 +226,11 @@ var _ = Describe("Listener repository", func() {
 		Expect(projectorruntime.IsSkipSync(proc.Upsert(ctx, obj))).To(BeTrue())
 		Expect(client.Listener.Query().CountX(ctx)).To(BeZero())
 		obj.Spec.Consumer.Namespace = consumer.Namespace
+		Expect(proc.Upsert(ctx, obj)).To(Succeed())
+		obj.Spec.Provider.Namespace = "qa--provider-team"
+		Expect(projectorruntime.IsSkipSync(proc.Upsert(ctx, obj))).To(BeTrue())
+		Expect(client.Listener.Query().CountX(ctx)).To(BeZero())
+		obj.Spec.Provider.Namespace = provider.Namespace
 		Expect(proc.Upsert(ctx, obj)).To(Succeed())
 		obj.Spec.EventListener = &spectrev1.EventListener{EventType: "event"}
 		Expect(projectorruntime.IsSkipSync(proc.Upsert(ctx, obj))).To(BeTrue())

@@ -49,7 +49,7 @@ var _ = Describe("Listener translator", func() {
 		obj.Status.Conditions = []metav1.Condition{{Type: "Ready", Status: metav1.ConditionTrue, Reason: "Ready", Message: "capturing"}}
 		data, err := translator.Translate(context.Background(), obj)
 		Expect(err).NotTo(HaveOccurred())
-		Expect(data.Observer).To(Equal(Key{Namespace: namespace, Name: "observer"}))
+		Expect(data.Observer).To(Equal(ApplicationRef{Namespace: namespace, Name: "observer"}))
 		Expect(data.Consumer.Name).To(Equal("consumer"))
 		Expect(data.Provider.Name).To(Equal("provider"))
 		Expect(data.StatusPhase).To(Equal("READY"))
@@ -71,38 +71,39 @@ var _ = Describe("Listener translator", func() {
 		Expect(projectorruntime.IsDependencyMissing(err)).To(BeTrue())
 	})
 
-	It("rejects a SpectreApplication reference in another environment namespace before reading", func() {
-		obj.Labels = map[string]string{shared.EnvironmentLabelKey: "prod"}
-		obj.Spec.Application.Namespace = "qa--observer"
-		_, err := translator.Translate(context.Background(), obj)
-		Expect(projectorruntime.IsDependencyMissing(err)).To(BeTrue())
-	})
+	It("skips SpectreApplication, consumer, or provider references in another environment namespace", func() {
+		skip, _ := translator.ShouldSkip(obj)
+		Expect(skip).To(BeFalse())
 
-	It("rejects observer, consumer, or provider references in another environment namespace", func() {
-		scheme := runtime.NewScheme()
-		Expect(spectrev1.AddToScheme(scheme)).To(Succeed())
+		badApp := obj.DeepCopy()
+		badApp.Spec.Application.Namespace = "qa--observer"
+		skip, _ = translator.ShouldSkip(badApp)
+		Expect(skip).To(BeTrue())
 
-		badObserverApp := app.DeepCopy()
-		badObserverApp.Spec.Application.Namespace = "qa--observer"
-		t := &Translator{Reader: fake.NewClientBuilder().WithScheme(scheme).WithObjects(badObserverApp).Build()}
-		_, err := t.Translate(context.Background(), obj)
-		Expect(projectorruntime.IsDependencyMissing(err)).To(BeTrue())
-
-		t = &Translator{Reader: fake.NewClientBuilder().WithScheme(scheme).WithObjects(app).Build()}
 		badConsumer := obj.DeepCopy()
 		badConsumer.Spec.Consumer.Namespace = "qa--consumer"
-		_, err = t.Translate(context.Background(), badConsumer)
-		Expect(projectorruntime.IsDependencyMissing(err)).To(BeTrue())
+		skip, _ = translator.ShouldSkip(badConsumer)
+		Expect(skip).To(BeTrue())
 
 		badProvider := obj.DeepCopy()
 		badProvider.Spec.Provider.Namespace = "qa--provider"
-		_, err = t.Translate(context.Background(), badProvider)
-		Expect(projectorruntime.IsDependencyMissing(err)).To(BeTrue())
+		skip, _ = translator.ShouldSkip(badProvider)
+		Expect(skip).To(BeTrue())
 
 		unlabeled := obj.DeepCopy()
 		unlabeled.Labels = nil
 		unlabeled.Spec.Application.Namespace = "prod--other"
-		_, err = t.Translate(context.Background(), unlabeled)
+		skip, _ = translator.ShouldSkip(unlabeled)
+		Expect(skip).To(BeTrue())
+	})
+
+	It("retries when the SpectreApplication points to an observer in another environment", func() {
+		scheme := runtime.NewScheme()
+		Expect(spectrev1.AddToScheme(scheme)).To(Succeed())
+		badObserverApp := app.DeepCopy()
+		badObserverApp.Spec.Application.Namespace = "qa--observer"
+		t := &Translator{Reader: fake.NewClientBuilder().WithScheme(scheme).WithObjects(badObserverApp).Build()}
+		_, err := t.Translate(context.Background(), obj)
 		Expect(projectorruntime.IsDependencyMissing(err)).To(BeTrue())
 	})
 

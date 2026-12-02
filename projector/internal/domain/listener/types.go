@@ -14,6 +14,12 @@ type Key struct {
 	Name      string
 }
 
+// ApplicationRef identifies an Application CR that the repository resolves to its row ID.
+type ApplicationRef struct {
+	Namespace string
+	Name      string
+}
+
 type Data struct {
 	Meta           shared.Metadata
 	StatusPhase    string
@@ -21,7 +27,7 @@ type Data struct {
 	BasePath       string
 	RequestFilter  *model.ListenerFilter
 	ResponseFilter *model.ListenerFilter
-	Observer       Key
-	Consumer       Key
-	Provider       Key
+	Observer       ApplicationRef
+	Consumer       ApplicationRef
+	Provider       ApplicationRef
 }

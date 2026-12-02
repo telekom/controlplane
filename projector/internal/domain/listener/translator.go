@@ -32,6 +32,16 @@ func (t *Translator) ShouldSkip(obj *spectrev1.Listener) (bool, string) {
 		obj.Spec.Consumer.Namespace == "" || obj.Spec.Provider.Namespace == "" {
 		return true, "application, consumer or provider reference is incomplete"
 	}
+	env := shared.EnvironmentFromLabels(obj.Labels)
+	appNamespace := obj.Spec.Application.Namespace
+	if appNamespace == "" {
+		appNamespace = obj.Namespace
+	}
+	for _, ns := range []string{appNamespace, obj.Spec.Consumer.Namespace, obj.Spec.Provider.Namespace} {
+		if !sameEnvironmentNamespace(env, obj.Namespace, ns) {
+			return true, "application, consumer or provider reference is outside the listener's environment"
+		}
+	}
 	return false, ""
 }
 
@@ -48,11 +58,8 @@ func (t *Translator) Translate(ctx context.Context, obj *spectrev1.Listener) (*D
 		ref.Namespace = obj.Namespace
 	}
 	env := shared.EnvironmentFromLabels(obj.Labels)
-	if !sameEnvironmentNamespace(env, obj.Namespace, ref.Namespace) {
-		return nil, runtime.WrapDependencyMissing("spectre_application", ref.String())
-	}
 	app := &spectrev1.SpectreApplication{}
-	// ref.Namespace is constrained above to obj.Namespace or the "<env>--" namespace
+	// ShouldSkip constrains ref.Namespace to obj.Namespace or the "<env>--" namespace
 	// prefix of the Listener's environment; the label check below also verifies the label.
 	if err := t.Reader.Get(ctx, client.ObjectKey{Namespace: ref.Namespace, Name: ref.Name}, app); err != nil {
 		if apierrors.IsNotFound(err) {
@@ -67,21 +74,15 @@ func (t *Translator) Translate(ctx context.Context, obj *spectrev1.Listener) (*D
 	if observer.Name == "" || observer.Namespace == "" || !sameEnvironmentNamespace(env, obj.Namespace, observer.Namespace) {
 		return nil, runtime.WrapDependencyMissing("application", ref.String())
 	}
-	if !sameEnvironmentNamespace(env, obj.Namespace, obj.Spec.Consumer.Namespace) {
-		return nil, runtime.WrapDependencyMissing("application", obj.Spec.Consumer.String())
-	}
-	if !sameEnvironmentNamespace(env, obj.Namespace, obj.Spec.Provider.Namespace) {
-		return nil, runtime.WrapDependencyMissing("application", obj.Spec.Provider.String())
-	}
 	phase, message := shared.StatusFromConditions(obj.Status.Conditions)
 	data := &Data{
 		Meta:          shared.NewMetadata(obj.Namespace, obj.Name, obj.Labels),
 		StatusPhase:   phase,
 		StatusMessage: message,
 		BasePath:      obj.Spec.ApiListener.ApiBasePath,
-		Observer:      Key{Namespace: observer.Namespace, Name: observer.Name},
-		Consumer:      Key{Namespace: obj.Spec.Consumer.Namespace, Name: obj.Spec.Consumer.Name},
-		Provider:      Key{Namespace: obj.Spec.Provider.Namespace, Name: obj.Spec.Provider.Name},
+		Observer:      ApplicationRef{Namespace: observer.Namespace, Name: observer.Name},
+		Consumer:      ApplicationRef{Namespace: obj.Spec.Consumer.Namespace, Name: obj.Spec.Consumer.Name},
+		Provider:      ApplicationRef{Namespace: obj.Spec.Provider.Namespace, Name: obj.Spec.Provider.Name},
 	}
 	if f := obj.Spec.ApiListener.RequestFilter; f != nil {
 		data.RequestFilter = mapListenerFilter(f)
