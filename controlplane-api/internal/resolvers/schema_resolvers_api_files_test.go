@@ -44,11 +44,11 @@ var _ = Describe("Api changelog and roadmap URLs", func() {
 
 		changelogURL, err := r.Api().ChangelogURL(ctx, api)
 		Expect(err).NotTo(HaveOccurred())
-		Expect(changelogURL).To(HaveValue(Equal("https://files.example.com/api/v1/files/changelog-id")))
+		Expect(changelogURL).To(HaveValue(Equal("https://files.example.com/api/files/v1/changelog-id")))
 
 		roadmapURL, err := r.Api().RoadmapURL(ctx, api)
 		Expect(err).NotTo(HaveOccurred())
-		Expect(roadmapURL).To(HaveValue(Equal("https://files.example.com/api/v1/files/roadmap-id")))
+		Expect(roadmapURL).To(HaveValue(Equal("https://files.example.com/api/files/v1/roadmap-id")))
 	})
 
 	It("returns nil when no changelog or roadmap exists", func() {
@@ -70,7 +70,7 @@ var _ = Describe("Api changelog and roadmap URLs", func() {
 		Expect(roadmapURL).To(BeNil())
 	})
 
-	It("returns nil when the file-manager base URL is not configured", func() {
+	It("returns nil when the public base URL is not configured", func() {
 		ctx := testutil.AllowContext()
 		r := resolvers.NewResolver(client, service.Services{}, nil, "")
 		api, err := client.Api.Create().
