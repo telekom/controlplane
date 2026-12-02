@@ -10,9 +10,11 @@ import (
 	"slices"
 
 	"github.com/pkg/errors"
+	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	crclient "sigs.k8s.io/controller-runtime/pkg/client"
 
 	"github.com/telekom/controlplane/common/pkg/client"
+	"github.com/telekom/controlplane/common/pkg/errors/ctrlerrors"
 	"github.com/telekom/controlplane/common/pkg/types"
 	roverv1 "github.com/telekom/controlplane/rover/api/v1"
 )
@@ -31,43 +33,107 @@ func DescribesApiSpecification(ref types.TypedObjectRef, namespace, name string)
 	return (ref.Kind == "" || ref.Kind == SpecificationKind) && ref.Name == name
 }
 
+// SpecificationNameField is the field index of ApiChangelogs and Roadmaps by the name of the
+// specification they reference.
+const SpecificationNameField = "spec.specificationRef.name"
+
+// SpecificationNameIndexer extracts the value of SpecificationNameField from an ApiChangelog or Roadmap.
+func SpecificationNameIndexer(obj crclient.Object) []string {
+	var name string
+	switch doc := obj.(type) {
+	case *roverv1.ApiChangelog:
+		name = doc.Spec.SpecificationRef.Name
+	case *roverv1.Roadmap:
+		name = doc.Spec.SpecificationRef.Name
+	}
+	if name == "" {
+		return nil
+	}
+	return []string{name}
+}
+
+// RequireApiSpecification blocks a changelog or roadmap whose ApiSpecification does not exist,
+// because such a document is not linked to any Api. References to other specification kinds are not checked.
+func RequireApiSpecification(ctx context.Context, ref types.TypedObjectRef, namespace string) error {
+	if ref.Kind != "" && ref.Kind != SpecificationKind {
+		return nil
+	}
+	if !DescribesApiSpecification(ref, namespace, ref.Name) {
+		return ctrlerrors.BlockedErrorf("specificationRef must point to an ApiSpecification in namespace %q", namespace)
+	}
+
+	c := client.ClientFromContextOrDie(ctx)
+	err := c.Get(ctx, crclient.ObjectKey{Namespace: namespace, Name: ref.Name}, &roverv1.ApiSpecification{})
+	if apierrors.IsNotFound(err) {
+		return ctrlerrors.BlockedErrorf("ApiSpecification %q does not exist, so this document is not linked to an API", ref.Name)
+	}
+	if err != nil {
+		return errors.Wrap(err, "failed to get ApiSpecification")
+	}
+	return nil
+}
+
 // document identifies the file of a changelog or roadmap and the generation of the object it came from.
 type document struct {
 	FileID     string
 	Generation int64
 }
 
+// documents holds what describes an ApiSpecification. Ignored names the further objects that
+// describe the same specification but lost against the one that was chosen.
+type documents struct {
+	Changelog document
+	Roadmap   document
+	Ignored   []string
+}
+
 // findDocuments returns the changelog and the roadmap that describe the given ApiSpecification,
 // or an empty document if there is none. Objects that are being deleted are ignored, so removing
 // a changelog or roadmap clears the link on the Api.
-func findDocuments(ctx context.Context, c client.JanitorClient, apiSpec *roverv1.ApiSpecification) (changelog, roadmap document, err error) {
+func findDocuments(ctx context.Context, c client.JanitorClient, apiSpec *roverv1.ApiSpecification) (documents, error) {
 	// Namespace isolation is intended: every environment owns its own namespace.
+	opts := []crclient.ListOption{
+		crclient.InNamespace(apiSpec.Namespace),
+		crclient.MatchingFields{SpecificationNameField: apiSpec.Name},
+	}
 	changelogs := &roverv1.ApiChangelogList{}
-	if err = c.List(ctx, changelogs, crclient.InNamespace(apiSpec.Namespace)); err != nil {
-		return document{}, document{}, errors.Wrap(err, "failed to list ApiChangelogs")
+	if err := c.List(ctx, changelogs, opts...); err != nil {
+		return documents{}, errors.Wrap(err, "failed to list ApiChangelogs")
 	}
 	roadmaps := &roverv1.RoadmapList{}
-	if err = c.List(ctx, roadmaps, crclient.InNamespace(apiSpec.Namespace)); err != nil {
-		return document{}, document{}, errors.Wrap(err, "failed to list Roadmaps")
+	if err := c.List(ctx, roadmaps, opts...); err != nil {
+		return documents{}, errors.Wrap(err, "failed to list Roadmaps")
 	}
 
-	// Sorted so the choice is stable if several objects ever refer to the same specification.
+	// Sorted so the choice is stable if several objects refer to the same specification.
 	slices.SortFunc(changelogs.Items, func(a, b roverv1.ApiChangelog) int { return cmp.Compare(a.Name, b.Name) })
 	slices.SortFunc(roadmaps.Items, func(a, b roverv1.Roadmap) int { return cmp.Compare(a.Name, b.Name) })
 
+	var result documents
+	chosenChangelog, chosenRoadmap := false, false
 	for i := range changelogs.Items {
 		item := &changelogs.Items[i]
-		if item.DeletionTimestamp.IsZero() && DescribesApiSpecification(item.Spec.SpecificationRef, apiSpec.Namespace, apiSpec.Name) {
-			changelog = document{FileID: item.Spec.Contents, Generation: item.Generation}
-			break
+		if !item.DeletionTimestamp.IsZero() || !DescribesApiSpecification(item.Spec.SpecificationRef, apiSpec.Namespace, apiSpec.Name) {
+			continue
 		}
+		if chosenChangelog {
+			result.Ignored = append(result.Ignored, "ApiChangelog "+item.Name)
+			continue
+		}
+		result.Changelog = document{FileID: item.Spec.Contents, Generation: item.Generation}
+		chosenChangelog = true
 	}
 	for i := range roadmaps.Items {
 		item := &roadmaps.Items[i]
-		if item.DeletionTimestamp.IsZero() && DescribesApiSpecification(item.Spec.SpecificationRef, apiSpec.Namespace, apiSpec.Name) {
-			roadmap = document{FileID: item.Spec.Contents, Generation: item.Generation}
-			break
+		if !item.DeletionTimestamp.IsZero() || !DescribesApiSpecification(item.Spec.SpecificationRef, apiSpec.Namespace, apiSpec.Name) {
+			continue
 		}
+		if chosenRoadmap {
+			result.Ignored = append(result.Ignored, "Roadmap "+item.Name)
+			continue
+		}
+		result.Roadmap = document{FileID: item.Spec.Contents, Generation: item.Generation}
+		chosenRoadmap = true
 	}
-	return changelog, roadmap, nil
+	return result, nil
 }

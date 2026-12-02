@@ -72,6 +72,12 @@ func (r *ApiSpecificationReconciler) SetupWithManager(mgr ctrl.Manager) error {
 
 	h := &apispec_handler.ApiSpecificationHandler{}
 
+	for _, doc := range []client.Object{&rover.ApiChangelog{}, &rover.Roadmap{}} {
+		if err := mgr.GetFieldIndexer().IndexField(context.Background(), doc, apispec_handler.SpecificationNameField, apispec_handler.SpecificationNameIndexer); err != nil {
+			return err
+		}
+	}
+
 	r.Controller = cc.NewController(h, r.Client, r.Recorder)
 
 	return ctrl.NewControllerManagedBy(mgr).

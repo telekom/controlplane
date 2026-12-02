@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/mock"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
+	"k8s.io/client-go/tools/record"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/controller/controllerutil"
 
@@ -18,6 +19,7 @@ import (
 	fakeclient "github.com/telekom/controlplane/common/pkg/client/fake"
 	"github.com/telekom/controlplane/common/pkg/condition"
 	"github.com/telekom/controlplane/common/pkg/types"
+	"github.com/telekom/controlplane/common/pkg/util/contextutil"
 	roverv1 "github.com/telekom/controlplane/rover/api/v1"
 	handler "github.com/telekom/controlplane/rover/internal/handler/apispecification"
 
@@ -88,7 +90,7 @@ func setupMockClientWith(ctx context.Context, changelogs []roverv1.ApiChangelog,
 			return controllerutil.OperationResultCreated, nil
 		}).Maybe()
 	fakeClient.EXPECT().
-		List(mock.Anything, mock.Anything, mock.Anything).
+		List(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 		RunAndReturn(func(_ context.Context, list client.ObjectList, _ ...client.ListOption) error {
 			switch l := list.(type) {
 			case *roverv1.ApiChangelogList:
@@ -192,6 +194,33 @@ var _ = Describe("ApiSpecification Handler", func() {
 
 			Expect(after.Spec.Changelog).To(Equal(before.Spec.Changelog))
 			Expect(after.Spec).NotTo(Equal(before.Spec))
+		})
+
+		It("should keep the first document by name and warn about the others", func() {
+			recorder := record.NewFakeRecorder(10)
+			var api *apiapi.Api
+			mockCtx := contextutil.WithRecorder(setupMockClientWith(ctx,
+				[]roverv1.ApiChangelog{newChangelog("b-changelog", "test-spec", "b-file"), newChangelog("a-changelog", "test-spec", "a-file")},
+				[]roverv1.Roadmap{newRoadmap("b-roadmap", "ApiSpecification", "test-spec", "rb"), newRoadmap("a-roadmap", "ApiSpecification", "test-spec", "ra")}, &api), recorder)
+
+			Expect((&handler.ApiSpecificationHandler{}).CreateOrUpdate(mockCtx, newApiSpec("other"))).To(Succeed())
+			Expect(api.Spec.Changelog).To(Equal("a-file"))
+			Expect(api.Spec.Roadmap).To(Equal("ra"))
+			Expect(recorder.Events).To(Receive(And(
+				ContainSubstring("DuplicateDocuments"),
+				ContainSubstring("ApiChangelog b-changelog"),
+				ContainSubstring("Roadmap b-roadmap"),
+			)))
+		})
+
+		It("should not warn when a single document describes the specification", func() {
+			recorder := record.NewFakeRecorder(10)
+			var api *apiapi.Api
+			mockCtx := contextutil.WithRecorder(setupMockClientWith(ctx,
+				[]roverv1.ApiChangelog{newChangelog("eni-test", "test-spec", "file")}, nil, &api), recorder)
+
+			Expect((&handler.ApiSpecificationHandler{}).CreateOrUpdate(mockCtx, newApiSpec("other"))).To(Succeed())
+			Expect(recorder.Events).To(BeEmpty())
 		})
 
 		It("should ignore documents that reference a specification in another namespace", func() {

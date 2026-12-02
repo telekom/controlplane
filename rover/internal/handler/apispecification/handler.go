@@ -6,6 +6,7 @@ package apispecification
 
 import (
 	"context"
+	"strings"
 
 	"github.com/pkg/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -16,6 +17,7 @@ import (
 	"github.com/telekom/controlplane/common/pkg/condition"
 	"github.com/telekom/controlplane/common/pkg/handler"
 	"github.com/telekom/controlplane/common/pkg/types"
+	"github.com/telekom/controlplane/common/pkg/util/contextutil"
 	"github.com/telekom/controlplane/common/pkg/util/labelutil"
 	roverv1 "github.com/telekom/controlplane/rover/api/v1"
 )
@@ -49,9 +51,15 @@ func (h *ApiSpecificationHandler) createOrUpdateApi(ctx context.Context, apiSpec
 		},
 	}
 
-	changelog, roadmap, err := findDocuments(ctx, c, apiSpec)
+	docs, err := findDocuments(ctx, c, apiSpec)
 	if err != nil {
 		return err
+	}
+	if len(docs.Ignored) > 0 {
+		if recorder, ok := contextutil.RecoderFromContext(ctx); ok {
+			recorder.Eventf(apiSpec, "Warning", "DuplicateDocuments",
+				"Several changelogs or roadmaps describe this specification; ignoring %s", strings.Join(docs.Ignored, ", "))
+		}
 	}
 
 	apiSpec.Status.Api = *types.ObjectRefFromObject(api)
@@ -73,11 +81,11 @@ func (h *ApiSpecificationHandler) createOrUpdateApi(ctx context.Context, apiSpec
 			Oauth2Scopes:  apiSpec.Spec.Oauth2Scopes,
 			XVendor:       apiSpec.Spec.XVendor,
 			Specification: apiSpec.Spec.Specification,
-			Changelog:     changelog.FileID,
-			Roadmap:       roadmap.FileID,
+			Changelog:     docs.Changelog.FileID,
+			Roadmap:       docs.Roadmap.FileID,
 
-			ChangelogGeneration: changelog.Generation,
-			RoadmapGeneration:   roadmap.Generation,
+			ChangelogGeneration: docs.Changelog.Generation,
+			RoadmapGeneration:   docs.Roadmap.Generation,
 		}
 
 		return nil
