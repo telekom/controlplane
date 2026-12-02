@@ -1,0 +1,37 @@
+docs/docs/decisions/0006-backend-operators-share-one-change-pipeline.md
+  s_e4aa9506cd4245::t_54585b1757e50f 1-3,5-6,12-15,17,20,32,36-38,43-45
+  s_e4aa9506cd4245::t_377b2cadd55335 47
+  s_e4aa9506cd4245::t_2ddd22b706addf 4,7-11,16,18-19,21-31,33-35,39-42,46,48-49
+docs/docs/decisions/0003-environments-share-a-kong-through-a-name-prefix-per-gateway.md
+  s_e4aa9506cd4245::t_54585b1757e50f 1-3,5-6,15-18,20-22,24,37-38,43-45
+  s_e4aa9506cd4245::t_2ddd22b706addf 4,7-14,19,23,25-36,39-42,46-48
+docs/docs/architecture/gateway-realm-migration.mdx
+  s_e4aa9506cd4245::t_9fc76918c26fca 13,189
+  s_e4aa9506cd4245::t_18e9cbf1e3efce 191,247,302
+docs/docs/architecture/gateway.mdx
+  s_e4aa9506cd4245::t_9fc76918c26fca 131
+docs/docs/decisions/0005-the-gateway-operator-checks-kong-changes-before-writing-them.md
+  s_e4aa9506cd4245::t_54585b1757e50f 1-3,5-6,16-19,21,24,40,42-44,50-52
+  s_e4aa9506cd4245::t_2ddd22b706addf 4,7-15,20,22-23,25-39,41,45-49,53-56
+common/pkg/changeset/gate.go
+  s_e4aa9506cd4245::t_18e9cbf1e3efce 10-11
+docs/docs/decisions/0004-legacy-kong-entities-are-adopted-in-place.md
+  s_e4aa9506cd4245::t_54585b1757e50f 1-3,5-6,16-19,21,24,39,41-43,47-49
+  s_e4aa9506cd4245::t_2ddd22b706addf 4,7-15,20,22-23,25-38,40,44-46,50-51
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.14",
+  "base_commit_sha": "94b0d0e1563748864852b3f0a0ef9fe6635db71a",
+  "prompts": {},
+  "sessions": {
+    "s_e4aa9506cd4245": {
+      "agent_id": {
+        "tool": "github-copilot-cli",
+        "id": "1a1a23f5-ff54-4637-a226-9a9de59b27f7",
+        "model": "unknown"
+      },
+      "human_author": "Ron Gummich <ron.gummich@telekom.de>"
+    }
+  }
+}

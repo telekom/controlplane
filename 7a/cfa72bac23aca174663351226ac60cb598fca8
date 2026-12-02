@@ -1,0 +1,31 @@
+gateway/pkg/kong/client/plugin.go
+  s_14eec4be7c0fb3::t_4be0861160664e 276-279,283-302
+  s_14eec4be7c0fb3::t_46a4ef688e7ab9 13
+  s_14eec4be7c0fb3::t_9592e7a13702fb 303
+common/pkg/changeset/mask.go
+  s_14eec4be7c0fb3::t_839f21a9318367 8,10,13,15,41-75,89-93,95-98,100,107-128
+  s_14eec4be7c0fb3::t_6da9c090e87fe1 129
+common/pkg/changeset/pipeline_test.go
+  s_14eec4be7c0fb3::t_a2fd47459aa0df 9,140-141,144-146,148-149,153-174,185
+  s_14eec4be7c0fb3::t_871657819a19f3 142-143
+docs/docs/architecture/gateway-realm-migration.mdx
+  s_14eec4be7c0fb3::t_83ffc03f40bc41 247-249
+gateway/pkg/kong/client/migration_mode_test.go
+  s_14eec4be7c0fb3::t_29fa315c9cd1bf 110,113-118,120-126,138,141-143
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.14",
+  "base_commit_sha": "7acfa72bac23aca174663351226ac60cb598fca8",
+  "prompts": {},
+  "sessions": {
+    "s_14eec4be7c0fb3": {
+      "agent_id": {
+        "tool": "github-copilot-cli",
+        "id": "a13e048b-87e4-4d55-8be6-39a4f7c0a83e",
+        "model": "unknown"
+      },
+      "human_author": "Ron Gummich <ron.gummich@telekom.de>"
+    }
+  }
+}

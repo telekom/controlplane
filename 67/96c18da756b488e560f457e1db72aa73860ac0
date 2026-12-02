@@ -1,0 +1,19 @@
+common/pkg/changeset/diff.go
+  s_ab7044b280f814::t_7f720a980d599c 107
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.14",
+  "base_commit_sha": "6796c18da756b488e560f457e1db72aa73860ac0",
+  "prompts": {},
+  "sessions": {
+    "s_ab7044b280f814": {
+      "agent_id": {
+        "tool": "github-copilot-cli",
+        "id": "be97307e-be06-40be-9e64-4649aa38bb95",
+        "model": "unknown"
+      },
+      "human_author": "Ron Gummich <ron.gummich@telekom.de>"
+    }
+  }
+}
