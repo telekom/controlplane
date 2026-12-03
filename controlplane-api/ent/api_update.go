@@ -194,43 +194,123 @@ func (_u *APIUpdate) ClearSpecification() *APIUpdate {
 	return _u
 }
 
-// SetChangelog sets the "changelog" field.
-func (_u *APIUpdate) SetChangelog(v string) *APIUpdate {
-	_u.mutation.SetChangelog(v)
+// SetChangelogFileRef sets the "changelog_file_ref" field.
+func (_u *APIUpdate) SetChangelogFileRef(v string) *APIUpdate {
+	_u.mutation.SetChangelogFileRef(v)
 	return _u
 }
 
-// SetNillableChangelog sets the "changelog" field if the given value is not nil.
-func (_u *APIUpdate) SetNillableChangelog(v *string) *APIUpdate {
+// SetNillableChangelogFileRef sets the "changelog_file_ref" field if the given value is not nil.
+func (_u *APIUpdate) SetNillableChangelogFileRef(v *string) *APIUpdate {
 	if v != nil {
-		_u.SetChangelog(*v)
+		_u.SetChangelogFileRef(*v)
 	}
 	return _u
 }
 
-// ClearChangelog clears the value of the "changelog" field.
-func (_u *APIUpdate) ClearChangelog() *APIUpdate {
-	_u.mutation.ClearChangelog()
+// ClearChangelogFileRef clears the value of the "changelog_file_ref" field.
+func (_u *APIUpdate) ClearChangelogFileRef() *APIUpdate {
+	_u.mutation.ClearChangelogFileRef()
 	return _u
 }
 
-// SetRoadmap sets the "roadmap" field.
-func (_u *APIUpdate) SetRoadmap(v string) *APIUpdate {
-	_u.mutation.SetRoadmap(v)
+// SetChangelogRefName sets the "changelog_ref_name" field.
+func (_u *APIUpdate) SetChangelogRefName(v string) *APIUpdate {
+	_u.mutation.SetChangelogRefName(v)
 	return _u
 }
 
-// SetNillableRoadmap sets the "roadmap" field if the given value is not nil.
-func (_u *APIUpdate) SetNillableRoadmap(v *string) *APIUpdate {
+// SetNillableChangelogRefName sets the "changelog_ref_name" field if the given value is not nil.
+func (_u *APIUpdate) SetNillableChangelogRefName(v *string) *APIUpdate {
 	if v != nil {
-		_u.SetRoadmap(*v)
+		_u.SetChangelogRefName(*v)
 	}
 	return _u
 }
 
-// ClearRoadmap clears the value of the "roadmap" field.
-func (_u *APIUpdate) ClearRoadmap() *APIUpdate {
-	_u.mutation.ClearRoadmap()
+// ClearChangelogRefName clears the value of the "changelog_ref_name" field.
+func (_u *APIUpdate) ClearChangelogRefName() *APIUpdate {
+	_u.mutation.ClearChangelogRefName()
+	return _u
+}
+
+// SetChangelogRefNamespace sets the "changelog_ref_namespace" field.
+func (_u *APIUpdate) SetChangelogRefNamespace(v string) *APIUpdate {
+	_u.mutation.SetChangelogRefNamespace(v)
+	return _u
+}
+
+// SetNillableChangelogRefNamespace sets the "changelog_ref_namespace" field if the given value is not nil.
+func (_u *APIUpdate) SetNillableChangelogRefNamespace(v *string) *APIUpdate {
+	if v != nil {
+		_u.SetChangelogRefNamespace(*v)
+	}
+	return _u
+}
+
+// ClearChangelogRefNamespace clears the value of the "changelog_ref_namespace" field.
+func (_u *APIUpdate) ClearChangelogRefNamespace() *APIUpdate {
+	_u.mutation.ClearChangelogRefNamespace()
+	return _u
+}
+
+// SetRoadmapFileRef sets the "roadmap_file_ref" field.
+func (_u *APIUpdate) SetRoadmapFileRef(v string) *APIUpdate {
+	_u.mutation.SetRoadmapFileRef(v)
+	return _u
+}
+
+// SetNillableRoadmapFileRef sets the "roadmap_file_ref" field if the given value is not nil.
+func (_u *APIUpdate) SetNillableRoadmapFileRef(v *string) *APIUpdate {
+	if v != nil {
+		_u.SetRoadmapFileRef(*v)
+	}
+	return _u
+}
+
+// ClearRoadmapFileRef clears the value of the "roadmap_file_ref" field.
+func (_u *APIUpdate) ClearRoadmapFileRef() *APIUpdate {
+	_u.mutation.ClearRoadmapFileRef()
+	return _u
+}
+
+// SetRoadmapRefName sets the "roadmap_ref_name" field.
+func (_u *APIUpdate) SetRoadmapRefName(v string) *APIUpdate {
+	_u.mutation.SetRoadmapRefName(v)
+	return _u
+}
+
+// SetNillableRoadmapRefName sets the "roadmap_ref_name" field if the given value is not nil.
+func (_u *APIUpdate) SetNillableRoadmapRefName(v *string) *APIUpdate {
+	if v != nil {
+		_u.SetRoadmapRefName(*v)
+	}
+	return _u
+}
+
+// ClearRoadmapRefName clears the value of the "roadmap_ref_name" field.
+func (_u *APIUpdate) ClearRoadmapRefName() *APIUpdate {
+	_u.mutation.ClearRoadmapRefName()
+	return _u
+}
+
+// SetRoadmapRefNamespace sets the "roadmap_ref_namespace" field.
+func (_u *APIUpdate) SetRoadmapRefNamespace(v string) *APIUpdate {
+	_u.mutation.SetRoadmapRefNamespace(v)
+	return _u
+}
+
+// SetNillableRoadmapRefNamespace sets the "roadmap_ref_namespace" field if the given value is not nil.
+func (_u *APIUpdate) SetNillableRoadmapRefNamespace(v *string) *APIUpdate {
+	if v != nil {
+		_u.SetRoadmapRefNamespace(*v)
+	}
+	return _u
+}
+
+// ClearRoadmapRefNamespace clears the value of the "roadmap_ref_namespace" field.
+func (_u *APIUpdate) ClearRoadmapRefNamespace() *APIUpdate {
+	_u.mutation.ClearRoadmapRefNamespace()
 	return _u
 }
 
@@ -480,17 +560,41 @@ func (_u *APIUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if _u.mutation.SpecificationCleared() {
 		_spec.ClearField(api.FieldSpecification, field.TypeString)
 	}
-	if value, ok := _u.mutation.Changelog(); ok {
-		_spec.SetField(api.FieldChangelog, field.TypeString, value)
+	if value, ok := _u.mutation.ChangelogFileRef(); ok {
+		_spec.SetField(api.FieldChangelogFileRef, field.TypeString, value)
 	}
-	if _u.mutation.ChangelogCleared() {
-		_spec.ClearField(api.FieldChangelog, field.TypeString)
+	if _u.mutation.ChangelogFileRefCleared() {
+		_spec.ClearField(api.FieldChangelogFileRef, field.TypeString)
 	}
-	if value, ok := _u.mutation.Roadmap(); ok {
-		_spec.SetField(api.FieldRoadmap, field.TypeString, value)
+	if value, ok := _u.mutation.ChangelogRefName(); ok {
+		_spec.SetField(api.FieldChangelogRefName, field.TypeString, value)
 	}
-	if _u.mutation.RoadmapCleared() {
-		_spec.ClearField(api.FieldRoadmap, field.TypeString)
+	if _u.mutation.ChangelogRefNameCleared() {
+		_spec.ClearField(api.FieldChangelogRefName, field.TypeString)
+	}
+	if value, ok := _u.mutation.ChangelogRefNamespace(); ok {
+		_spec.SetField(api.FieldChangelogRefNamespace, field.TypeString, value)
+	}
+	if _u.mutation.ChangelogRefNamespaceCleared() {
+		_spec.ClearField(api.FieldChangelogRefNamespace, field.TypeString)
+	}
+	if value, ok := _u.mutation.RoadmapFileRef(); ok {
+		_spec.SetField(api.FieldRoadmapFileRef, field.TypeString, value)
+	}
+	if _u.mutation.RoadmapFileRefCleared() {
+		_spec.ClearField(api.FieldRoadmapFileRef, field.TypeString)
+	}
+	if value, ok := _u.mutation.RoadmapRefName(); ok {
+		_spec.SetField(api.FieldRoadmapRefName, field.TypeString, value)
+	}
+	if _u.mutation.RoadmapRefNameCleared() {
+		_spec.ClearField(api.FieldRoadmapRefName, field.TypeString)
+	}
+	if value, ok := _u.mutation.RoadmapRefNamespace(); ok {
+		_spec.SetField(api.FieldRoadmapRefNamespace, field.TypeString, value)
+	}
+	if _u.mutation.RoadmapRefNamespaceCleared() {
+		_spec.ClearField(api.FieldRoadmapRefNamespace, field.TypeString)
 	}
 	if value, ok := _u.mutation.ChangelogGeneration(); ok {
 		_spec.SetField(api.FieldChangelogGeneration, field.TypeInt, value)
@@ -761,43 +865,123 @@ func (_u *APIUpdateOne) ClearSpecification() *APIUpdateOne {
 	return _u
 }
 
-// SetChangelog sets the "changelog" field.
-func (_u *APIUpdateOne) SetChangelog(v string) *APIUpdateOne {
-	_u.mutation.SetChangelog(v)
+// SetChangelogFileRef sets the "changelog_file_ref" field.
+func (_u *APIUpdateOne) SetChangelogFileRef(v string) *APIUpdateOne {
+	_u.mutation.SetChangelogFileRef(v)
 	return _u
 }
 
-// SetNillableChangelog sets the "changelog" field if the given value is not nil.
-func (_u *APIUpdateOne) SetNillableChangelog(v *string) *APIUpdateOne {
+// SetNillableChangelogFileRef sets the "changelog_file_ref" field if the given value is not nil.
+func (_u *APIUpdateOne) SetNillableChangelogFileRef(v *string) *APIUpdateOne {
 	if v != nil {
-		_u.SetChangelog(*v)
+		_u.SetChangelogFileRef(*v)
 	}
 	return _u
 }
 
-// ClearChangelog clears the value of the "changelog" field.
-func (_u *APIUpdateOne) ClearChangelog() *APIUpdateOne {
-	_u.mutation.ClearChangelog()
+// ClearChangelogFileRef clears the value of the "changelog_file_ref" field.
+func (_u *APIUpdateOne) ClearChangelogFileRef() *APIUpdateOne {
+	_u.mutation.ClearChangelogFileRef()
 	return _u
 }
 
-// SetRoadmap sets the "roadmap" field.
-func (_u *APIUpdateOne) SetRoadmap(v string) *APIUpdateOne {
-	_u.mutation.SetRoadmap(v)
+// SetChangelogRefName sets the "changelog_ref_name" field.
+func (_u *APIUpdateOne) SetChangelogRefName(v string) *APIUpdateOne {
+	_u.mutation.SetChangelogRefName(v)
 	return _u
 }
 
-// SetNillableRoadmap sets the "roadmap" field if the given value is not nil.
-func (_u *APIUpdateOne) SetNillableRoadmap(v *string) *APIUpdateOne {
+// SetNillableChangelogRefName sets the "changelog_ref_name" field if the given value is not nil.
+func (_u *APIUpdateOne) SetNillableChangelogRefName(v *string) *APIUpdateOne {
 	if v != nil {
-		_u.SetRoadmap(*v)
+		_u.SetChangelogRefName(*v)
 	}
 	return _u
 }
 
-// ClearRoadmap clears the value of the "roadmap" field.
-func (_u *APIUpdateOne) ClearRoadmap() *APIUpdateOne {
-	_u.mutation.ClearRoadmap()
+// ClearChangelogRefName clears the value of the "changelog_ref_name" field.
+func (_u *APIUpdateOne) ClearChangelogRefName() *APIUpdateOne {
+	_u.mutation.ClearChangelogRefName()
+	return _u
+}
+
+// SetChangelogRefNamespace sets the "changelog_ref_namespace" field.
+func (_u *APIUpdateOne) SetChangelogRefNamespace(v string) *APIUpdateOne {
+	_u.mutation.SetChangelogRefNamespace(v)
+	return _u
+}
+
+// SetNillableChangelogRefNamespace sets the "changelog_ref_namespace" field if the given value is not nil.
+func (_u *APIUpdateOne) SetNillableChangelogRefNamespace(v *string) *APIUpdateOne {
+	if v != nil {
+		_u.SetChangelogRefNamespace(*v)
+	}
+	return _u
+}
+
+// ClearChangelogRefNamespace clears the value of the "changelog_ref_namespace" field.
+func (_u *APIUpdateOne) ClearChangelogRefNamespace() *APIUpdateOne {
+	_u.mutation.ClearChangelogRefNamespace()
+	return _u
+}
+
+// SetRoadmapFileRef sets the "roadmap_file_ref" field.
+func (_u *APIUpdateOne) SetRoadmapFileRef(v string) *APIUpdateOne {
+	_u.mutation.SetRoadmapFileRef(v)
+	return _u
+}
+
+// SetNillableRoadmapFileRef sets the "roadmap_file_ref" field if the given value is not nil.
+func (_u *APIUpdateOne) SetNillableRoadmapFileRef(v *string) *APIUpdateOne {
+	if v != nil {
+		_u.SetRoadmapFileRef(*v)
+	}
+	return _u
+}
+
+// ClearRoadmapFileRef clears the value of the "roadmap_file_ref" field.
+func (_u *APIUpdateOne) ClearRoadmapFileRef() *APIUpdateOne {
+	_u.mutation.ClearRoadmapFileRef()
+	return _u
+}
+
+// SetRoadmapRefName sets the "roadmap_ref_name" field.
+func (_u *APIUpdateOne) SetRoadmapRefName(v string) *APIUpdateOne {
+	_u.mutation.SetRoadmapRefName(v)
+	return _u
+}
+
+// SetNillableRoadmapRefName sets the "roadmap_ref_name" field if the given value is not nil.
+func (_u *APIUpdateOne) SetNillableRoadmapRefName(v *string) *APIUpdateOne {
+	if v != nil {
+		_u.SetRoadmapRefName(*v)
+	}
+	return _u
+}
+
+// ClearRoadmapRefName clears the value of the "roadmap_ref_name" field.
+func (_u *APIUpdateOne) ClearRoadmapRefName() *APIUpdateOne {
+	_u.mutation.ClearRoadmapRefName()
+	return _u
+}
+
+// SetRoadmapRefNamespace sets the "roadmap_ref_namespace" field.
+func (_u *APIUpdateOne) SetRoadmapRefNamespace(v string) *APIUpdateOne {
+	_u.mutation.SetRoadmapRefNamespace(v)
+	return _u
+}
+
+// SetNillableRoadmapRefNamespace sets the "roadmap_ref_namespace" field if the given value is not nil.
+func (_u *APIUpdateOne) SetNillableRoadmapRefNamespace(v *string) *APIUpdateOne {
+	if v != nil {
+		_u.SetRoadmapRefNamespace(*v)
+	}
+	return _u
+}
+
+// ClearRoadmapRefNamespace clears the value of the "roadmap_ref_namespace" field.
+func (_u *APIUpdateOne) ClearRoadmapRefNamespace() *APIUpdateOne {
+	_u.mutation.ClearRoadmapRefNamespace()
 	return _u
 }
 
@@ -1077,17 +1261,41 @@ func (_u *APIUpdateOne) sqlSave(ctx context.Context) (_node *Api, err error) {
 	if _u.mutation.SpecificationCleared() {
 		_spec.ClearField(api.FieldSpecification, field.TypeString)
 	}
-	if value, ok := _u.mutation.Changelog(); ok {
-		_spec.SetField(api.FieldChangelog, field.TypeString, value)
+	if value, ok := _u.mutation.ChangelogFileRef(); ok {
+		_spec.SetField(api.FieldChangelogFileRef, field.TypeString, value)
 	}
-	if _u.mutation.ChangelogCleared() {
-		_spec.ClearField(api.FieldChangelog, field.TypeString)
+	if _u.mutation.ChangelogFileRefCleared() {
+		_spec.ClearField(api.FieldChangelogFileRef, field.TypeString)
 	}
-	if value, ok := _u.mutation.Roadmap(); ok {
-		_spec.SetField(api.FieldRoadmap, field.TypeString, value)
+	if value, ok := _u.mutation.ChangelogRefName(); ok {
+		_spec.SetField(api.FieldChangelogRefName, field.TypeString, value)
 	}
-	if _u.mutation.RoadmapCleared() {
-		_spec.ClearField(api.FieldRoadmap, field.TypeString)
+	if _u.mutation.ChangelogRefNameCleared() {
+		_spec.ClearField(api.FieldChangelogRefName, field.TypeString)
+	}
+	if value, ok := _u.mutation.ChangelogRefNamespace(); ok {
+		_spec.SetField(api.FieldChangelogRefNamespace, field.TypeString, value)
+	}
+	if _u.mutation.ChangelogRefNamespaceCleared() {
+		_spec.ClearField(api.FieldChangelogRefNamespace, field.TypeString)
+	}
+	if value, ok := _u.mutation.RoadmapFileRef(); ok {
+		_spec.SetField(api.FieldRoadmapFileRef, field.TypeString, value)
+	}
+	if _u.mutation.RoadmapFileRefCleared() {
+		_spec.ClearField(api.FieldRoadmapFileRef, field.TypeString)
+	}
+	if value, ok := _u.mutation.RoadmapRefName(); ok {
+		_spec.SetField(api.FieldRoadmapRefName, field.TypeString, value)
+	}
+	if _u.mutation.RoadmapRefNameCleared() {
+		_spec.ClearField(api.FieldRoadmapRefName, field.TypeString)
+	}
+	if value, ok := _u.mutation.RoadmapRefNamespace(); ok {
+		_spec.SetField(api.FieldRoadmapRefNamespace, field.TypeString, value)
+	}
+	if _u.mutation.RoadmapRefNamespaceCleared() {
+		_spec.ClearField(api.FieldRoadmapRefNamespace, field.TypeString)
 	}
 	if value, ok := _u.mutation.ChangelogGeneration(); ok {
 		_spec.SetField(api.FieldChangelogGeneration, field.TypeInt, value)

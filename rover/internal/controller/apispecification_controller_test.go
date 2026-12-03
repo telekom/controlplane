@@ -157,8 +157,8 @@ var _ = Describe("ApiSpecification Controller document links", func() {
 		})
 
 		Eventually(func(g Gomega) {
-			g.Expect(getApi(g, "doctest-a-v1").Spec.Changelog).To(BeEmpty())
-			g.Expect(getApi(g, "doctest-b-v1").Spec.Changelog).To(BeEmpty())
+			g.Expect(getApi(g, "doctest-a-v1").Spec.Changelog).To(BeNil())
+			g.Expect(getApi(g, "doctest-b-v1").Spec.Changelog).To(BeNil())
 		}, documentTimeout, interval).Should(Succeed())
 
 		By("creating a changelog and a roadmap for spec A")
@@ -169,11 +169,11 @@ var _ = Describe("ApiSpecification Controller document links", func() {
 		var changelogGeneration, roadmapGeneration int64
 		Eventually(func(g Gomega) {
 			api := getApi(g, "doctest-a-v1")
-			g.Expect(api.Spec.Changelog).To(Equal("doc-changelog-file"))
-			g.Expect(api.Spec.Roadmap).To(Equal("doc-roadmap-file"))
-			g.Expect(api.Spec.ChangelogGeneration).To(Equal(changelog.Generation))
-			g.Expect(api.Spec.RoadmapGeneration).To(Equal(roadmap.Generation))
-			changelogGeneration, roadmapGeneration = api.Spec.ChangelogGeneration, api.Spec.RoadmapGeneration
+			g.Expect(api.Spec.Changelog).To(HaveField("FileRef", "doc-changelog-file"))
+			g.Expect(api.Spec.Roadmap).To(HaveField("FileRef", "doc-roadmap-file"))
+			g.Expect(api.Spec.Changelog.LastKnownGeneration).To(Equal(changelog.Generation))
+			g.Expect(api.Spec.Roadmap.LastKnownGeneration).To(Equal(roadmap.Generation))
+			changelogGeneration, roadmapGeneration = api.Spec.Changelog.LastKnownGeneration, api.Spec.Roadmap.LastKnownGeneration
 		}, documentTimeout, interval).Should(Succeed())
 
 		By("editing the changelog under the same file ID")
@@ -184,9 +184,9 @@ var _ = Describe("ApiSpecification Controller document links", func() {
 		}, documentTimeout, interval).Should(Succeed())
 		Eventually(func(g Gomega) {
 			api := getApi(g, "doctest-a-v1")
-			g.Expect(api.Spec.Changelog).To(Equal("doc-changelog-file"))
-			g.Expect(api.Spec.ChangelogGeneration).To(BeNumerically(">", changelogGeneration))
-			g.Expect(api.Spec.RoadmapGeneration).To(Equal(roadmapGeneration))
+			g.Expect(api.Spec.Changelog).To(HaveField("FileRef", "doc-changelog-file"))
+			g.Expect(api.Spec.Changelog.LastKnownGeneration).To(BeNumerically(">", changelogGeneration))
+			g.Expect(api.Spec.Roadmap.LastKnownGeneration).To(Equal(roadmapGeneration))
 		}, documentTimeout, interval).Should(Succeed())
 
 		By("retargeting the changelog to spec B")
@@ -197,10 +197,9 @@ var _ = Describe("ApiSpecification Controller document links", func() {
 		}, documentTimeout, interval).Should(Succeed())
 		Eventually(func(g Gomega) {
 			a := getApi(g, "doctest-a-v1")
-			g.Expect(a.Spec.Changelog).To(BeEmpty())
-			g.Expect(a.Spec.ChangelogGeneration).To(BeZero())
-			g.Expect(a.Spec.Roadmap).To(Equal("doc-roadmap-file"))
-			g.Expect(getApi(g, "doctest-b-v1").Spec.Changelog).To(Equal("doc-changelog-file"))
+			g.Expect(a.Spec.Changelog).To(BeNil())
+			g.Expect(a.Spec.Roadmap).To(HaveField("FileRef", "doc-roadmap-file"))
+			g.Expect(getApi(g, "doctest-b-v1").Spec.Changelog).To(HaveField("FileRef", "doc-changelog-file"))
 		}, documentTimeout, interval).Should(Succeed())
 
 		By("deleting the changelog and the roadmap")
@@ -208,11 +207,9 @@ var _ = Describe("ApiSpecification Controller document links", func() {
 		Expect(k8sClient.Delete(ctx, roadmap)).To(Succeed())
 		Eventually(func(g Gomega) {
 			a := getApi(g, "doctest-a-v1")
-			g.Expect(a.Spec.Roadmap).To(BeEmpty())
-			g.Expect(a.Spec.RoadmapGeneration).To(BeZero())
+			g.Expect(a.Spec.Roadmap).To(BeNil())
 			b := getApi(g, "doctest-b-v1")
-			g.Expect(b.Spec.Changelog).To(BeEmpty())
-			g.Expect(b.Spec.ChangelogGeneration).To(BeZero())
+			g.Expect(b.Spec.Changelog).To(BeNil())
 		}, documentTimeout, interval).Should(Succeed())
 	})
 
@@ -230,7 +227,7 @@ var _ = Describe("ApiSpecification Controller document links", func() {
 			g.Expect(getApi(g, "doctest-c-v1").Spec.Version).To(Equal("1.0.0"))
 		}, documentTimeout, interval).Should(Succeed())
 		Consistently(func(g Gomega) {
-			g.Expect(getApi(g, "doctest-c-v1").Spec.Changelog).To(BeEmpty())
+			g.Expect(getApi(g, "doctest-c-v1").Spec.Changelog).To(BeNil())
 		}, 2*time.Second, interval).Should(Succeed())
 	})
 })

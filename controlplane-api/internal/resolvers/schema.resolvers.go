@@ -189,12 +189,12 @@ func (r *apiResolver) SpecificationURL(ctx context.Context, obj *ent.Api) (*stri
 
 // ChangelogURL is the resolver for the changelogUrl field.
 func (r *apiResolver) ChangelogURL(ctx context.Context, obj *ent.Api) (*string, error) {
-	return r.buildSpecificationURL(obj.Changelog)
+	return r.buildSpecificationURL(obj.ChangelogFileRef)
 }
 
 // RoadmapURL is the resolver for the roadmapUrl field.
 func (r *apiResolver) RoadmapURL(ctx context.Context, obj *ent.Api) (*string, error) {
-	return r.buildSpecificationURL(obj.Roadmap)
+	return r.buildSpecificationURL(obj.RoadmapFileRef)
 }
 
 // ActiveExposure is the resolver for the activeExposure field.

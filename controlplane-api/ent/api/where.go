@@ -103,14 +103,34 @@ func Specification(v string) predicate.Api {
 	return predicate.Api(sql.FieldEQ(FieldSpecification, v))
 }
 
-// Changelog applies equality check predicate on the "changelog" field. It's identical to ChangelogEQ.
-func Changelog(v string) predicate.Api {
-	return predicate.Api(sql.FieldEQ(FieldChangelog, v))
+// ChangelogFileRef applies equality check predicate on the "changelog_file_ref" field. It's identical to ChangelogFileRefEQ.
+func ChangelogFileRef(v string) predicate.Api {
+	return predicate.Api(sql.FieldEQ(FieldChangelogFileRef, v))
 }
 
-// Roadmap applies equality check predicate on the "roadmap" field. It's identical to RoadmapEQ.
-func Roadmap(v string) predicate.Api {
-	return predicate.Api(sql.FieldEQ(FieldRoadmap, v))
+// ChangelogRefName applies equality check predicate on the "changelog_ref_name" field. It's identical to ChangelogRefNameEQ.
+func ChangelogRefName(v string) predicate.Api {
+	return predicate.Api(sql.FieldEQ(FieldChangelogRefName, v))
+}
+
+// ChangelogRefNamespace applies equality check predicate on the "changelog_ref_namespace" field. It's identical to ChangelogRefNamespaceEQ.
+func ChangelogRefNamespace(v string) predicate.Api {
+	return predicate.Api(sql.FieldEQ(FieldChangelogRefNamespace, v))
+}
+
+// RoadmapFileRef applies equality check predicate on the "roadmap_file_ref" field. It's identical to RoadmapFileRefEQ.
+func RoadmapFileRef(v string) predicate.Api {
+	return predicate.Api(sql.FieldEQ(FieldRoadmapFileRef, v))
+}
+
+// RoadmapRefName applies equality check predicate on the "roadmap_ref_name" field. It's identical to RoadmapRefNameEQ.
+func RoadmapRefName(v string) predicate.Api {
+	return predicate.Api(sql.FieldEQ(FieldRoadmapRefName, v))
+}
+
+// RoadmapRefNamespace applies equality check predicate on the "roadmap_ref_namespace" field. It's identical to RoadmapRefNamespaceEQ.
+func RoadmapRefNamespace(v string) predicate.Api {
+	return predicate.Api(sql.FieldEQ(FieldRoadmapRefNamespace, v))
 }
 
 // ChangelogGeneration applies equality check predicate on the "changelog_generation" field. It's identical to ChangelogGenerationEQ.
@@ -678,154 +698,454 @@ func SpecificationContainsFold(v string) predicate.Api {
 	return predicate.Api(sql.FieldContainsFold(FieldSpecification, v))
 }
 
-// ChangelogEQ applies the EQ predicate on the "changelog" field.
-func ChangelogEQ(v string) predicate.Api {
-	return predicate.Api(sql.FieldEQ(FieldChangelog, v))
+// ChangelogFileRefEQ applies the EQ predicate on the "changelog_file_ref" field.
+func ChangelogFileRefEQ(v string) predicate.Api {
+	return predicate.Api(sql.FieldEQ(FieldChangelogFileRef, v))
 }
 
-// ChangelogNEQ applies the NEQ predicate on the "changelog" field.
-func ChangelogNEQ(v string) predicate.Api {
-	return predicate.Api(sql.FieldNEQ(FieldChangelog, v))
+// ChangelogFileRefNEQ applies the NEQ predicate on the "changelog_file_ref" field.
+func ChangelogFileRefNEQ(v string) predicate.Api {
+	return predicate.Api(sql.FieldNEQ(FieldChangelogFileRef, v))
 }
 
-// ChangelogIn applies the In predicate on the "changelog" field.
-func ChangelogIn(vs ...string) predicate.Api {
-	return predicate.Api(sql.FieldIn(FieldChangelog, vs...))
+// ChangelogFileRefIn applies the In predicate on the "changelog_file_ref" field.
+func ChangelogFileRefIn(vs ...string) predicate.Api {
+	return predicate.Api(sql.FieldIn(FieldChangelogFileRef, vs...))
 }
 
-// ChangelogNotIn applies the NotIn predicate on the "changelog" field.
-func ChangelogNotIn(vs ...string) predicate.Api {
-	return predicate.Api(sql.FieldNotIn(FieldChangelog, vs...))
+// ChangelogFileRefNotIn applies the NotIn predicate on the "changelog_file_ref" field.
+func ChangelogFileRefNotIn(vs ...string) predicate.Api {
+	return predicate.Api(sql.FieldNotIn(FieldChangelogFileRef, vs...))
 }
 
-// ChangelogGT applies the GT predicate on the "changelog" field.
-func ChangelogGT(v string) predicate.Api {
-	return predicate.Api(sql.FieldGT(FieldChangelog, v))
+// ChangelogFileRefGT applies the GT predicate on the "changelog_file_ref" field.
+func ChangelogFileRefGT(v string) predicate.Api {
+	return predicate.Api(sql.FieldGT(FieldChangelogFileRef, v))
 }
 
-// ChangelogGTE applies the GTE predicate on the "changelog" field.
-func ChangelogGTE(v string) predicate.Api {
-	return predicate.Api(sql.FieldGTE(FieldChangelog, v))
+// ChangelogFileRefGTE applies the GTE predicate on the "changelog_file_ref" field.
+func ChangelogFileRefGTE(v string) predicate.Api {
+	return predicate.Api(sql.FieldGTE(FieldChangelogFileRef, v))
 }
 
-// ChangelogLT applies the LT predicate on the "changelog" field.
-func ChangelogLT(v string) predicate.Api {
-	return predicate.Api(sql.FieldLT(FieldChangelog, v))
+// ChangelogFileRefLT applies the LT predicate on the "changelog_file_ref" field.
+func ChangelogFileRefLT(v string) predicate.Api {
+	return predicate.Api(sql.FieldLT(FieldChangelogFileRef, v))
 }
 
-// ChangelogLTE applies the LTE predicate on the "changelog" field.
-func ChangelogLTE(v string) predicate.Api {
-	return predicate.Api(sql.FieldLTE(FieldChangelog, v))
+// ChangelogFileRefLTE applies the LTE predicate on the "changelog_file_ref" field.
+func ChangelogFileRefLTE(v string) predicate.Api {
+	return predicate.Api(sql.FieldLTE(FieldChangelogFileRef, v))
 }
 
-// ChangelogContains applies the Contains predicate on the "changelog" field.
-func ChangelogContains(v string) predicate.Api {
-	return predicate.Api(sql.FieldContains(FieldChangelog, v))
+// ChangelogFileRefContains applies the Contains predicate on the "changelog_file_ref" field.
+func ChangelogFileRefContains(v string) predicate.Api {
+	return predicate.Api(sql.FieldContains(FieldChangelogFileRef, v))
 }
 
-// ChangelogHasPrefix applies the HasPrefix predicate on the "changelog" field.
-func ChangelogHasPrefix(v string) predicate.Api {
-	return predicate.Api(sql.FieldHasPrefix(FieldChangelog, v))
+// ChangelogFileRefHasPrefix applies the HasPrefix predicate on the "changelog_file_ref" field.
+func ChangelogFileRefHasPrefix(v string) predicate.Api {
+	return predicate.Api(sql.FieldHasPrefix(FieldChangelogFileRef, v))
 }
 
-// ChangelogHasSuffix applies the HasSuffix predicate on the "changelog" field.
-func ChangelogHasSuffix(v string) predicate.Api {
-	return predicate.Api(sql.FieldHasSuffix(FieldChangelog, v))
+// ChangelogFileRefHasSuffix applies the HasSuffix predicate on the "changelog_file_ref" field.
+func ChangelogFileRefHasSuffix(v string) predicate.Api {
+	return predicate.Api(sql.FieldHasSuffix(FieldChangelogFileRef, v))
 }
 
-// ChangelogIsNil applies the IsNil predicate on the "changelog" field.
-func ChangelogIsNil() predicate.Api {
-	return predicate.Api(sql.FieldIsNull(FieldChangelog))
+// ChangelogFileRefIsNil applies the IsNil predicate on the "changelog_file_ref" field.
+func ChangelogFileRefIsNil() predicate.Api {
+	return predicate.Api(sql.FieldIsNull(FieldChangelogFileRef))
 }
 
-// ChangelogNotNil applies the NotNil predicate on the "changelog" field.
-func ChangelogNotNil() predicate.Api {
-	return predicate.Api(sql.FieldNotNull(FieldChangelog))
+// ChangelogFileRefNotNil applies the NotNil predicate on the "changelog_file_ref" field.
+func ChangelogFileRefNotNil() predicate.Api {
+	return predicate.Api(sql.FieldNotNull(FieldChangelogFileRef))
 }
 
-// ChangelogEqualFold applies the EqualFold predicate on the "changelog" field.
-func ChangelogEqualFold(v string) predicate.Api {
-	return predicate.Api(sql.FieldEqualFold(FieldChangelog, v))
+// ChangelogFileRefEqualFold applies the EqualFold predicate on the "changelog_file_ref" field.
+func ChangelogFileRefEqualFold(v string) predicate.Api {
+	return predicate.Api(sql.FieldEqualFold(FieldChangelogFileRef, v))
 }
 
-// ChangelogContainsFold applies the ContainsFold predicate on the "changelog" field.
-func ChangelogContainsFold(v string) predicate.Api {
-	return predicate.Api(sql.FieldContainsFold(FieldChangelog, v))
+// ChangelogFileRefContainsFold applies the ContainsFold predicate on the "changelog_file_ref" field.
+func ChangelogFileRefContainsFold(v string) predicate.Api {
+	return predicate.Api(sql.FieldContainsFold(FieldChangelogFileRef, v))
 }
 
-// RoadmapEQ applies the EQ predicate on the "roadmap" field.
-func RoadmapEQ(v string) predicate.Api {
-	return predicate.Api(sql.FieldEQ(FieldRoadmap, v))
+// ChangelogRefNameEQ applies the EQ predicate on the "changelog_ref_name" field.
+func ChangelogRefNameEQ(v string) predicate.Api {
+	return predicate.Api(sql.FieldEQ(FieldChangelogRefName, v))
 }
 
-// RoadmapNEQ applies the NEQ predicate on the "roadmap" field.
-func RoadmapNEQ(v string) predicate.Api {
-	return predicate.Api(sql.FieldNEQ(FieldRoadmap, v))
+// ChangelogRefNameNEQ applies the NEQ predicate on the "changelog_ref_name" field.
+func ChangelogRefNameNEQ(v string) predicate.Api {
+	return predicate.Api(sql.FieldNEQ(FieldChangelogRefName, v))
 }
 
-// RoadmapIn applies the In predicate on the "roadmap" field.
-func RoadmapIn(vs ...string) predicate.Api {
-	return predicate.Api(sql.FieldIn(FieldRoadmap, vs...))
+// ChangelogRefNameIn applies the In predicate on the "changelog_ref_name" field.
+func ChangelogRefNameIn(vs ...string) predicate.Api {
+	return predicate.Api(sql.FieldIn(FieldChangelogRefName, vs...))
 }
 
-// RoadmapNotIn applies the NotIn predicate on the "roadmap" field.
-func RoadmapNotIn(vs ...string) predicate.Api {
-	return predicate.Api(sql.FieldNotIn(FieldRoadmap, vs...))
+// ChangelogRefNameNotIn applies the NotIn predicate on the "changelog_ref_name" field.
+func ChangelogRefNameNotIn(vs ...string) predicate.Api {
+	return predicate.Api(sql.FieldNotIn(FieldChangelogRefName, vs...))
 }
 
-// RoadmapGT applies the GT predicate on the "roadmap" field.
-func RoadmapGT(v string) predicate.Api {
-	return predicate.Api(sql.FieldGT(FieldRoadmap, v))
+// ChangelogRefNameGT applies the GT predicate on the "changelog_ref_name" field.
+func ChangelogRefNameGT(v string) predicate.Api {
+	return predicate.Api(sql.FieldGT(FieldChangelogRefName, v))
 }
 
-// RoadmapGTE applies the GTE predicate on the "roadmap" field.
-func RoadmapGTE(v string) predicate.Api {
-	return predicate.Api(sql.FieldGTE(FieldRoadmap, v))
+// ChangelogRefNameGTE applies the GTE predicate on the "changelog_ref_name" field.
+func ChangelogRefNameGTE(v string) predicate.Api {
+	return predicate.Api(sql.FieldGTE(FieldChangelogRefName, v))
 }
 
-// RoadmapLT applies the LT predicate on the "roadmap" field.
-func RoadmapLT(v string) predicate.Api {
-	return predicate.Api(sql.FieldLT(FieldRoadmap, v))
+// ChangelogRefNameLT applies the LT predicate on the "changelog_ref_name" field.
+func ChangelogRefNameLT(v string) predicate.Api {
+	return predicate.Api(sql.FieldLT(FieldChangelogRefName, v))
 }
 
-// RoadmapLTE applies the LTE predicate on the "roadmap" field.
-func RoadmapLTE(v string) predicate.Api {
-	return predicate.Api(sql.FieldLTE(FieldRoadmap, v))
+// ChangelogRefNameLTE applies the LTE predicate on the "changelog_ref_name" field.
+func ChangelogRefNameLTE(v string) predicate.Api {
+	return predicate.Api(sql.FieldLTE(FieldChangelogRefName, v))
 }
 
-// RoadmapContains applies the Contains predicate on the "roadmap" field.
-func RoadmapContains(v string) predicate.Api {
-	return predicate.Api(sql.FieldContains(FieldRoadmap, v))
+// ChangelogRefNameContains applies the Contains predicate on the "changelog_ref_name" field.
+func ChangelogRefNameContains(v string) predicate.Api {
+	return predicate.Api(sql.FieldContains(FieldChangelogRefName, v))
 }
 
-// RoadmapHasPrefix applies the HasPrefix predicate on the "roadmap" field.
-func RoadmapHasPrefix(v string) predicate.Api {
-	return predicate.Api(sql.FieldHasPrefix(FieldRoadmap, v))
+// ChangelogRefNameHasPrefix applies the HasPrefix predicate on the "changelog_ref_name" field.
+func ChangelogRefNameHasPrefix(v string) predicate.Api {
+	return predicate.Api(sql.FieldHasPrefix(FieldChangelogRefName, v))
 }
 
-// RoadmapHasSuffix applies the HasSuffix predicate on the "roadmap" field.
-func RoadmapHasSuffix(v string) predicate.Api {
-	return predicate.Api(sql.FieldHasSuffix(FieldRoadmap, v))
+// ChangelogRefNameHasSuffix applies the HasSuffix predicate on the "changelog_ref_name" field.
+func ChangelogRefNameHasSuffix(v string) predicate.Api {
+	return predicate.Api(sql.FieldHasSuffix(FieldChangelogRefName, v))
 }
 
-// RoadmapIsNil applies the IsNil predicate on the "roadmap" field.
-func RoadmapIsNil() predicate.Api {
-	return predicate.Api(sql.FieldIsNull(FieldRoadmap))
+// ChangelogRefNameIsNil applies the IsNil predicate on the "changelog_ref_name" field.
+func ChangelogRefNameIsNil() predicate.Api {
+	return predicate.Api(sql.FieldIsNull(FieldChangelogRefName))
 }
 
-// RoadmapNotNil applies the NotNil predicate on the "roadmap" field.
-func RoadmapNotNil() predicate.Api {
-	return predicate.Api(sql.FieldNotNull(FieldRoadmap))
+// ChangelogRefNameNotNil applies the NotNil predicate on the "changelog_ref_name" field.
+func ChangelogRefNameNotNil() predicate.Api {
+	return predicate.Api(sql.FieldNotNull(FieldChangelogRefName))
 }
 
-// RoadmapEqualFold applies the EqualFold predicate on the "roadmap" field.
-func RoadmapEqualFold(v string) predicate.Api {
-	return predicate.Api(sql.FieldEqualFold(FieldRoadmap, v))
+// ChangelogRefNameEqualFold applies the EqualFold predicate on the "changelog_ref_name" field.
+func ChangelogRefNameEqualFold(v string) predicate.Api {
+	return predicate.Api(sql.FieldEqualFold(FieldChangelogRefName, v))
 }
 
-// RoadmapContainsFold applies the ContainsFold predicate on the "roadmap" field.
-func RoadmapContainsFold(v string) predicate.Api {
-	return predicate.Api(sql.FieldContainsFold(FieldRoadmap, v))
+// ChangelogRefNameContainsFold applies the ContainsFold predicate on the "changelog_ref_name" field.
+func ChangelogRefNameContainsFold(v string) predicate.Api {
+	return predicate.Api(sql.FieldContainsFold(FieldChangelogRefName, v))
+}
+
+// ChangelogRefNamespaceEQ applies the EQ predicate on the "changelog_ref_namespace" field.
+func ChangelogRefNamespaceEQ(v string) predicate.Api {
+	return predicate.Api(sql.FieldEQ(FieldChangelogRefNamespace, v))
+}
+
+// ChangelogRefNamespaceNEQ applies the NEQ predicate on the "changelog_ref_namespace" field.
+func ChangelogRefNamespaceNEQ(v string) predicate.Api {
+	return predicate.Api(sql.FieldNEQ(FieldChangelogRefNamespace, v))
+}
+
+// ChangelogRefNamespaceIn applies the In predicate on the "changelog_ref_namespace" field.
+func ChangelogRefNamespaceIn(vs ...string) predicate.Api {
+	return predicate.Api(sql.FieldIn(FieldChangelogRefNamespace, vs...))
+}
+
+// ChangelogRefNamespaceNotIn applies the NotIn predicate on the "changelog_ref_namespace" field.
+func ChangelogRefNamespaceNotIn(vs ...string) predicate.Api {
+	return predicate.Api(sql.FieldNotIn(FieldChangelogRefNamespace, vs...))
+}
+
+// ChangelogRefNamespaceGT applies the GT predicate on the "changelog_ref_namespace" field.
+func ChangelogRefNamespaceGT(v string) predicate.Api {
+	return predicate.Api(sql.FieldGT(FieldChangelogRefNamespace, v))
+}
+
+// ChangelogRefNamespaceGTE applies the GTE predicate on the "changelog_ref_namespace" field.
+func ChangelogRefNamespaceGTE(v string) predicate.Api {
+	return predicate.Api(sql.FieldGTE(FieldChangelogRefNamespace, v))
+}
+
+// ChangelogRefNamespaceLT applies the LT predicate on the "changelog_ref_namespace" field.
+func ChangelogRefNamespaceLT(v string) predicate.Api {
+	return predicate.Api(sql.FieldLT(FieldChangelogRefNamespace, v))
+}
+
+// ChangelogRefNamespaceLTE applies the LTE predicate on the "changelog_ref_namespace" field.
+func ChangelogRefNamespaceLTE(v string) predicate.Api {
+	return predicate.Api(sql.FieldLTE(FieldChangelogRefNamespace, v))
+}
+
+// ChangelogRefNamespaceContains applies the Contains predicate on the "changelog_ref_namespace" field.
+func ChangelogRefNamespaceContains(v string) predicate.Api {
+	return predicate.Api(sql.FieldContains(FieldChangelogRefNamespace, v))
+}
+
+// ChangelogRefNamespaceHasPrefix applies the HasPrefix predicate on the "changelog_ref_namespace" field.
+func ChangelogRefNamespaceHasPrefix(v string) predicate.Api {
+	return predicate.Api(sql.FieldHasPrefix(FieldChangelogRefNamespace, v))
+}
+
+// ChangelogRefNamespaceHasSuffix applies the HasSuffix predicate on the "changelog_ref_namespace" field.
+func ChangelogRefNamespaceHasSuffix(v string) predicate.Api {
+	return predicate.Api(sql.FieldHasSuffix(FieldChangelogRefNamespace, v))
+}
+
+// ChangelogRefNamespaceIsNil applies the IsNil predicate on the "changelog_ref_namespace" field.
+func ChangelogRefNamespaceIsNil() predicate.Api {
+	return predicate.Api(sql.FieldIsNull(FieldChangelogRefNamespace))
+}
+
+// ChangelogRefNamespaceNotNil applies the NotNil predicate on the "changelog_ref_namespace" field.
+func ChangelogRefNamespaceNotNil() predicate.Api {
+	return predicate.Api(sql.FieldNotNull(FieldChangelogRefNamespace))
+}
+
+// ChangelogRefNamespaceEqualFold applies the EqualFold predicate on the "changelog_ref_namespace" field.
+func ChangelogRefNamespaceEqualFold(v string) predicate.Api {
+	return predicate.Api(sql.FieldEqualFold(FieldChangelogRefNamespace, v))
+}
+
+// ChangelogRefNamespaceContainsFold applies the ContainsFold predicate on the "changelog_ref_namespace" field.
+func ChangelogRefNamespaceContainsFold(v string) predicate.Api {
+	return predicate.Api(sql.FieldContainsFold(FieldChangelogRefNamespace, v))
+}
+
+// RoadmapFileRefEQ applies the EQ predicate on the "roadmap_file_ref" field.
+func RoadmapFileRefEQ(v string) predicate.Api {
+	return predicate.Api(sql.FieldEQ(FieldRoadmapFileRef, v))
+}
+
+// RoadmapFileRefNEQ applies the NEQ predicate on the "roadmap_file_ref" field.
+func RoadmapFileRefNEQ(v string) predicate.Api {
+	return predicate.Api(sql.FieldNEQ(FieldRoadmapFileRef, v))
+}
+
+// RoadmapFileRefIn applies the In predicate on the "roadmap_file_ref" field.
+func RoadmapFileRefIn(vs ...string) predicate.Api {
+	return predicate.Api(sql.FieldIn(FieldRoadmapFileRef, vs...))
+}
+
+// RoadmapFileRefNotIn applies the NotIn predicate on the "roadmap_file_ref" field.
+func RoadmapFileRefNotIn(vs ...string) predicate.Api {
+	return predicate.Api(sql.FieldNotIn(FieldRoadmapFileRef, vs...))
+}
+
+// RoadmapFileRefGT applies the GT predicate on the "roadmap_file_ref" field.
+func RoadmapFileRefGT(v string) predicate.Api {
+	return predicate.Api(sql.FieldGT(FieldRoadmapFileRef, v))
+}
+
+// RoadmapFileRefGTE applies the GTE predicate on the "roadmap_file_ref" field.
+func RoadmapFileRefGTE(v string) predicate.Api {
+	return predicate.Api(sql.FieldGTE(FieldRoadmapFileRef, v))
+}
+
+// RoadmapFileRefLT applies the LT predicate on the "roadmap_file_ref" field.
+func RoadmapFileRefLT(v string) predicate.Api {
+	return predicate.Api(sql.FieldLT(FieldRoadmapFileRef, v))
+}
+
+// RoadmapFileRefLTE applies the LTE predicate on the "roadmap_file_ref" field.
+func RoadmapFileRefLTE(v string) predicate.Api {
+	return predicate.Api(sql.FieldLTE(FieldRoadmapFileRef, v))
+}
+
+// RoadmapFileRefContains applies the Contains predicate on the "roadmap_file_ref" field.
+func RoadmapFileRefContains(v string) predicate.Api {
+	return predicate.Api(sql.FieldContains(FieldRoadmapFileRef, v))
+}
+
+// RoadmapFileRefHasPrefix applies the HasPrefix predicate on the "roadmap_file_ref" field.
+func RoadmapFileRefHasPrefix(v string) predicate.Api {
+	return predicate.Api(sql.FieldHasPrefix(FieldRoadmapFileRef, v))
+}
+
+// RoadmapFileRefHasSuffix applies the HasSuffix predicate on the "roadmap_file_ref" field.
+func RoadmapFileRefHasSuffix(v string) predicate.Api {
+	return predicate.Api(sql.FieldHasSuffix(FieldRoadmapFileRef, v))
+}
+
+// RoadmapFileRefIsNil applies the IsNil predicate on the "roadmap_file_ref" field.
+func RoadmapFileRefIsNil() predicate.Api {
+	return predicate.Api(sql.FieldIsNull(FieldRoadmapFileRef))
+}
+
+// RoadmapFileRefNotNil applies the NotNil predicate on the "roadmap_file_ref" field.
+func RoadmapFileRefNotNil() predicate.Api {
+	return predicate.Api(sql.FieldNotNull(FieldRoadmapFileRef))
+}
+
+// RoadmapFileRefEqualFold applies the EqualFold predicate on the "roadmap_file_ref" field.
+func RoadmapFileRefEqualFold(v string) predicate.Api {
+	return predicate.Api(sql.FieldEqualFold(FieldRoadmapFileRef, v))
+}
+
+// RoadmapFileRefContainsFold applies the ContainsFold predicate on the "roadmap_file_ref" field.
+func RoadmapFileRefContainsFold(v string) predicate.Api {
+	return predicate.Api(sql.FieldContainsFold(FieldRoadmapFileRef, v))
+}
+
+// RoadmapRefNameEQ applies the EQ predicate on the "roadmap_ref_name" field.
+func RoadmapRefNameEQ(v string) predicate.Api {
+	return predicate.Api(sql.FieldEQ(FieldRoadmapRefName, v))
+}
+
+// RoadmapRefNameNEQ applies the NEQ predicate on the "roadmap_ref_name" field.
+func RoadmapRefNameNEQ(v string) predicate.Api {
+	return predicate.Api(sql.FieldNEQ(FieldRoadmapRefName, v))
+}
+
+// RoadmapRefNameIn applies the In predicate on the "roadmap_ref_name" field.
+func RoadmapRefNameIn(vs ...string) predicate.Api {
+	return predicate.Api(sql.FieldIn(FieldRoadmapRefName, vs...))
+}
+
+// RoadmapRefNameNotIn applies the NotIn predicate on the "roadmap_ref_name" field.
+func RoadmapRefNameNotIn(vs ...string) predicate.Api {
+	return predicate.Api(sql.FieldNotIn(FieldRoadmapRefName, vs...))
+}
+
+// RoadmapRefNameGT applies the GT predicate on the "roadmap_ref_name" field.
+func RoadmapRefNameGT(v string) predicate.Api {
+	return predicate.Api(sql.FieldGT(FieldRoadmapRefName, v))
+}
+
+// RoadmapRefNameGTE applies the GTE predicate on the "roadmap_ref_name" field.
+func RoadmapRefNameGTE(v string) predicate.Api {
+	return predicate.Api(sql.FieldGTE(FieldRoadmapRefName, v))
+}
+
+// RoadmapRefNameLT applies the LT predicate on the "roadmap_ref_name" field.
+func RoadmapRefNameLT(v string) predicate.Api {
+	return predicate.Api(sql.FieldLT(FieldRoadmapRefName, v))
+}
+
+// RoadmapRefNameLTE applies the LTE predicate on the "roadmap_ref_name" field.
+func RoadmapRefNameLTE(v string) predicate.Api {
+	return predicate.Api(sql.FieldLTE(FieldRoadmapRefName, v))
+}
+
+// RoadmapRefNameContains applies the Contains predicate on the "roadmap_ref_name" field.
+func RoadmapRefNameContains(v string) predicate.Api {
+	return predicate.Api(sql.FieldContains(FieldRoadmapRefName, v))
+}
+
+// RoadmapRefNameHasPrefix applies the HasPrefix predicate on the "roadmap_ref_name" field.
+func RoadmapRefNameHasPrefix(v string) predicate.Api {
+	return predicate.Api(sql.FieldHasPrefix(FieldRoadmapRefName, v))
+}
+
+// RoadmapRefNameHasSuffix applies the HasSuffix predicate on the "roadmap_ref_name" field.
+func RoadmapRefNameHasSuffix(v string) predicate.Api {
+	return predicate.Api(sql.FieldHasSuffix(FieldRoadmapRefName, v))
+}
+
+// RoadmapRefNameIsNil applies the IsNil predicate on the "roadmap_ref_name" field.
+func RoadmapRefNameIsNil() predicate.Api {
+	return predicate.Api(sql.FieldIsNull(FieldRoadmapRefName))
+}
+
+// RoadmapRefNameNotNil applies the NotNil predicate on the "roadmap_ref_name" field.
+func RoadmapRefNameNotNil() predicate.Api {
+	return predicate.Api(sql.FieldNotNull(FieldRoadmapRefName))
+}
+
+// RoadmapRefNameEqualFold applies the EqualFold predicate on the "roadmap_ref_name" field.
+func RoadmapRefNameEqualFold(v string) predicate.Api {
+	return predicate.Api(sql.FieldEqualFold(FieldRoadmapRefName, v))
+}
+
+// RoadmapRefNameContainsFold applies the ContainsFold predicate on the "roadmap_ref_name" field.
+func RoadmapRefNameContainsFold(v string) predicate.Api {
+	return predicate.Api(sql.FieldContainsFold(FieldRoadmapRefName, v))
+}
+
+// RoadmapRefNamespaceEQ applies the EQ predicate on the "roadmap_ref_namespace" field.
+func RoadmapRefNamespaceEQ(v string) predicate.Api {
+	return predicate.Api(sql.FieldEQ(FieldRoadmapRefNamespace, v))
+}
+
+// RoadmapRefNamespaceNEQ applies the NEQ predicate on the "roadmap_ref_namespace" field.
+func RoadmapRefNamespaceNEQ(v string) predicate.Api {
+	return predicate.Api(sql.FieldNEQ(FieldRoadmapRefNamespace, v))
+}
+
+// RoadmapRefNamespaceIn applies the In predicate on the "roadmap_ref_namespace" field.
+func RoadmapRefNamespaceIn(vs ...string) predicate.Api {
+	return predicate.Api(sql.FieldIn(FieldRoadmapRefNamespace, vs...))
+}
+
+// RoadmapRefNamespaceNotIn applies the NotIn predicate on the "roadmap_ref_namespace" field.
+func RoadmapRefNamespaceNotIn(vs ...string) predicate.Api {
+	return predicate.Api(sql.FieldNotIn(FieldRoadmapRefNamespace, vs...))
+}
+
+// RoadmapRefNamespaceGT applies the GT predicate on the "roadmap_ref_namespace" field.
+func RoadmapRefNamespaceGT(v string) predicate.Api {
+	return predicate.Api(sql.FieldGT(FieldRoadmapRefNamespace, v))
+}
+
+// RoadmapRefNamespaceGTE applies the GTE predicate on the "roadmap_ref_namespace" field.
+func RoadmapRefNamespaceGTE(v string) predicate.Api {
+	return predicate.Api(sql.FieldGTE(FieldRoadmapRefNamespace, v))
+}
+
+// RoadmapRefNamespaceLT applies the LT predicate on the "roadmap_ref_namespace" field.
+func RoadmapRefNamespaceLT(v string) predicate.Api {
+	return predicate.Api(sql.FieldLT(FieldRoadmapRefNamespace, v))
+}
+
+// RoadmapRefNamespaceLTE applies the LTE predicate on the "roadmap_ref_namespace" field.
+func RoadmapRefNamespaceLTE(v string) predicate.Api {
+	return predicate.Api(sql.FieldLTE(FieldRoadmapRefNamespace, v))
+}
+
+// RoadmapRefNamespaceContains applies the Contains predicate on the "roadmap_ref_namespace" field.
+func RoadmapRefNamespaceContains(v string) predicate.Api {
+	return predicate.Api(sql.FieldContains(FieldRoadmapRefNamespace, v))
+}
+
+// RoadmapRefNamespaceHasPrefix applies the HasPrefix predicate on the "roadmap_ref_namespace" field.
+func RoadmapRefNamespaceHasPrefix(v string) predicate.Api {
+	return predicate.Api(sql.FieldHasPrefix(FieldRoadmapRefNamespace, v))
+}
+
+// RoadmapRefNamespaceHasSuffix applies the HasSuffix predicate on the "roadmap_ref_namespace" field.
+func RoadmapRefNamespaceHasSuffix(v string) predicate.Api {
+	return predicate.Api(sql.FieldHasSuffix(FieldRoadmapRefNamespace, v))
+}
+
+// RoadmapRefNamespaceIsNil applies the IsNil predicate on the "roadmap_ref_namespace" field.
+func RoadmapRefNamespaceIsNil() predicate.Api {
+	return predicate.Api(sql.FieldIsNull(FieldRoadmapRefNamespace))
+}
+
+// RoadmapRefNamespaceNotNil applies the NotNil predicate on the "roadmap_ref_namespace" field.
+func RoadmapRefNamespaceNotNil() predicate.Api {
+	return predicate.Api(sql.FieldNotNull(FieldRoadmapRefNamespace))
+}
+
+// RoadmapRefNamespaceEqualFold applies the EqualFold predicate on the "roadmap_ref_namespace" field.
+func RoadmapRefNamespaceEqualFold(v string) predicate.Api {
+	return predicate.Api(sql.FieldEqualFold(FieldRoadmapRefNamespace, v))
+}
+
+// RoadmapRefNamespaceContainsFold applies the ContainsFold predicate on the "roadmap_ref_namespace" field.
+func RoadmapRefNamespaceContainsFold(v string) predicate.Api {
+	return predicate.Api(sql.FieldContainsFold(FieldRoadmapRefNamespace, v))
 }
 
 // ChangelogGenerationEQ applies the EQ predicate on the "changelog_generation" field.

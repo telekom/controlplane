@@ -7376,41 +7376,41 @@ input ApiWhereInput {
   specificationEqualFold: String
   specificationContainsFold: String
   """
-  changelog field predicates
+  changelog_file_ref field predicates
   """
-  changelog: String
-  changelogNEQ: String
-  changelogIn: [String!]
-  changelogNotIn: [String!]
-  changelogGT: String
-  changelogGTE: String
-  changelogLT: String
-  changelogLTE: String
-  changelogContains: String
-  changelogHasPrefix: String
-  changelogHasSuffix: String
-  changelogIsNil: Boolean
-  changelogNotNil: Boolean
-  changelogEqualFold: String
-  changelogContainsFold: String
+  changelogFileRef: String
+  changelogFileRefNEQ: String
+  changelogFileRefIn: [String!]
+  changelogFileRefNotIn: [String!]
+  changelogFileRefGT: String
+  changelogFileRefGTE: String
+  changelogFileRefLT: String
+  changelogFileRefLTE: String
+  changelogFileRefContains: String
+  changelogFileRefHasPrefix: String
+  changelogFileRefHasSuffix: String
+  changelogFileRefIsNil: Boolean
+  changelogFileRefNotNil: Boolean
+  changelogFileRefEqualFold: String
+  changelogFileRefContainsFold: String
   """
-  roadmap field predicates
+  roadmap_file_ref field predicates
   """
-  roadmap: String
-  roadmapNEQ: String
-  roadmapIn: [String!]
-  roadmapNotIn: [String!]
-  roadmapGT: String
-  roadmapGTE: String
-  roadmapLT: String
-  roadmapLTE: String
-  roadmapContains: String
-  roadmapHasPrefix: String
-  roadmapHasSuffix: String
-  roadmapIsNil: Boolean
-  roadmapNotNil: Boolean
-  roadmapEqualFold: String
-  roadmapContainsFold: String
+  roadmapFileRef: String
+  roadmapFileRefNEQ: String
+  roadmapFileRefIn: [String!]
+  roadmapFileRefNotIn: [String!]
+  roadmapFileRefGT: String
+  roadmapFileRefGTE: String
+  roadmapFileRefLT: String
+  roadmapFileRefLTE: String
+  roadmapFileRefContains: String
+  roadmapFileRefHasPrefix: String
+  roadmapFileRefHasSuffix: String
+  roadmapFileRefIsNil: Boolean
+  roadmapFileRefNotNil: Boolean
+  roadmapFileRefEqualFold: String
+  roadmapFileRefContainsFold: String
   """
   changelog_generation field predicates
   """

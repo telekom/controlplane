@@ -11,13 +11,27 @@ import (
 
 	"github.com/pkg/errors"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	crclient "sigs.k8s.io/controller-runtime/pkg/client"
 
 	"github.com/telekom/controlplane/common/pkg/client"
 	"github.com/telekom/controlplane/common/pkg/errors/ctrlerrors"
 	"github.com/telekom/controlplane/common/pkg/types"
+	apiapi "github.com/telekom/controlplane/api/api/v1"
 	roverv1 "github.com/telekom/controlplane/rover/api/v1"
 )
+
+// documentRef describes the document of a changelog or roadmap object for the Api it belongs to.
+func documentRef(kind, namespace, name, fileID string, generation int64) *apiapi.DocumentRef {
+	return &apiapi.DocumentRef{
+		Ref: &types.TypedObjectRef{
+			TypeMeta:  metav1.TypeMeta{Kind: kind, APIVersion: roverv1.GroupVersion.String()},
+			ObjectRef: types.ObjectRef{Name: name, Namespace: namespace},
+		},
+		LastKnownGeneration: generation,
+		FileRef:             fileID,
+	}
+}
 
 // SpecificationKind is the kind of the specification a changelog or roadmap must refer to
 // in order to be linked to an Api.
@@ -73,22 +87,16 @@ func RequireApiSpecification(ctx context.Context, ref types.TypedObjectRef, name
 	return nil
 }
 
-// document identifies the file of a changelog or roadmap and the generation of the object it came from.
-type document struct {
-	FileID     string
-	Generation int64
-}
-
 // documents holds what describes an ApiSpecification. Ignored names the further objects that
 // describe the same specification but lost against the one that was chosen.
 type documents struct {
-	Changelog document
-	Roadmap   document
+	Changelog *apiapi.DocumentRef
+	Roadmap   *apiapi.DocumentRef
 	Ignored   []string
 }
 
 // findDocuments returns the changelog and the roadmap that describe the given ApiSpecification,
-// or an empty document if there is none. Objects that are being deleted are ignored, so removing
+// or nil if there is none. Objects that are being deleted are ignored, so removing
 // a changelog or roadmap clears the link on the Api.
 func findDocuments(ctx context.Context, c client.JanitorClient, apiSpec *roverv1.ApiSpecification) (documents, error) {
 	// Namespace isolation is intended: every environment owns its own namespace.
@@ -120,7 +128,7 @@ func findDocuments(ctx context.Context, c client.JanitorClient, apiSpec *roverv1
 			result.Ignored = append(result.Ignored, "ApiChangelog "+item.Name)
 			continue
 		}
-		result.Changelog = document{FileID: item.Spec.Contents, Generation: item.Generation}
+		result.Changelog = documentRef("ApiChangelog", item.Namespace, item.Name, item.Spec.Contents, item.Generation)
 		chosenChangelog = true
 	}
 	for i := range roadmaps.Items {
@@ -132,7 +140,7 @@ func findDocuments(ctx context.Context, c client.JanitorClient, apiSpec *roverv1
 			result.Ignored = append(result.Ignored, "Roadmap "+item.Name)
 			continue
 		}
-		result.Roadmap = document{FileID: item.Spec.Contents, Generation: item.Generation}
+		result.Roadmap = documentRef("Roadmap", item.Namespace, item.Name, item.Spec.Contents, item.Generation)
 		chosenRoadmap = true
 	}
 	return result, nil

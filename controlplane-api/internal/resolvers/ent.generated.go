@@ -19782,7 +19782,7 @@ func (ec *executionContext) unmarshalInputApiWhereInput(ctx context.Context, obj
 		asMap[k] = v
 	}
 
-	fieldsInOrder := [...]string{"not", "and", "or", "id", "idNEQ", "idIn", "idNotIn", "idGT", "idGTE", "idLT", "idLTE", "createdAt", "createdAtNEQ", "createdAtIn", "createdAtNotIn", "createdAtGT", "createdAtGTE", "createdAtLT", "createdAtLTE", "lastModifiedAt", "lastModifiedAtNEQ", "lastModifiedAtIn", "lastModifiedAtNotIn", "lastModifiedAtGT", "lastModifiedAtGTE", "lastModifiedAtLT", "lastModifiedAtLTE", "statusPhase", "statusPhaseNEQ", "statusPhaseIn", "statusPhaseNotIn", "statusPhaseIsNil", "statusPhaseNotNil", "statusMessage", "statusMessageNEQ", "statusMessageIn", "statusMessageNotIn", "statusMessageGT", "statusMessageGTE", "statusMessageLT", "statusMessageLTE", "statusMessageContains", "statusMessageHasPrefix", "statusMessageHasSuffix", "statusMessageIsNil", "statusMessageNotNil", "statusMessageEqualFold", "statusMessageContainsFold", "namespace", "namespaceNEQ", "namespaceIn", "namespaceNotIn", "namespaceGT", "namespaceGTE", "namespaceLT", "namespaceLTE", "namespaceContains", "namespaceHasPrefix", "namespaceHasSuffix", "namespaceEqualFold", "namespaceContainsFold", "basePath", "basePathNEQ", "basePathIn", "basePathNotIn", "basePathGT", "basePathGTE", "basePathLT", "basePathLTE", "basePathContains", "basePathHasPrefix", "basePathHasSuffix", "basePathEqualFold", "basePathContainsFold", "version", "versionNEQ", "versionIn", "versionNotIn", "versionGT", "versionGTE", "versionLT", "versionLTE", "versionContains", "versionHasPrefix", "versionHasSuffix", "versionEqualFold", "versionContainsFold", "category", "categoryNEQ", "categoryIn", "categoryNotIn", "categoryGT", "categoryGTE", "categoryLT", "categoryLTE", "categoryContains", "categoryHasPrefix", "categoryHasSuffix", "categoryIsNil", "categoryNotNil", "categoryEqualFold", "categoryContainsFold", "xVendor", "xVendorNEQ", "specification", "specificationNEQ", "specificationIn", "specificationNotIn", "specificationGT", "specificationGTE", "specificationLT", "specificationLTE", "specificationContains", "specificationHasPrefix", "specificationHasSuffix", "specificationIsNil", "specificationNotNil", "specificationEqualFold", "specificationContainsFold", "changelog", "changelogNEQ", "changelogIn", "changelogNotIn", "changelogGT", "changelogGTE", "changelogLT", "changelogLTE", "changelogContains", "changelogHasPrefix", "changelogHasSuffix", "changelogIsNil", "changelogNotNil", "changelogEqualFold", "changelogContainsFold", "roadmap", "roadmapNEQ", "roadmapIn", "roadmapNotIn", "roadmapGT", "roadmapGTE", "roadmapLT", "roadmapLTE", "roadmapContains", "roadmapHasPrefix", "roadmapHasSuffix", "roadmapIsNil", "roadmapNotNil", "roadmapEqualFold", "roadmapContainsFold", "changelogGeneration", "changelogGenerationNEQ", "changelogGenerationIn", "changelogGenerationNotIn", "changelogGenerationGT", "changelogGenerationGTE", "changelogGenerationLT", "changelogGenerationLTE", "roadmapGeneration", "roadmapGenerationNEQ", "roadmapGenerationIn", "roadmapGenerationNotIn", "roadmapGenerationGT", "roadmapGenerationGTE", "roadmapGenerationLT", "roadmapGenerationLTE", "active", "activeNEQ", "hasOwner", "hasOwnerWith", "hasExposures", "hasExposuresWith"}
+	fieldsInOrder := [...]string{"not", "and", "or", "id", "idNEQ", "idIn", "idNotIn", "idGT", "idGTE", "idLT", "idLTE", "createdAt", "createdAtNEQ", "createdAtIn", "createdAtNotIn", "createdAtGT", "createdAtGTE", "createdAtLT", "createdAtLTE", "lastModifiedAt", "lastModifiedAtNEQ", "lastModifiedAtIn", "lastModifiedAtNotIn", "lastModifiedAtGT", "lastModifiedAtGTE", "lastModifiedAtLT", "lastModifiedAtLTE", "statusPhase", "statusPhaseNEQ", "statusPhaseIn", "statusPhaseNotIn", "statusPhaseIsNil", "statusPhaseNotNil", "statusMessage", "statusMessageNEQ", "statusMessageIn", "statusMessageNotIn", "statusMessageGT", "statusMessageGTE", "statusMessageLT", "statusMessageLTE", "statusMessageContains", "statusMessageHasPrefix", "statusMessageHasSuffix", "statusMessageIsNil", "statusMessageNotNil", "statusMessageEqualFold", "statusMessageContainsFold", "namespace", "namespaceNEQ", "namespaceIn", "namespaceNotIn", "namespaceGT", "namespaceGTE", "namespaceLT", "namespaceLTE", "namespaceContains", "namespaceHasPrefix", "namespaceHasSuffix", "namespaceEqualFold", "namespaceContainsFold", "basePath", "basePathNEQ", "basePathIn", "basePathNotIn", "basePathGT", "basePathGTE", "basePathLT", "basePathLTE", "basePathContains", "basePathHasPrefix", "basePathHasSuffix", "basePathEqualFold", "basePathContainsFold", "version", "versionNEQ", "versionIn", "versionNotIn", "versionGT", "versionGTE", "versionLT", "versionLTE", "versionContains", "versionHasPrefix", "versionHasSuffix", "versionEqualFold", "versionContainsFold", "category", "categoryNEQ", "categoryIn", "categoryNotIn", "categoryGT", "categoryGTE", "categoryLT", "categoryLTE", "categoryContains", "categoryHasPrefix", "categoryHasSuffix", "categoryIsNil", "categoryNotNil", "categoryEqualFold", "categoryContainsFold", "xVendor", "xVendorNEQ", "specification", "specificationNEQ", "specificationIn", "specificationNotIn", "specificationGT", "specificationGTE", "specificationLT", "specificationLTE", "specificationContains", "specificationHasPrefix", "specificationHasSuffix", "specificationIsNil", "specificationNotNil", "specificationEqualFold", "specificationContainsFold", "changelogFileRef", "changelogFileRefNEQ", "changelogFileRefIn", "changelogFileRefNotIn", "changelogFileRefGT", "changelogFileRefGTE", "changelogFileRefLT", "changelogFileRefLTE", "changelogFileRefContains", "changelogFileRefHasPrefix", "changelogFileRefHasSuffix", "changelogFileRefIsNil", "changelogFileRefNotNil", "changelogFileRefEqualFold", "changelogFileRefContainsFold", "roadmapFileRef", "roadmapFileRefNEQ", "roadmapFileRefIn", "roadmapFileRefNotIn", "roadmapFileRefGT", "roadmapFileRefGTE", "roadmapFileRefLT", "roadmapFileRefLTE", "roadmapFileRefContains", "roadmapFileRefHasPrefix", "roadmapFileRefHasSuffix", "roadmapFileRefIsNil", "roadmapFileRefNotNil", "roadmapFileRefEqualFold", "roadmapFileRefContainsFold", "changelogGeneration", "changelogGenerationNEQ", "changelogGenerationIn", "changelogGenerationNotIn", "changelogGenerationGT", "changelogGenerationGTE", "changelogGenerationLT", "changelogGenerationLTE", "roadmapGeneration", "roadmapGenerationNEQ", "roadmapGenerationIn", "roadmapGenerationNotIn", "roadmapGenerationGT", "roadmapGenerationGTE", "roadmapGenerationLT", "roadmapGenerationLTE", "active", "activeNEQ", "hasOwner", "hasOwnerWith", "hasExposures", "hasExposuresWith"}
 	for _, k := range fieldsInOrder {
 		v, ok := asMap[k]
 		if !ok {
@@ -20622,216 +20622,216 @@ func (ec *executionContext) unmarshalInputApiWhereInput(ctx context.Context, obj
 				return it, err
 			}
 			it.SpecificationContainsFold = data
-		case "changelog":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("changelog"))
+		case "changelogFileRef":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("changelogFileRef"))
 			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
 			if err != nil {
 				return it, err
 			}
-			it.Changelog = data
-		case "changelogNEQ":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("changelogNEQ"))
+			it.ChangelogFileRef = data
+		case "changelogFileRefNEQ":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("changelogFileRefNEQ"))
 			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
 			if err != nil {
 				return it, err
 			}
-			it.ChangelogNEQ = data
-		case "changelogIn":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("changelogIn"))
+			it.ChangelogFileRefNEQ = data
+		case "changelogFileRefIn":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("changelogFileRefIn"))
 			data, err := ec.unmarshalOString2ᚕstringᚄ(ctx, v)
 			if err != nil {
 				return it, err
 			}
-			it.ChangelogIn = data
-		case "changelogNotIn":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("changelogNotIn"))
+			it.ChangelogFileRefIn = data
+		case "changelogFileRefNotIn":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("changelogFileRefNotIn"))
 			data, err := ec.unmarshalOString2ᚕstringᚄ(ctx, v)
 			if err != nil {
 				return it, err
 			}
-			it.ChangelogNotIn = data
-		case "changelogGT":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("changelogGT"))
+			it.ChangelogFileRefNotIn = data
+		case "changelogFileRefGT":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("changelogFileRefGT"))
 			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
 			if err != nil {
 				return it, err
 			}
-			it.ChangelogGT = data
-		case "changelogGTE":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("changelogGTE"))
+			it.ChangelogFileRefGT = data
+		case "changelogFileRefGTE":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("changelogFileRefGTE"))
 			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
 			if err != nil {
 				return it, err
 			}
-			it.ChangelogGTE = data
-		case "changelogLT":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("changelogLT"))
+			it.ChangelogFileRefGTE = data
+		case "changelogFileRefLT":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("changelogFileRefLT"))
 			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
 			if err != nil {
 				return it, err
 			}
-			it.ChangelogLT = data
-		case "changelogLTE":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("changelogLTE"))
+			it.ChangelogFileRefLT = data
+		case "changelogFileRefLTE":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("changelogFileRefLTE"))
 			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
 			if err != nil {
 				return it, err
 			}
-			it.ChangelogLTE = data
-		case "changelogContains":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("changelogContains"))
+			it.ChangelogFileRefLTE = data
+		case "changelogFileRefContains":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("changelogFileRefContains"))
 			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
 			if err != nil {
 				return it, err
 			}
-			it.ChangelogContains = data
-		case "changelogHasPrefix":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("changelogHasPrefix"))
+			it.ChangelogFileRefContains = data
+		case "changelogFileRefHasPrefix":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("changelogFileRefHasPrefix"))
 			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
 			if err != nil {
 				return it, err
 			}
-			it.ChangelogHasPrefix = data
-		case "changelogHasSuffix":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("changelogHasSuffix"))
+			it.ChangelogFileRefHasPrefix = data
+		case "changelogFileRefHasSuffix":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("changelogFileRefHasSuffix"))
 			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
 			if err != nil {
 				return it, err
 			}
-			it.ChangelogHasSuffix = data
-		case "changelogIsNil":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("changelogIsNil"))
+			it.ChangelogFileRefHasSuffix = data
+		case "changelogFileRefIsNil":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("changelogFileRefIsNil"))
 			data, err := ec.unmarshalOBoolean2bool(ctx, v)
 			if err != nil {
 				return it, err
 			}
-			it.ChangelogIsNil = data
-		case "changelogNotNil":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("changelogNotNil"))
+			it.ChangelogFileRefIsNil = data
+		case "changelogFileRefNotNil":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("changelogFileRefNotNil"))
 			data, err := ec.unmarshalOBoolean2bool(ctx, v)
 			if err != nil {
 				return it, err
 			}
-			it.ChangelogNotNil = data
-		case "changelogEqualFold":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("changelogEqualFold"))
+			it.ChangelogFileRefNotNil = data
+		case "changelogFileRefEqualFold":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("changelogFileRefEqualFold"))
 			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
 			if err != nil {
 				return it, err
 			}
-			it.ChangelogEqualFold = data
-		case "changelogContainsFold":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("changelogContainsFold"))
+			it.ChangelogFileRefEqualFold = data
+		case "changelogFileRefContainsFold":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("changelogFileRefContainsFold"))
 			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
 			if err != nil {
 				return it, err
 			}
-			it.ChangelogContainsFold = data
-		case "roadmap":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("roadmap"))
+			it.ChangelogFileRefContainsFold = data
+		case "roadmapFileRef":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("roadmapFileRef"))
 			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
 			if err != nil {
 				return it, err
 			}
-			it.Roadmap = data
-		case "roadmapNEQ":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("roadmapNEQ"))
+			it.RoadmapFileRef = data
+		case "roadmapFileRefNEQ":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("roadmapFileRefNEQ"))
 			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
 			if err != nil {
 				return it, err
 			}
-			it.RoadmapNEQ = data
-		case "roadmapIn":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("roadmapIn"))
+			it.RoadmapFileRefNEQ = data
+		case "roadmapFileRefIn":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("roadmapFileRefIn"))
 			data, err := ec.unmarshalOString2ᚕstringᚄ(ctx, v)
 			if err != nil {
 				return it, err
 			}
-			it.RoadmapIn = data
-		case "roadmapNotIn":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("roadmapNotIn"))
+			it.RoadmapFileRefIn = data
+		case "roadmapFileRefNotIn":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("roadmapFileRefNotIn"))
 			data, err := ec.unmarshalOString2ᚕstringᚄ(ctx, v)
 			if err != nil {
 				return it, err
 			}
-			it.RoadmapNotIn = data
-		case "roadmapGT":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("roadmapGT"))
+			it.RoadmapFileRefNotIn = data
+		case "roadmapFileRefGT":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("roadmapFileRefGT"))
 			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
 			if err != nil {
 				return it, err
 			}
-			it.RoadmapGT = data
-		case "roadmapGTE":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("roadmapGTE"))
+			it.RoadmapFileRefGT = data
+		case "roadmapFileRefGTE":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("roadmapFileRefGTE"))
 			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
 			if err != nil {
 				return it, err
 			}
-			it.RoadmapGTE = data
-		case "roadmapLT":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("roadmapLT"))
+			it.RoadmapFileRefGTE = data
+		case "roadmapFileRefLT":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("roadmapFileRefLT"))
 			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
 			if err != nil {
 				return it, err
 			}
-			it.RoadmapLT = data
-		case "roadmapLTE":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("roadmapLTE"))
+			it.RoadmapFileRefLT = data
+		case "roadmapFileRefLTE":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("roadmapFileRefLTE"))
 			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
 			if err != nil {
 				return it, err
 			}
-			it.RoadmapLTE = data
-		case "roadmapContains":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("roadmapContains"))
+			it.RoadmapFileRefLTE = data
+		case "roadmapFileRefContains":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("roadmapFileRefContains"))
 			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
 			if err != nil {
 				return it, err
 			}
-			it.RoadmapContains = data
-		case "roadmapHasPrefix":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("roadmapHasPrefix"))
+			it.RoadmapFileRefContains = data
+		case "roadmapFileRefHasPrefix":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("roadmapFileRefHasPrefix"))
 			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
 			if err != nil {
 				return it, err
 			}
-			it.RoadmapHasPrefix = data
-		case "roadmapHasSuffix":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("roadmapHasSuffix"))
+			it.RoadmapFileRefHasPrefix = data
+		case "roadmapFileRefHasSuffix":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("roadmapFileRefHasSuffix"))
 			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
 			if err != nil {
 				return it, err
 			}
-			it.RoadmapHasSuffix = data
-		case "roadmapIsNil":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("roadmapIsNil"))
+			it.RoadmapFileRefHasSuffix = data
+		case "roadmapFileRefIsNil":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("roadmapFileRefIsNil"))
 			data, err := ec.unmarshalOBoolean2bool(ctx, v)
 			if err != nil {
 				return it, err
 			}
-			it.RoadmapIsNil = data
-		case "roadmapNotNil":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("roadmapNotNil"))
+			it.RoadmapFileRefIsNil = data
+		case "roadmapFileRefNotNil":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("roadmapFileRefNotNil"))
 			data, err := ec.unmarshalOBoolean2bool(ctx, v)
 			if err != nil {
 				return it, err
 			}
-			it.RoadmapNotNil = data
-		case "roadmapEqualFold":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("roadmapEqualFold"))
+			it.RoadmapFileRefNotNil = data
+		case "roadmapFileRefEqualFold":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("roadmapFileRefEqualFold"))
 			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
 			if err != nil {
 				return it, err
 			}
-			it.RoadmapEqualFold = data
-		case "roadmapContainsFold":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("roadmapContainsFold"))
+			it.RoadmapFileRefEqualFold = data
+		case "roadmapFileRefContainsFold":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("roadmapFileRefContainsFold"))
 			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
 			if err != nil {
 				return it, err
 			}
-			it.RoadmapContainsFold = data
+			it.RoadmapFileRefContainsFold = data
 		case "changelogGeneration":
 			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("changelogGeneration"))
 			data, err := ec.unmarshalOInt2ᚖint(ctx, v)

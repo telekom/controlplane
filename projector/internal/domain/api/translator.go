@@ -43,13 +43,24 @@ func (t *Translator) Translate(_ context.Context, obj *apiv1.Api) (*ApiData, err
 		Oauth2Scopes:        scopes,
 		XVendor:             obj.Spec.XVendor,
 		Specification:       obj.Spec.Specification,
-		Changelog:           obj.Spec.Changelog,
-		Roadmap:             obj.Spec.Roadmap,
-		ChangelogGeneration: int(obj.Spec.ChangelogGeneration),
-		RoadmapGeneration:   int(obj.Spec.RoadmapGeneration),
+		Changelog:           documentFrom(obj.Spec.Changelog),
+		Roadmap:             documentFrom(obj.Spec.Roadmap),
 		Active:              obj.Status.Active,
 		TeamName:            shared.TeamNameFromNamespace(obj.Namespace),
 	}, nil
+}
+
+// documentFrom flattens an optional DocumentRef; a nil ref yields an empty Document.
+func documentFrom(ref *apiv1.DocumentRef) Document {
+	if ref == nil {
+		return Document{}
+	}
+	doc := Document{FileRef: ref.FileRef, LastKnownGeneration: int(ref.LastKnownGeneration)}
+	if ref.Ref != nil {
+		doc.RefName = ref.Ref.Name
+		doc.RefNamespace = ref.Ref.Namespace
+	}
+	return doc
 }
 
 // KeyFromObject derives the composite identity key from a live Api CR.

@@ -36,8 +36,8 @@ var _ = Describe("Api changelog and roadmap URLs", func() {
 			SetNamespace("default").
 			SetBasePath("/eni/docs/v1").
 			SetVersion("1.0.0").
-			SetChangelog("changelog-id").
-			SetRoadmap("roadmap-id").
+			SetChangelogFileRef("changelog-id").
+			SetRoadmapFileRef("roadmap-id").
 			SetOwner(s.TeamAlpha).
 			Save(ctx)
 		Expect(err).NotTo(HaveOccurred())
@@ -77,7 +77,7 @@ var _ = Describe("Api changelog and roadmap URLs", func() {
 			SetNamespace("default").
 			SetBasePath("/eni/nobase/v1").
 			SetVersion("1.0.0").
-			SetChangelog("changelog-id").
+			SetChangelogFileRef("changelog-id").
 			SetOwner(s.TeamAlpha).
 			Save(ctx)
 		Expect(err).NotTo(HaveOccurred())

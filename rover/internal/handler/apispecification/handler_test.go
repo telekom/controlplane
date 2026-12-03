@@ -176,10 +176,13 @@ var _ = Describe("ApiSpecification Handler", func() {
 				[]roverv1.Roadmap{newRoadmap("eni-test", "ApiSpecification", "test-spec", "roadmap-file")}, &api)
 
 			Expect((&handler.ApiSpecificationHandler{}).CreateOrUpdate(mockCtx, newApiSpec("other"))).To(Succeed())
-			Expect(api.Spec.Changelog).To(Equal("changelog-file"))
-			Expect(api.Spec.Roadmap).To(Equal("roadmap-file"))
-			Expect(api.Spec.ChangelogGeneration).To(Equal(int64(3)))
-			Expect(api.Spec.RoadmapGeneration).To(Equal(int64(5)))
+			Expect(api.Spec.Changelog.Ref.Kind).To(Equal("ApiChangelog"))
+			Expect(api.Spec.Changelog.Ref.Name).To(Equal("eni-test"))
+			Expect(api.Spec.Roadmap.Ref.Kind).To(Equal("Roadmap"))
+			Expect(api.Spec.Changelog).To(HaveField("FileRef", "changelog-file"))
+			Expect(api.Spec.Roadmap).To(HaveField("FileRef", "roadmap-file"))
+			Expect(api.Spec.Changelog.LastKnownGeneration).To(Equal(int64(3)))
+			Expect(api.Spec.Roadmap.LastKnownGeneration).To(Equal(int64(5)))
 		})
 
 		It("should change the Api when a document is updated under the same file ID", func() {
@@ -192,7 +195,7 @@ var _ = Describe("ApiSpecification Handler", func() {
 			Expect((&handler.ApiSpecificationHandler{}).CreateOrUpdate(
 				setupMockClientWith(ctx, []roverv1.ApiChangelog{changelog}, nil, &after), newApiSpec("other"))).To(Succeed())
 
-			Expect(after.Spec.Changelog).To(Equal(before.Spec.Changelog))
+			Expect(after.Spec.Changelog.FileRef).To(Equal(before.Spec.Changelog.FileRef))
 			Expect(after.Spec).NotTo(Equal(before.Spec))
 		})
 
@@ -204,8 +207,8 @@ var _ = Describe("ApiSpecification Handler", func() {
 				[]roverv1.Roadmap{newRoadmap("b-roadmap", "ApiSpecification", "test-spec", "rb"), newRoadmap("a-roadmap", "ApiSpecification", "test-spec", "ra")}, &api), recorder)
 
 			Expect((&handler.ApiSpecificationHandler{}).CreateOrUpdate(mockCtx, newApiSpec("other"))).To(Succeed())
-			Expect(api.Spec.Changelog).To(Equal("a-file"))
-			Expect(api.Spec.Roadmap).To(Equal("ra"))
+			Expect(api.Spec.Changelog).To(HaveField("FileRef", "a-file"))
+			Expect(api.Spec.Roadmap).To(HaveField("FileRef", "ra"))
 			Expect(recorder.Events).To(Receive(And(
 				ContainSubstring("DuplicateDocuments"),
 				ContainSubstring("ApiChangelog b-changelog"),
@@ -232,7 +235,7 @@ var _ = Describe("ApiSpecification Handler", func() {
 			mockCtx := setupMockClientWith(ctx, []roverv1.ApiChangelog{foreign, own}, nil, &api)
 
 			Expect((&handler.ApiSpecificationHandler{}).CreateOrUpdate(mockCtx, newApiSpec("other"))).To(Succeed())
-			Expect(api.Spec.Changelog).To(Equal("own-file"))
+			Expect(api.Spec.Changelog).To(HaveField("FileRef", "own-file"))
 		})
 
 		It("should ignore documents of other specifications, other kinds and deleting documents", func() {
@@ -245,11 +248,9 @@ var _ = Describe("ApiSpecification Handler", func() {
 				[]roverv1.Roadmap{newRoadmap("events", "EventSpecification", "test-spec", "event-file")}, &api)
 
 			Expect((&handler.ApiSpecificationHandler{}).CreateOrUpdate(mockCtx, newApiSpec("other"))).To(Succeed())
-			Expect(api.Spec.Changelog).To(BeEmpty())
-			Expect(api.Spec.Roadmap).To(BeEmpty())
-			Expect(api.Spec.ChangelogGeneration).To(BeZero())
-			Expect(api.Spec.RoadmapGeneration).To(BeZero())
-		})
+			Expect(api.Spec.Changelog).To(BeNil())
+			Expect(api.Spec.Roadmap).To(BeNil())
+			})
 	})
 
 	Context("Delete", func() {

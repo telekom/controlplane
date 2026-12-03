@@ -115,41 +115,45 @@ var _ = Describe("Api Repository", func() {
 				StatusPhase:         "READY",
 				BasePath:            "/api/weather/v1",
 				Version:             "1.0.0",
-				Changelog:           "changelog-file-id",
-				Roadmap:             "roadmap-file-id",
-				ChangelogGeneration: 3,
-				RoadmapGeneration:   5,
+				Changelog:           api.Document{FileRef: "changelog-file-id", RefName: "changelog", RefNamespace: "prod--platform--narvi", LastKnownGeneration: 3},
+				Roadmap:             api.Document{FileRef: "roadmap-file-id", RefName: "roadmap", RefNamespace: "prod--platform--narvi", LastKnownGeneration: 5},
 				TeamName:            "platform--narvi",
 			}
 			Expect(repo.Upsert(ctx, data)).To(Succeed())
 
 			a, err := client.Api.Query().Where(entapi.BasePathEQ("/api/weather/v1")).Only(ctx)
 			Expect(err).NotTo(HaveOccurred())
-			Expect(a.Changelog).To(Equal("changelog-file-id"))
-			Expect(a.Roadmap).To(Equal("roadmap-file-id"))
+			Expect(a.ChangelogFileRef).To(Equal("changelog-file-id"))
+			Expect(a.ChangelogRefName).To(Equal("changelog"))
+			Expect(a.ChangelogRefNamespace).To(Equal("prod--platform--narvi"))
+			Expect(a.RoadmapFileRef).To(Equal("roadmap-file-id"))
+			Expect(a.RoadmapRefName).To(Equal("roadmap"))
 			Expect(a.ChangelogGeneration).To(Equal(3))
 			Expect(a.RoadmapGeneration).To(Equal(5))
 
-			data.ChangelogGeneration = 4
+			data.Changelog.LastKnownGeneration = 4
 			Expect(repo.Upsert(ctx, data)).To(Succeed())
 			a, err = client.Api.Query().Where(entapi.BasePathEQ("/api/weather/v1")).Only(ctx)
 			Expect(err).NotTo(HaveOccurred())
 			Expect(a.ChangelogGeneration).To(Equal(4))
 
-			data.Changelog = ""
+			data.Changelog = api.Document{}
 			Expect(repo.Upsert(ctx, data)).To(Succeed())
 
 			a, err = client.Api.Query().Where(entapi.BasePathEQ("/api/weather/v1")).Only(ctx)
 			Expect(err).NotTo(HaveOccurred())
-			Expect(a.Changelog).To(BeEmpty())
-			Expect(a.Roadmap).To(Equal("roadmap-file-id"))
+			Expect(a.ChangelogFileRef).To(BeEmpty())
+			Expect(a.ChangelogRefName).To(BeEmpty())
+			Expect(a.RoadmapFileRef).To(Equal("roadmap-file-id"))
+			Expect(a.RoadmapRefName).To(Equal("roadmap"))
 
-			data.Roadmap = ""
+			data.Roadmap = api.Document{}
 			Expect(repo.Upsert(ctx, data)).To(Succeed())
 
 			a, err = client.Api.Query().Where(entapi.BasePathEQ("/api/weather/v1")).Only(ctx)
 			Expect(err).NotTo(HaveOccurred())
-			Expect(a.Roadmap).To(BeEmpty())
+			Expect(a.RoadmapFileRef).To(BeEmpty())
+			Expect(a.RoadmapRefName).To(BeEmpty())
 		})
 
 		It("should return ErrDependencyMissing when the owner Team is missing", func() {

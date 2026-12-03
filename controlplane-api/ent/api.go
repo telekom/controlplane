@@ -44,10 +44,18 @@ type Api struct {
 	XVendor bool `json:"x_vendor,omitempty"`
 	// Specification holds the value of the "specification" field.
 	Specification string `json:"specification,omitempty"`
-	// Changelog holds the value of the "changelog" field.
-	Changelog string `json:"changelog,omitempty"`
-	// Roadmap holds the value of the "roadmap" field.
-	Roadmap string `json:"roadmap,omitempty"`
+	// ChangelogFileRef holds the value of the "changelog_file_ref" field.
+	ChangelogFileRef string `json:"changelog_file_ref,omitempty"`
+	// Name of the ApiChangelog the file ID was taken from.
+	ChangelogRefName string `json:"changelog_ref_name,omitempty"`
+	// ChangelogRefNamespace holds the value of the "changelog_ref_namespace" field.
+	ChangelogRefNamespace string `json:"changelog_ref_namespace,omitempty"`
+	// RoadmapFileRef holds the value of the "roadmap_file_ref" field.
+	RoadmapFileRef string `json:"roadmap_file_ref,omitempty"`
+	// Name of the Roadmap the file ID was taken from.
+	RoadmapRefName string `json:"roadmap_ref_name,omitempty"`
+	// RoadmapRefNamespace holds the value of the "roadmap_ref_namespace" field.
+	RoadmapRefNamespace string `json:"roadmap_ref_namespace,omitempty"`
 	// Generation of the changelog resource the file ID was taken from. Changes when its content is updated.
 	ChangelogGeneration int `json:"changelog_generation,omitempty"`
 	// Generation of the roadmap resource the file ID was taken from. Changes when its content is updated.
@@ -105,7 +113,7 @@ func (*Api) scanValues(columns []string) ([]any, error) {
 			values[i] = new(sql.NullBool)
 		case api.FieldID, api.FieldChangelogGeneration, api.FieldRoadmapGeneration:
 			values[i] = new(sql.NullInt64)
-		case api.FieldStatusPhase, api.FieldStatusMessage, api.FieldNamespace, api.FieldBasePath, api.FieldVersion, api.FieldCategory, api.FieldSpecification, api.FieldChangelog, api.FieldRoadmap:
+		case api.FieldStatusPhase, api.FieldStatusMessage, api.FieldNamespace, api.FieldBasePath, api.FieldVersion, api.FieldCategory, api.FieldSpecification, api.FieldChangelogFileRef, api.FieldChangelogRefName, api.FieldChangelogRefNamespace, api.FieldRoadmapFileRef, api.FieldRoadmapRefName, api.FieldRoadmapRefNamespace:
 			values[i] = new(sql.NullString)
 		case api.FieldCreatedAt, api.FieldLastModifiedAt:
 			values[i] = new(sql.NullTime)
@@ -202,17 +210,41 @@ func (_m *Api) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.Specification = value.String
 			}
-		case api.FieldChangelog:
+		case api.FieldChangelogFileRef:
 			if value, ok := values[i].(*sql.NullString); !ok {
-				return fmt.Errorf("unexpected type %T for field changelog", values[i])
+				return fmt.Errorf("unexpected type %T for field changelog_file_ref", values[i])
 			} else if value.Valid {
-				_m.Changelog = value.String
+				_m.ChangelogFileRef = value.String
 			}
-		case api.FieldRoadmap:
+		case api.FieldChangelogRefName:
 			if value, ok := values[i].(*sql.NullString); !ok {
-				return fmt.Errorf("unexpected type %T for field roadmap", values[i])
+				return fmt.Errorf("unexpected type %T for field changelog_ref_name", values[i])
 			} else if value.Valid {
-				_m.Roadmap = value.String
+				_m.ChangelogRefName = value.String
+			}
+		case api.FieldChangelogRefNamespace:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field changelog_ref_namespace", values[i])
+			} else if value.Valid {
+				_m.ChangelogRefNamespace = value.String
+			}
+		case api.FieldRoadmapFileRef:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field roadmap_file_ref", values[i])
+			} else if value.Valid {
+				_m.RoadmapFileRef = value.String
+			}
+		case api.FieldRoadmapRefName:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field roadmap_ref_name", values[i])
+			} else if value.Valid {
+				_m.RoadmapRefName = value.String
+			}
+		case api.FieldRoadmapRefNamespace:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field roadmap_ref_namespace", values[i])
+			} else if value.Valid {
+				_m.RoadmapRefNamespace = value.String
 			}
 		case api.FieldChangelogGeneration:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
@@ -322,11 +354,23 @@ func (_m *Api) String() string {
 	builder.WriteString("specification=")
 	builder.WriteString(_m.Specification)
 	builder.WriteString(", ")
-	builder.WriteString("changelog=")
-	builder.WriteString(_m.Changelog)
+	builder.WriteString("changelog_file_ref=")
+	builder.WriteString(_m.ChangelogFileRef)
 	builder.WriteString(", ")
-	builder.WriteString("roadmap=")
-	builder.WriteString(_m.Roadmap)
+	builder.WriteString("changelog_ref_name=")
+	builder.WriteString(_m.ChangelogRefName)
+	builder.WriteString(", ")
+	builder.WriteString("changelog_ref_namespace=")
+	builder.WriteString(_m.ChangelogRefNamespace)
+	builder.WriteString(", ")
+	builder.WriteString("roadmap_file_ref=")
+	builder.WriteString(_m.RoadmapFileRef)
+	builder.WriteString(", ")
+	builder.WriteString("roadmap_ref_name=")
+	builder.WriteString(_m.RoadmapRefName)
+	builder.WriteString(", ")
+	builder.WriteString("roadmap_ref_namespace=")
+	builder.WriteString(_m.RoadmapRefNamespace)
 	builder.WriteString(", ")
 	builder.WriteString("changelog_generation=")
 	builder.WriteString(fmt.Sprintf("%v", _m.ChangelogGeneration))

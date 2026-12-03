@@ -26,25 +26,32 @@ type ApiSpec struct {
 	// +optional
 	Specification string `json:"specification,omitempty"`
 
-	// Changelog contains the file ID reference from the file manager for
-	// the optional changelog document that describes this API.
+	// Changelog points to the changelog document of this API, so that consumers can show what changed
+	// between versions. It is set from the ApiChangelog that refers to the ApiSpecification and is
+	// absent if there is none.
 	// +optional
-	Changelog string `json:"changelog,omitempty"`
+	Changelog *DocumentRef `json:"changelog,omitempty"`
 
-	// ChangelogGeneration is the metadata.generation of the changelog that Changelog was taken from.
+	// Roadmap points to the roadmap document of this API, so that consumers can show planned changes.
+	// It is set from the Roadmap that refers to the ApiSpecification and is absent if there is none.
+	// +optional
+	Roadmap *DocumentRef `json:"roadmap,omitempty"`
+}
+
+// DocumentRef links an Api to a document that describes it, such as a changelog or a roadmap.
+type DocumentRef struct {
+	// Ref points to the object the document was taken from.
+	// +optional
+	Ref *types.TypedObjectRef `json:"ref,omitempty"`
+
+	// LastKnownGeneration is the metadata.generation of the object that Ref points to when the document was taken from it.
 	// The file ID stays the same when the content is updated, so this makes the Api change with it.
 	// +optional
-	ChangelogGeneration int64 `json:"changelogGeneration,omitempty"`
+	LastKnownGeneration int64 `json:"lastKnownGeneration,omitempty"`
 
-	// Roadmap contains the file ID reference from the file manager for
-	// the optional roadmap document that describes this API.
+	// FileRef is the file ID reference from the file manager for the document.
 	// +optional
-	Roadmap string `json:"roadmap,omitempty"`
-
-	// RoadmapGeneration is the metadata.generation of the roadmap that Roadmap was taken from.
-	// The file ID stays the same when the content is updated, so this makes the Api change with it.
-	// +optional
-	RoadmapGeneration int64 `json:"roadmapGeneration,omitempty"`
+	FileRef string `json:"fileRef,omitempty"`
 }
 
 // ApiStatus defines the observed state of Api

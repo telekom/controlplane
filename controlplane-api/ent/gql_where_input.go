@@ -2277,39 +2277,39 @@ type ApiWhereInput struct {
 	SpecificationEqualFold    *string  `json:"specificationEqualFold,omitempty"`
 	SpecificationContainsFold *string  `json:"specificationContainsFold,omitempty"`
 
-	// "changelog" field predicates.
-	Changelog             *string  `json:"changelog,omitempty"`
-	ChangelogNEQ          *string  `json:"changelogNEQ,omitempty"`
-	ChangelogIn           []string `json:"changelogIn,omitempty"`
-	ChangelogNotIn        []string `json:"changelogNotIn,omitempty"`
-	ChangelogGT           *string  `json:"changelogGT,omitempty"`
-	ChangelogGTE          *string  `json:"changelogGTE,omitempty"`
-	ChangelogLT           *string  `json:"changelogLT,omitempty"`
-	ChangelogLTE          *string  `json:"changelogLTE,omitempty"`
-	ChangelogContains     *string  `json:"changelogContains,omitempty"`
-	ChangelogHasPrefix    *string  `json:"changelogHasPrefix,omitempty"`
-	ChangelogHasSuffix    *string  `json:"changelogHasSuffix,omitempty"`
-	ChangelogIsNil        bool     `json:"changelogIsNil,omitempty"`
-	ChangelogNotNil       bool     `json:"changelogNotNil,omitempty"`
-	ChangelogEqualFold    *string  `json:"changelogEqualFold,omitempty"`
-	ChangelogContainsFold *string  `json:"changelogContainsFold,omitempty"`
+	// "changelog_file_ref" field predicates.
+	ChangelogFileRef             *string  `json:"changelogFileRef,omitempty"`
+	ChangelogFileRefNEQ          *string  `json:"changelogFileRefNEQ,omitempty"`
+	ChangelogFileRefIn           []string `json:"changelogFileRefIn,omitempty"`
+	ChangelogFileRefNotIn        []string `json:"changelogFileRefNotIn,omitempty"`
+	ChangelogFileRefGT           *string  `json:"changelogFileRefGT,omitempty"`
+	ChangelogFileRefGTE          *string  `json:"changelogFileRefGTE,omitempty"`
+	ChangelogFileRefLT           *string  `json:"changelogFileRefLT,omitempty"`
+	ChangelogFileRefLTE          *string  `json:"changelogFileRefLTE,omitempty"`
+	ChangelogFileRefContains     *string  `json:"changelogFileRefContains,omitempty"`
+	ChangelogFileRefHasPrefix    *string  `json:"changelogFileRefHasPrefix,omitempty"`
+	ChangelogFileRefHasSuffix    *string  `json:"changelogFileRefHasSuffix,omitempty"`
+	ChangelogFileRefIsNil        bool     `json:"changelogFileRefIsNil,omitempty"`
+	ChangelogFileRefNotNil       bool     `json:"changelogFileRefNotNil,omitempty"`
+	ChangelogFileRefEqualFold    *string  `json:"changelogFileRefEqualFold,omitempty"`
+	ChangelogFileRefContainsFold *string  `json:"changelogFileRefContainsFold,omitempty"`
 
-	// "roadmap" field predicates.
-	Roadmap             *string  `json:"roadmap,omitempty"`
-	RoadmapNEQ          *string  `json:"roadmapNEQ,omitempty"`
-	RoadmapIn           []string `json:"roadmapIn,omitempty"`
-	RoadmapNotIn        []string `json:"roadmapNotIn,omitempty"`
-	RoadmapGT           *string  `json:"roadmapGT,omitempty"`
-	RoadmapGTE          *string  `json:"roadmapGTE,omitempty"`
-	RoadmapLT           *string  `json:"roadmapLT,omitempty"`
-	RoadmapLTE          *string  `json:"roadmapLTE,omitempty"`
-	RoadmapContains     *string  `json:"roadmapContains,omitempty"`
-	RoadmapHasPrefix    *string  `json:"roadmapHasPrefix,omitempty"`
-	RoadmapHasSuffix    *string  `json:"roadmapHasSuffix,omitempty"`
-	RoadmapIsNil        bool     `json:"roadmapIsNil,omitempty"`
-	RoadmapNotNil       bool     `json:"roadmapNotNil,omitempty"`
-	RoadmapEqualFold    *string  `json:"roadmapEqualFold,omitempty"`
-	RoadmapContainsFold *string  `json:"roadmapContainsFold,omitempty"`
+	// "roadmap_file_ref" field predicates.
+	RoadmapFileRef             *string  `json:"roadmapFileRef,omitempty"`
+	RoadmapFileRefNEQ          *string  `json:"roadmapFileRefNEQ,omitempty"`
+	RoadmapFileRefIn           []string `json:"roadmapFileRefIn,omitempty"`
+	RoadmapFileRefNotIn        []string `json:"roadmapFileRefNotIn,omitempty"`
+	RoadmapFileRefGT           *string  `json:"roadmapFileRefGT,omitempty"`
+	RoadmapFileRefGTE          *string  `json:"roadmapFileRefGTE,omitempty"`
+	RoadmapFileRefLT           *string  `json:"roadmapFileRefLT,omitempty"`
+	RoadmapFileRefLTE          *string  `json:"roadmapFileRefLTE,omitempty"`
+	RoadmapFileRefContains     *string  `json:"roadmapFileRefContains,omitempty"`
+	RoadmapFileRefHasPrefix    *string  `json:"roadmapFileRefHasPrefix,omitempty"`
+	RoadmapFileRefHasSuffix    *string  `json:"roadmapFileRefHasSuffix,omitempty"`
+	RoadmapFileRefIsNil        bool     `json:"roadmapFileRefIsNil,omitempty"`
+	RoadmapFileRefNotNil       bool     `json:"roadmapFileRefNotNil,omitempty"`
+	RoadmapFileRefEqualFold    *string  `json:"roadmapFileRefEqualFold,omitempty"`
+	RoadmapFileRefContainsFold *string  `json:"roadmapFileRefContainsFold,omitempty"`
 
 	// "changelog_generation" field predicates.
 	ChangelogGeneration      *int  `json:"changelogGeneration,omitempty"`
@@ -2763,95 +2763,95 @@ func (i *ApiWhereInput) P() (predicate.Api, error) {
 	if i.SpecificationContainsFold != nil {
 		predicates = append(predicates, api.SpecificationContainsFold(*i.SpecificationContainsFold))
 	}
-	if i.Changelog != nil {
-		predicates = append(predicates, api.ChangelogEQ(*i.Changelog))
+	if i.ChangelogFileRef != nil {
+		predicates = append(predicates, api.ChangelogFileRefEQ(*i.ChangelogFileRef))
 	}
-	if i.ChangelogNEQ != nil {
-		predicates = append(predicates, api.ChangelogNEQ(*i.ChangelogNEQ))
+	if i.ChangelogFileRefNEQ != nil {
+		predicates = append(predicates, api.ChangelogFileRefNEQ(*i.ChangelogFileRefNEQ))
 	}
-	if len(i.ChangelogIn) > 0 {
-		predicates = append(predicates, api.ChangelogIn(i.ChangelogIn...))
+	if len(i.ChangelogFileRefIn) > 0 {
+		predicates = append(predicates, api.ChangelogFileRefIn(i.ChangelogFileRefIn...))
 	}
-	if len(i.ChangelogNotIn) > 0 {
-		predicates = append(predicates, api.ChangelogNotIn(i.ChangelogNotIn...))
+	if len(i.ChangelogFileRefNotIn) > 0 {
+		predicates = append(predicates, api.ChangelogFileRefNotIn(i.ChangelogFileRefNotIn...))
 	}
-	if i.ChangelogGT != nil {
-		predicates = append(predicates, api.ChangelogGT(*i.ChangelogGT))
+	if i.ChangelogFileRefGT != nil {
+		predicates = append(predicates, api.ChangelogFileRefGT(*i.ChangelogFileRefGT))
 	}
-	if i.ChangelogGTE != nil {
-		predicates = append(predicates, api.ChangelogGTE(*i.ChangelogGTE))
+	if i.ChangelogFileRefGTE != nil {
+		predicates = append(predicates, api.ChangelogFileRefGTE(*i.ChangelogFileRefGTE))
 	}
-	if i.ChangelogLT != nil {
-		predicates = append(predicates, api.ChangelogLT(*i.ChangelogLT))
+	if i.ChangelogFileRefLT != nil {
+		predicates = append(predicates, api.ChangelogFileRefLT(*i.ChangelogFileRefLT))
 	}
-	if i.ChangelogLTE != nil {
-		predicates = append(predicates, api.ChangelogLTE(*i.ChangelogLTE))
+	if i.ChangelogFileRefLTE != nil {
+		predicates = append(predicates, api.ChangelogFileRefLTE(*i.ChangelogFileRefLTE))
 	}
-	if i.ChangelogContains != nil {
-		predicates = append(predicates, api.ChangelogContains(*i.ChangelogContains))
+	if i.ChangelogFileRefContains != nil {
+		predicates = append(predicates, api.ChangelogFileRefContains(*i.ChangelogFileRefContains))
 	}
-	if i.ChangelogHasPrefix != nil {
-		predicates = append(predicates, api.ChangelogHasPrefix(*i.ChangelogHasPrefix))
+	if i.ChangelogFileRefHasPrefix != nil {
+		predicates = append(predicates, api.ChangelogFileRefHasPrefix(*i.ChangelogFileRefHasPrefix))
 	}
-	if i.ChangelogHasSuffix != nil {
-		predicates = append(predicates, api.ChangelogHasSuffix(*i.ChangelogHasSuffix))
+	if i.ChangelogFileRefHasSuffix != nil {
+		predicates = append(predicates, api.ChangelogFileRefHasSuffix(*i.ChangelogFileRefHasSuffix))
 	}
-	if i.ChangelogIsNil {
-		predicates = append(predicates, api.ChangelogIsNil())
+	if i.ChangelogFileRefIsNil {
+		predicates = append(predicates, api.ChangelogFileRefIsNil())
 	}
-	if i.ChangelogNotNil {
-		predicates = append(predicates, api.ChangelogNotNil())
+	if i.ChangelogFileRefNotNil {
+		predicates = append(predicates, api.ChangelogFileRefNotNil())
 	}
-	if i.ChangelogEqualFold != nil {
-		predicates = append(predicates, api.ChangelogEqualFold(*i.ChangelogEqualFold))
+	if i.ChangelogFileRefEqualFold != nil {
+		predicates = append(predicates, api.ChangelogFileRefEqualFold(*i.ChangelogFileRefEqualFold))
 	}
-	if i.ChangelogContainsFold != nil {
-		predicates = append(predicates, api.ChangelogContainsFold(*i.ChangelogContainsFold))
+	if i.ChangelogFileRefContainsFold != nil {
+		predicates = append(predicates, api.ChangelogFileRefContainsFold(*i.ChangelogFileRefContainsFold))
 	}
-	if i.Roadmap != nil {
-		predicates = append(predicates, api.RoadmapEQ(*i.Roadmap))
+	if i.RoadmapFileRef != nil {
+		predicates = append(predicates, api.RoadmapFileRefEQ(*i.RoadmapFileRef))
 	}
-	if i.RoadmapNEQ != nil {
-		predicates = append(predicates, api.RoadmapNEQ(*i.RoadmapNEQ))
+	if i.RoadmapFileRefNEQ != nil {
+		predicates = append(predicates, api.RoadmapFileRefNEQ(*i.RoadmapFileRefNEQ))
 	}
-	if len(i.RoadmapIn) > 0 {
-		predicates = append(predicates, api.RoadmapIn(i.RoadmapIn...))
+	if len(i.RoadmapFileRefIn) > 0 {
+		predicates = append(predicates, api.RoadmapFileRefIn(i.RoadmapFileRefIn...))
 	}
-	if len(i.RoadmapNotIn) > 0 {
-		predicates = append(predicates, api.RoadmapNotIn(i.RoadmapNotIn...))
+	if len(i.RoadmapFileRefNotIn) > 0 {
+		predicates = append(predicates, api.RoadmapFileRefNotIn(i.RoadmapFileRefNotIn...))
 	}
-	if i.RoadmapGT != nil {
-		predicates = append(predicates, api.RoadmapGT(*i.RoadmapGT))
+	if i.RoadmapFileRefGT != nil {
+		predicates = append(predicates, api.RoadmapFileRefGT(*i.RoadmapFileRefGT))
 	}
-	if i.RoadmapGTE != nil {
-		predicates = append(predicates, api.RoadmapGTE(*i.RoadmapGTE))
+	if i.RoadmapFileRefGTE != nil {
+		predicates = append(predicates, api.RoadmapFileRefGTE(*i.RoadmapFileRefGTE))
 	}
-	if i.RoadmapLT != nil {
-		predicates = append(predicates, api.RoadmapLT(*i.RoadmapLT))
+	if i.RoadmapFileRefLT != nil {
+		predicates = append(predicates, api.RoadmapFileRefLT(*i.RoadmapFileRefLT))
 	}
-	if i.RoadmapLTE != nil {
-		predicates = append(predicates, api.RoadmapLTE(*i.RoadmapLTE))
+	if i.RoadmapFileRefLTE != nil {
+		predicates = append(predicates, api.RoadmapFileRefLTE(*i.RoadmapFileRefLTE))
 	}
-	if i.RoadmapContains != nil {
-		predicates = append(predicates, api.RoadmapContains(*i.RoadmapContains))
+	if i.RoadmapFileRefContains != nil {
+		predicates = append(predicates, api.RoadmapFileRefContains(*i.RoadmapFileRefContains))
 	}
-	if i.RoadmapHasPrefix != nil {
-		predicates = append(predicates, api.RoadmapHasPrefix(*i.RoadmapHasPrefix))
+	if i.RoadmapFileRefHasPrefix != nil {
+		predicates = append(predicates, api.RoadmapFileRefHasPrefix(*i.RoadmapFileRefHasPrefix))
 	}
-	if i.RoadmapHasSuffix != nil {
-		predicates = append(predicates, api.RoadmapHasSuffix(*i.RoadmapHasSuffix))
+	if i.RoadmapFileRefHasSuffix != nil {
+		predicates = append(predicates, api.RoadmapFileRefHasSuffix(*i.RoadmapFileRefHasSuffix))
 	}
-	if i.RoadmapIsNil {
-		predicates = append(predicates, api.RoadmapIsNil())
+	if i.RoadmapFileRefIsNil {
+		predicates = append(predicates, api.RoadmapFileRefIsNil())
 	}
-	if i.RoadmapNotNil {
-		predicates = append(predicates, api.RoadmapNotNil())
+	if i.RoadmapFileRefNotNil {
+		predicates = append(predicates, api.RoadmapFileRefNotNil())
 	}
-	if i.RoadmapEqualFold != nil {
-		predicates = append(predicates, api.RoadmapEqualFold(*i.RoadmapEqualFold))
+	if i.RoadmapFileRefEqualFold != nil {
+		predicates = append(predicates, api.RoadmapFileRefEqualFold(*i.RoadmapFileRefEqualFold))
 	}
-	if i.RoadmapContainsFold != nil {
-		predicates = append(predicates, api.RoadmapContainsFold(*i.RoadmapContainsFold))
+	if i.RoadmapFileRefContainsFold != nil {
+		predicates = append(predicates, api.RoadmapFileRefContainsFold(*i.RoadmapFileRefContainsFold))
 	}
 	if i.ChangelogGeneration != nil {
 		predicates = append(predicates, api.ChangelogGenerationEQ(*i.ChangelogGeneration))
