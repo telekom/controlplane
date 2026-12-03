@@ -47,9 +47,11 @@ Each check lives in the first place that can express it:
    candidate in the pull request.
 
 A check that depends on another resource goes into the webhook when its
-outcome cannot change later, such as a name that must be unique. It goes into
-the handler when the state it depends on can still change, such as a
-referenced resource that does not exist or is not ready yet.
+outcome cannot change later, such as an environment's realm name that must be
+unique. It goes into the handler when the state it depends on can still
+change. Examples are a referenced resource that does not exist or is not
+ready yet, or a resource that waits to take over a base path from an active
+resource until that one is deleted.
 
 ```mermaid
 flowchart TD
@@ -75,5 +77,6 @@ flowchart TD
 ## Consequences
 
 Servers lose their own validation code and must pass webhook errors through
-to the caller. Validation that exists in servers or handlers today is a
-departure from this decision.
+to the caller. Existing server checks that the schema or the webhook could do,
+and handler checks on a resource's own fields, depart from this decision.
+Approved self-healing checks in handlers do not.
