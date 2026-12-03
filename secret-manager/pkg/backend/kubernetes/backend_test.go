@@ -12,6 +12,7 @@ import (
 	"github.com/telekom/controlplane/secret-manager/pkg/backend"
 	"github.com/telekom/controlplane/secret-manager/pkg/backend/kubernetes"
 	corev1 "k8s.io/api/core/v1"
+	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 )
@@ -174,6 +175,38 @@ var _ = Describe("Kubernetes Backend", func() {
 			_, err := k8sBackend.Set(ctx, secretId, secretValue)
 			Expect(err).To(HaveOccurred())
 			Expect(err.Error()).To(Equal("IncorrectState: secrets \"my-app\" not found"))
+		})
+
+		It("should not create environment storage when it does not exist", func() {
+			Expect(mockK8sClient.Create(ctx, &corev1.Namespace{
+				ObjectMeta: metav1.ObjectMeta{Name: "poc"},
+			})).To(Succeed())
+
+			k8sBackend := kubernetes.NewBackend(mockK8sClient)
+			secretId := kubernetes.New("poc", backend.NoTeam, backend.NoApp, "zones", "")
+
+			_, err := k8sBackend.Set(ctx, secretId, backend.String("{}"))
+			Expect(err).To(HaveOccurred())
+			Expect(backend.IsNotFoundErr(err)).To(BeFalse())
+
+			secret := &corev1.Secret{}
+			err = mockK8sClient.Get(ctx, secretId.ObjectKey(), secret)
+			Expect(apierrors.IsNotFound(err)).To(BeTrue())
+		})
+
+		It("should add an environment value when storage exists", func() {
+			secret := NewSecret("secrets", "poc", map[string]string{"existing": "value"})
+			Expect(mockK8sClient.Create(ctx, secret)).To(Succeed())
+
+			k8sBackend := kubernetes.NewBackend(mockK8sClient)
+			secretId := kubernetes.New("poc", backend.NoTeam, backend.NoApp, "zones", "")
+
+			_, err := k8sBackend.Set(ctx, secretId, backend.String("{}"))
+			Expect(err).ToNot(HaveOccurred())
+
+			updated := &corev1.Secret{}
+			Expect(mockK8sClient.Get(ctx, secretId.ObjectKey(), updated)).To(Succeed())
+			Expect(updated.Data).To(HaveKeyWithValue("zones", []byte("{}")))
 		})
 
 		It("should initially create a new secret", func() {
