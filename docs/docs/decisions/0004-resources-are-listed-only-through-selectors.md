@@ -33,26 +33,34 @@ stores of the REST servers are out of scope.
 A list call always carries a selector. A plain list, with no selector or with
 only a namespace, is not allowed.
 
-1. **Labels first.** Use a label selector when the value is a label, or can
-   reasonably be one.
-2. **Field index next.** Otherwise use a field index. Register it with
-   kubebuilder's field indexer in `{module}/internal/index`. Export its key
-   there, so handlers and webhooks use the same constant.
-3. **Namespace.** Also restrict the list to a namespace, but only when the
+1. **Field index for cached reads.** When the lookup has a value, use a
+   field index. Register it with kubebuilder's field indexer in
+   `{module}/internal/index`. Export its key there, so handlers and webhooks
+   use the same constant. An index lookup reads only the matching resources.
+2. **Labels otherwise.** Use a label selector to narrow an index lookup
+   further, or when no index fits. In the cache, a label selector shrinks the
+   result but still scans every cached resource of the kind.
+3. **Uncached reads.** Field indexes exist only in the cache. A read that
+   bypasses it, such as through the API reader, uses labels or fields the API
+   server supports.
+4. **Namespace.** Also restrict the list to a namespace, but only when the
    resources are guaranteed to live in it.
 
 The scoped client adds the environment label to every list. That label counts
 as a selector when the resources are scoped per environment. Narrow further
-with a label or an index whenever the lookup needs fewer resources. Lists on
+with an index or a label whenever the lookup needs fewer resources. Lists on
 the raw client set their selector explicitly.
 
 ```mermaid
 flowchart TD
-    A[List resources] --> B{Value is or can<br/>be a label?}
-    B -->|yes| L[Label selector]
-    B -->|no| I[Field index from<br/>internal/index]
-    L --> N{Resources surely<br/>in one namespace?}
-    I --> N
+    A[List resources] --> C{Read from<br/>the cache?}
+    C -->|yes| B{Lookup has<br/>a value?}
+    B -->|yes| I[Field index from<br/>internal/index]
+    B -->|no| L[Label selector]
+    C -->|no| U[Label or API-server<br/>field selector]
+    I --> N{Resources surely<br/>in one namespace?}
+    L --> N
+    U --> N
     N -->|yes| NS[Add namespace]
     N -->|no| Done[List]
     NS --> Done
@@ -61,7 +69,8 @@ flowchart TD
 ## Options considered
 
 - **Selector on every list, indexes in `internal/index`** (chosen): lists
-  stay cheap as the cluster grows, and index keys are shared.
+  return only what they need, indexed lookups avoid scanning the cache, and
+  index keys are shared.
 - **List everything and filter in code**: the cost grows with the cluster,
   and every reconciliation loads the full set.
 - **Indexes defined ad hoc per controller**: keys are duplicated, handlers
