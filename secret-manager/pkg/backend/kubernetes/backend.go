@@ -92,7 +92,7 @@ func (k *KubernetesBackend) Set(ctx context.Context, secretId Id, secretValue ba
 		return secret, nil
 	}
 
-	if secretValue.EqualString(secret.Value()) {
+	if err == nil && secretValue.EqualString(secret.Value()) {
 		return secret, nil
 	}
 

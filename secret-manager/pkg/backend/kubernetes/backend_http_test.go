@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"strings"
 
 	"github.com/gofiber/fiber/v2"
 	. "github.com/onsi/ginkgo/v2"
@@ -57,6 +58,16 @@ var _ = Describe("Environment secret initialization", func() {
 		Expect(kubeClient.Create(ctx, &corev1.Namespace{ObjectMeta: metav1.ObjectMeta{Name: "initialized"}})).To(Succeed())
 		id := kubernetes.New("initialized", "", "", "zones/zone-a/admin/rover/clientSecret", "")
 		expectNotFound(id)
+	})
+
+	It("rejects an empty write before an environment storage Secret exists", func() {
+		id := kubernetes.New("uninitialized", "", "", "zones", "")
+		request := httptest.NewRequest(http.MethodPut, "/v1/secrets/"+url.PathEscape(id.String()), strings.NewReader(`{"value":""}`))
+		request.Header.Set("Content-Type", "application/json")
+		response, err := app.Test(request)
+		Expect(err).NotTo(HaveOccurred())
+		defer func() { Expect(response.Body.Close()).To(Succeed()) }()
+		Expect(response.StatusCode).To(Equal(http.StatusInternalServerError))
 	})
 
 	It("allows the shared rover credential to be seeded after HTTP 404 and preserves it on retry", func() {

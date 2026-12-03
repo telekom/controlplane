@@ -194,6 +194,17 @@ var _ = Describe("Kubernetes Backend", func() {
 			Expect(apierrors.IsNotFound(err)).To(BeTrue())
 		})
 
+		It("should reject an empty value when environment storage does not exist", func() {
+			k8sBackend := kubernetes.NewBackend(mockK8sClient)
+			secretId := kubernetes.New("poc", backend.NoTeam, backend.NoApp, "zones", "")
+
+			_, err := k8sBackend.Set(ctx, secretId, backend.String(""))
+			Expect(err).To(MatchError(`IncorrectState: secrets "secrets" not found`))
+
+			err = mockK8sClient.Get(ctx, secretId.ObjectKey(), &corev1.Secret{})
+			Expect(apierrors.IsNotFound(err)).To(BeTrue())
+		})
+
 		It("should add an environment value when storage exists", func() {
 			secret := NewSecret("secrets", "poc", map[string]string{"existing": "value"})
 			Expect(mockK8sClient.Create(ctx, secret)).To(Succeed())
@@ -207,6 +218,22 @@ var _ = Describe("Kubernetes Backend", func() {
 			updated := &corev1.Secret{}
 			Expect(mockK8sClient.Get(ctx, secretId.ObjectKey(), updated)).To(Succeed())
 			Expect(updated.Data).To(HaveKeyWithValue("zones", []byte("{}")))
+		})
+
+		It("should add an empty environment value when the key is missing", func() {
+			secret := NewSecret("secrets", "poc", map[string]string{"existing": "value"})
+			Expect(mockK8sClient.Create(ctx, secret)).To(Succeed())
+
+			k8sBackend := kubernetes.NewBackend(mockK8sClient)
+			secretId := kubernetes.New("poc", backend.NoTeam, backend.NoApp, "zones", "")
+
+			result, err := k8sBackend.Set(ctx, secretId, backend.String(""))
+			Expect(err).NotTo(HaveOccurred())
+			Expect(result.Id().String()).To(HavePrefix("poc:::zones:"))
+
+			updated := &corev1.Secret{}
+			Expect(mockK8sClient.Get(ctx, secretId.ObjectKey(), updated)).To(Succeed())
+			Expect(updated.Data).To(HaveKeyWithValue("zones", []byte{}))
 		})
 
 		It("should initially create a new secret", func() {
