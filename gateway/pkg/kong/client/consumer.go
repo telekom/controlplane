@@ -55,10 +55,32 @@ func (c *kongClient) CreateOrReplaceConsumer(ctx context.Context, consumer Custo
 }
 
 func (c *kongClient) DeleteConsumer(ctx context.Context, consumer CustomConsumer) error {
-	if write, err := c.gate.CheckDelete(ctx, kindConsumer, consumer.GetConsumerName()); err != nil || !write {
+	e := consumerEntity{client: c.client, name: consumer.GetConsumerName()}
+	current, found, err := e.Get(ctx)
+	if err != nil {
 		return err
 	}
-	response, err := c.client.DeleteConsumerWithResponse(ctx, consumer.GetConsumerName())
+	// A consumer that is gone already, or whose creation was never applied, needs no
+	// deletion, and so no approval.
+	if !found {
+		return nil
+	}
+	id := valueOrZero(current.Id)
+	if id == "" {
+		return fmt.Errorf("consumer response ID is missing")
+	}
+	body, err := e.Project(current)
+	if err != nil {
+		return err
+	}
+	ref := changeset.Ref{Kind: kindConsumer, Name: e.name, ID: id}
+	write, err := c.gate.CheckDelete(ctx, ref, body)
+	if err != nil || !write {
+		return err
+	}
+	// Deleting by ID removes exactly the consumer that was checked, even if the username
+	// was taken over in between.
+	response, err := c.client.DeleteConsumerWithResponse(ctx, id)
 	if err != nil {
 		return fmt.Errorf("failed to delete consumer: %w", HandleClientError(err))
 	}
@@ -70,7 +92,7 @@ func (c *kongClient) DeleteConsumer(ctx context.Context, consumer CustomConsumer
 
 func (c *kongClient) addConsumerToGroup(ctx context.Context, consumerName string) error {
 	groupName := consumerName
-	if write, err := c.gate.CheckWrite(ctx, kindConsumerGroup, consumerName, map[string]string{"group": groupName}, nil, false); err != nil || !write {
+	if write, err := c.gate.CheckWrite(ctx, changeset.Ref{Kind: kindConsumerGroup, Name: consumerName}, map[string]string{"group": groupName}, nil, false); err != nil || !write {
 		return err
 	}
 	response, err := c.client.AddConsumerToGroupWithResponse(ctx, consumerName, kong.AddConsumerToGroupJSONRequestBody{

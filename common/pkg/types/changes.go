@@ -56,6 +56,13 @@ type Change struct {
 	Kind string `json:"kind"`
 	// Name names the entity in the backend.
 	Name string `json:"name"`
+	// ID is the backend ID of an existing entity.
+	// +optional
+	ID string `json:"id,omitempty"`
+	// Parents name the entities it is bound to by kind, such as the route and the consumer
+	// of a plugin.
+	// +optional
+	Parents map[string]string `json:"parents,omitempty"`
 	// Operation is create, update or delete.
 	Operation string `json:"operation"`
 	// Diffs are the differences between the desired and the current entity.
@@ -73,7 +80,8 @@ type Diff struct {
 	// +optional
 	Desired string `json:"desired,omitempty"`
 	// Current is the value the backend holds, as JSON. It is empty if the operator adds a
-	// value. Secrets are masked and long values are truncated.
+	// value. For a deleted entity, it is the entity's body, or its name if the body is not
+	// known. Secrets are masked and long values are truncated.
 	// +optional
 	Current string `json:"current,omitempty"`
 	// Ignored is true if the difference is on the ignore list.
@@ -117,6 +125,12 @@ func (in *AppliedChanges) DeepCopy() *AppliedChanges {
 // DeepCopyInto copies the receiver into out.
 func (in *Change) DeepCopyInto(out *Change) {
 	*out = *in
+	if in.Parents != nil {
+		out.Parents = make(map[string]string, len(in.Parents))
+		for k, v := range in.Parents {
+			out.Parents[k] = v
+		}
+	}
 	if in.Diffs != nil {
 		out.Diffs = make([]Diff, len(in.Diffs))
 		copy(out.Diffs, in.Diffs)

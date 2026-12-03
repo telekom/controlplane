@@ -109,18 +109,18 @@ var _ = Describe("Gate", func() {
 	}
 	// record plans an update of the route tags and a create of a plugin.
 	record := func(g *changeset.Gate) {
-		write, err := g.CheckWrite(ctx, "route", "bond--eni-echo-v1", body{Tags: []string{"new"}}, body{Tags: []string{"old"}}, true)
+		write, err := g.CheckWrite(ctx, changeset.Ref{Kind: "route", Name: "bond--eni-echo-v1"}, body{Tags: []string{"new"}}, body{Tags: []string{"old"}}, true)
 		Expect(err).NotTo(HaveOccurred())
 		Expect(write).To(BeFalse())
-		write, err = g.CheckWrite(ctx, "plugin", "acl", body{Config: map[string]any{"allow": []any{"a"}}}, nil, false)
+		write, err = g.CheckWrite(ctx, changeset.Ref{Kind: "plugin", Name: "acl"}, body{Config: map[string]any{"allow": []any{"a"}}}, nil, false)
 		Expect(err).NotTo(HaveOccurred())
 		Expect(write).To(BeFalse())
 	}
 
 	It("writes everything directly when it is nil", func() {
 		var g *changeset.Gate
-		Expect(g.CheckWrite(ctx, "route", "r", body{Name: ptr("a")}, body{Name: ptr("b")}, true)).To(BeTrue())
-		Expect(g.CheckDelete(ctx, "route", "r")).To(BeTrue())
+		Expect(g.CheckWrite(ctx, changeset.Ref{Kind: "route", Name: "r"}, body{Name: ptr("a")}, body{Name: ptr("b")}, true)).To(BeTrue())
+		Expect(g.CheckDelete(ctx, changeset.Ref{Kind: "route", Name: "r"}, nil)).To(BeTrue())
 		Expect(g.Mode()).To(Equal(changeset.ModeOff))
 	})
 
@@ -135,14 +135,14 @@ var _ = Describe("Gate", func() {
 
 	It("writes without a check while a plan is applied", func() {
 		apply := changeset.WithApply(context.Background())
-		Expect(guard(changeset.ModeStrict).CheckWrite(apply, "route", "r", body{Name: ptr("a")}, nil, false)).To(BeTrue())
-		Expect(guard(changeset.ModeStrict).CheckDelete(apply, "route", "r")).To(BeTrue())
+		Expect(guard(changeset.ModeStrict).CheckWrite(apply, changeset.Ref{Kind: "route", Name: "r"}, body{Name: ptr("a")}, nil, false)).To(BeTrue())
+		Expect(guard(changeset.ModeStrict).CheckDelete(apply, changeset.Ref{Kind: "route", Name: "r"}, nil)).To(BeTrue())
 	})
 
 	It("records the whole bundle and blocks it on an unexpected diff", func() {
 		g := guard(changeset.ModeOn, changeset.Rule{Kind: "route", Paths: []string{"$.tags"}})
 		record(g)
-		Expect(g.CheckDelete(ctx, "upstream", "bond--eni-echo-v1")).To(BeFalse())
+		Expect(g.CheckDelete(ctx, changeset.Ref{Kind: "upstream", Name: "bond--eni-echo-v1"}, nil)).To(BeFalse())
 
 		decision, status, err := g.Decide(ctx, plan, "Route", route(""))
 		Expect(decision).To(Equal(changeset.DecisionBlocked))
@@ -197,7 +197,7 @@ var _ = Describe("Gate", func() {
 
 		changed := changeset.NewPlan()
 		ctx = changeset.WithPlan(context.Background(), changed)
-		Expect(g.CheckWrite(ctx, "route", "bond--eni-echo-v1", body{Tags: []string{"new"}}, body{Tags: []string{"java-edit"}}, true)).To(BeFalse())
+		Expect(g.CheckWrite(ctx, changeset.Ref{Kind: "route", Name: "bond--eni-echo-v1"}, body{Tags: []string{"new"}}, body{Tags: []string{"java-edit"}}, true)).To(BeFalse())
 		Expect(changed.Hash()).NotTo(Equal(first))
 	})
 
@@ -207,7 +207,7 @@ var _ = Describe("Gate", func() {
 			long[i] = "value"
 		}
 		g := guard(changeset.ModeOn)
-		Expect(g.CheckWrite(ctx, "route", "r", body{Tags: long}, nil, false)).To(BeFalse())
+		Expect(g.CheckWrite(ctx, changeset.Ref{Kind: "route", Name: "r"}, body{Tags: long}, nil, false)).To(BeFalse())
 		_, status, _ := g.Decide(ctx, plan, "Route", route(""))
 		Expect(status.Changes[0].Diffs[0].Desired).To(HaveSuffix("...(truncated)"))
 		Expect(status.Truncated).To(BeTrue())
@@ -215,7 +215,7 @@ var _ = Describe("Gate", func() {
 
 	It("names at most five unexpected paths", func() {
 		g := guard(changeset.ModeOn)
-		Expect(g.CheckWrite(ctx, "plugin", "rate-limiting",
+		Expect(g.CheckWrite(ctx, changeset.Ref{Kind: "plugin", Name: "rate-limiting"},
 			body{Config: map[string]any{"a": 1, "b": 1, "c": 1, "d": 1, "e": 1, "f": 1, "g": 1}}, body{}, true)).To(BeFalse())
 		_, _, err := g.Decide(ctx, plan, "Route", route(""))
 		Expect(err).To(MatchError(And(ContainSubstring("7 unexpected diff(s)"), ContainSubstring("and 2 more"))))
@@ -226,29 +226,29 @@ var _ = Describe("Gate", func() {
 
 		It("writes a change whose diffs are all ignored", func() {
 			g := guard(changeset.ModeOn, changeset.Rule{Kind: "route", Paths: []string{"$.tags"}})
-			Expect(g.CheckWrite(ctx, "route", "r", body{Tags: []string{"a"}}, body{}, true)).To(BeTrue())
+			Expect(g.CheckWrite(ctx, changeset.Ref{Kind: "route", Name: "r"}, body{Tags: []string{"a"}}, body{}, true)).To(BeTrue())
 		})
 
 		It("blocks an unexpected diff because it cannot be approved", func() {
-			_, err := guard(changeset.ModeOn).CheckWrite(ctx, "route", "r", body{Name: ptr("a")}, body{}, true)
+			_, err := guard(changeset.ModeOn).CheckWrite(ctx, changeset.Ref{Kind: "route", Name: "r"}, body{Name: ptr("a")}, body{}, true)
 			Expect(isBlocked(err)).To(BeTrue())
 			Expect(err).To(MatchError(ContainSubstring("not part of a planned reconcile")))
 		})
 
 		It("blocks every change in strict mode", func() {
-			_, err := guard(changeset.ModeStrict, changeset.Rule{Kind: "route", Paths: []string{"$"}}).CheckDelete(ctx, "route", "r")
+			_, err := guard(changeset.ModeStrict, changeset.Rule{Kind: "route", Paths: []string{"$"}}).CheckDelete(ctx, changeset.Ref{Kind: "route", Name: "r"}, nil)
 			Expect(isBlocked(err)).To(BeTrue())
 		})
 
 		It("writes every change in mode off", func() {
-			Expect(guard(changeset.ModeOff).CheckWrite(ctx, "route", "r", body{Name: ptr("a")}, body{}, true)).To(BeTrue())
+			Expect(guard(changeset.ModeOff).CheckWrite(ctx, changeset.Ref{Kind: "route", Name: "r"}, body{Name: ptr("a")}, body{}, true)).To(BeTrue())
 		})
 	})
 
 	DescribeTable("ignores the diffs a rule covers",
 		func(r changeset.Rule, kind, name string, desired, current body, ignored bool) {
 			g := guard(changeset.ModeOn, r)
-			Expect(g.CheckWrite(ctx, kind, name, desired, current, true)).To(BeFalse())
+			Expect(g.CheckWrite(ctx, changeset.Ref{Kind: kind, Name: name}, desired, current, true)).To(BeFalse())
 			Expect(plan.Changes()[0].Diffs[0].Ignored).To(Equal(ignored))
 		},
 		Entry("path below the rule path", changeset.Rule{Kind: "plugin", Paths: []string{"$.config"}},
@@ -319,13 +319,13 @@ var _ = Describe("Load", func() {
 	It("loads the ignore list", func() {
 		g, err := changeset.Load(changeset.Options{Mode: changeset.ModeOn, Kinds: kinds}, write("ignore:\n  - kind: route\n    paths: [\"$.tags\"]\n"))
 		Expect(err).NotTo(HaveOccurred())
-		Expect(g.CheckWrite(context.Background(), "route", "r", body{Tags: []string{"a"}}, body{}, true)).To(BeTrue())
+		Expect(g.CheckWrite(context.Background(), changeset.Ref{Kind: "route", Name: "r"}, body{Tags: []string{"a"}}, body{}, true)).To(BeTrue())
 	})
 
 	It("blocks every diff without a file", func() {
 		g, err := changeset.Load(changeset.Options{Mode: changeset.ModeOn, Kinds: kinds}, "")
 		Expect(err).NotTo(HaveOccurred())
-		_, err = g.CheckDelete(context.Background(), "route", "r")
+		_, err = g.CheckDelete(context.Background(), changeset.Ref{Kind: "route", Name: "r"}, nil)
 		Expect(isBlocked(err)).To(BeTrue())
 	})
 

@@ -333,4 +333,34 @@ var _ = Describe("DeletePlugin", func() {
 
 		Expect(client.DeletePlugin(ctx, plugin)).To(Succeed())
 	})
+
+	It("reads a plugin with a stored ID and deletes it by that ID", func() {
+		ctx := contextutil.WithEnv(context.Background(), "test")
+		api := mockclient.NewMockKongAdminApi(GinkgoT())
+		client := clientpkg.NewKongClient(api)
+		plugin := &testPlugin{id: "plugin-id", name: "acl", route: ptr("route-name")}
+
+		api.EXPECT().GetPluginWithResponse(mock.Anything, "plugin-id").Return(&kong.GetPluginResponse{
+			HTTPResponse: &http.Response{StatusCode: http.StatusOK},
+			JSON200:      &kong.Plugin{Id: ptr("plugin-id"), Name: ptr("acl")},
+		}, nil)
+		api.EXPECT().DeletePluginWithResponse(mock.Anything, "plugin-id").Return(
+			&kong.DeletePluginResponse{HTTPResponse: &http.Response{StatusCode: http.StatusNoContent}}, nil,
+		)
+
+		Expect(client.DeletePlugin(ctx, plugin)).To(Succeed())
+	})
+
+	It("does not delete a plugin with a stored ID that Kong does not hold", func() {
+		ctx := contextutil.WithEnv(context.Background(), "test")
+		api := mockclient.NewMockKongAdminApi(GinkgoT())
+		client := clientpkg.NewKongClient(api)
+		plugin := &testPlugin{id: "plugin-id", name: "acl", route: ptr("route-name")}
+
+		api.EXPECT().GetPluginWithResponse(mock.Anything, "plugin-id").Return(
+			&kong.GetPluginResponse{HTTPResponse: &http.Response{StatusCode: http.StatusNotFound}}, nil,
+		)
+
+		Expect(client.DeletePlugin(ctx, plugin)).To(Succeed())
+	})
 })

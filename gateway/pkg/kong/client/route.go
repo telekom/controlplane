@@ -12,6 +12,7 @@ import (
 
 	"github.com/go-logr/logr"
 
+	"github.com/telekom/controlplane/common/pkg/changeset"
 	"github.com/telekom/controlplane/common/pkg/util/contextutil"
 	kong "github.com/telekom/controlplane/gateway/pkg/kong/api"
 	"github.com/telekom/controlplane/gateway/pkg/kong/legacy"
@@ -210,21 +211,21 @@ func (c *kongClient) CreateOrReplaceRoute(ctx context.Context, route CustomRoute
 	}
 
 	if removal != nil {
-		return c.removeUpstream(ctx, route, *removal)
+		return c.removeUpstream(ctx, route, removal.found)
 	}
 	return nil
 }
 
 // prepareUpstreamOf locates the Kong upstream a CircuitBreakerUpstream writes or an
 // UpstreamRemoval deletes. It writes nothing.
-func (c *kongClient) prepareUpstreamOf(ctx context.Context, route CustomRoute, upstream Upstream) (*preparedUpstream, *string, error) {
+func (c *kongClient) prepareUpstreamOf(ctx context.Context, route CustomRoute, upstream Upstream) (*preparedUpstream, *upstreamDeletion, error) {
 	switch u := upstream.(type) {
 	case *CircuitBreakerUpstream:
 		prepared, err := c.prepareUpstream(ctx, route, u.Upstream, u.Target)
 		return prepared, nil, err
 	case *UpstreamRemoval:
-		ref, err := c.upstreamRefForDelete(ctx, route)
-		return nil, &ref, err
+		found, err := c.upstreamForDelete(ctx, route)
+		return nil, &upstreamDeletion{found: found}, err
 	default:
 		return nil, nil, nil
 	}
@@ -236,11 +237,25 @@ func (c *kongClient) DeleteRoute(ctx context.Context, route CustomRoute) error {
 	}
 
 	routeName := route.GetName()
-	if err := c.deleteRouteByIDOrName(ctx, routeName, routeName); err != nil {
-		return err
+	// A route without a name prefix is found by its name. An entity that is gone already
+	// needs no deletion, and so no approval.
+	kongRoute, getErr := routeKind.get(ctx, c.client, routeName)
+	if getErr != nil {
+		return getErr
 	}
-	if err := c.deleteServiceByIDOrName(ctx, routeName, routeName); err != nil {
-		return err
+	if kongRoute != nil {
+		if err := c.deleteRouteByID(ctx, routeKind.id(kongRoute), routeName); err != nil {
+			return err
+		}
+	}
+	service, getErr := serviceKind.get(ctx, c.client, routeName)
+	if getErr != nil {
+		return getErr
+	}
+	if service != nil {
+		if err := c.deleteServiceByID(ctx, serviceKind.id(service), routeName); err != nil {
+			return err
+		}
 	}
 	return c.DeleteUpstream(ctx, route)
 }
@@ -253,7 +268,7 @@ func (c *kongClient) deleteRealmRoute(ctx context.Context, route CustomRoute) er
 	if err != nil {
 		return err
 	}
-	upstreamRef, err := c.upstreamRefForDelete(ctx, route)
+	upstream, err := c.upstreamForDelete(ctx, route)
 	if err != nil {
 		return err
 	}
@@ -261,25 +276,25 @@ func (c *kongClient) deleteRealmRoute(ctx context.Context, route CustomRoute) er
 	log := logr.FromContextOrDiscard(ctx)
 	if id := entities.located.foundID(); id != "" {
 		log.V(1).Info("Deleting kong route", "routeId", id)
-		if err := c.deleteRouteByIDOrName(ctx, id, entities.name); err != nil {
+		if err := c.deleteRouteByID(ctx, id, entities.name); err != nil {
 			return err
 		}
 	}
 	if id := entities.svc.foundID(); id != "" {
 		log.V(1).Info("Deleting kong service", "serviceId", id)
-		if err := c.deleteServiceByIDOrName(ctx, id, entities.name); err != nil {
+		if err := c.deleteServiceByID(ctx, id, entities.name); err != nil {
 			return err
 		}
 	}
-	return c.deleteUpstreamAndTargets(ctx, upstreamRef)
+	return c.deleteUpstreamAndTargets(ctx, upstream)
 }
 
-// deleteRouteByIDOrName deletes a Kong route. name identifies it for Migration Mode.
-func (c *kongClient) deleteRouteByIDOrName(ctx context.Context, idOrName, name string) error {
-	if write, err := c.gate.CheckDelete(ctx, kindRoute, name); err != nil || !write {
+// deleteRouteByID deletes a Kong route. name identifies it for Migration Mode.
+func (c *kongClient) deleteRouteByID(ctx context.Context, id, name string) error {
+	if write, err := c.gate.CheckDelete(ctx, changeset.Ref{Kind: kindRoute, Name: name, ID: id}, nil); err != nil || !write {
 		return err
 	}
-	routeResponse, err := c.client.DeleteRouteWithResponse(ctx, idOrName)
+	routeResponse, err := c.client.DeleteRouteWithResponse(ctx, id)
 	if err != nil {
 		return fmt.Errorf("failed to delete route: %w", HandleClientError(err))
 	}
@@ -289,12 +304,12 @@ func (c *kongClient) deleteRouteByIDOrName(ctx context.Context, idOrName, name s
 	return nil
 }
 
-// deleteServiceByIDOrName deletes a Kong service. name identifies it for Migration Mode.
-func (c *kongClient) deleteServiceByIDOrName(ctx context.Context, idOrName, name string) error {
-	if write, err := c.gate.CheckDelete(ctx, kindService, name); err != nil || !write {
+// deleteServiceByID deletes a Kong service. name identifies it for Migration Mode.
+func (c *kongClient) deleteServiceByID(ctx context.Context, id, name string) error {
+	if write, err := c.gate.CheckDelete(ctx, changeset.Ref{Kind: kindService, Name: name, ID: id}, nil); err != nil || !write {
 		return err
 	}
-	serviceResponse, err := c.client.DeleteServiceWithResponse(ctx, idOrName)
+	serviceResponse, err := c.client.DeleteServiceWithResponse(ctx, id)
 	if err != nil {
 		return fmt.Errorf("failed to delete service: %w", HandleClientError(err))
 	}

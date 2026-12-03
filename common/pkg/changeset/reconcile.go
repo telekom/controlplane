@@ -44,6 +44,13 @@ type SecretMasker interface {
 	Masker() Masker
 }
 
+// Bound is an optional capability of an Entity that is bound to other entities, such as a
+// plugin to its route and consumer. Parents names them by kind once Get has run (see
+// Ref.Parents), so that entities of the same name can be told apart.
+type Bound interface {
+	Parents() map[string]string
+}
+
 // Outcome tells what Reconcile did.
 type Outcome string
 
@@ -84,8 +91,11 @@ func Reconcile[Req, Resp any](ctx context.Context, gate *Gate, e Entity[Req, Res
 		}
 	}
 
-	name := entityName(e, desired)
-	write, err := gate.CheckWrite(ctx, e.Kind(), name, compared, projected, found, maskers(e)...)
+	ref := Ref{Kind: e.Kind(), Name: entityName(e, desired), Parents: parents(e)}
+	if found {
+		ref.ID = idOf(current)
+	}
+	write, err := gate.CheckWrite(ctx, ref, compared, projected, found, maskers(e)...)
 	if err != nil {
 		return nil, OutcomeBlocked, err
 	}
@@ -93,14 +103,14 @@ func Reconcile[Req, Resp any](ctx context.Context, gate *Gate, e Entity[Req, Res
 		if found {
 			return current, OutcomePlanned, nil
 		}
-		planned, plannedErr := plannedEntity[Resp](ctx, e.Kind(), name, desired)
+		planned, plannedErr := plannedEntity[Resp](ctx, ref.Kind, ref.Name, desired)
 		if plannedErr != nil {
 			return nil, OutcomeError, plannedErr
 		}
 		return planned, OutcomePlanned, nil
 	}
 
-	logr.FromContextOrDiscard(ctx).V(1).Info("Writing backend entity", "entity", e.Kind(), "name", name, "exists", found)
+	logr.FromContextOrDiscard(ctx).V(1).Info("Writing backend entity", "entity", ref.Kind, "name", ref.Name, "exists", found)
 	result, err := e.Write(ctx, &desired)
 	if err != nil {
 		return nil, OutcomeError, err
@@ -108,9 +118,9 @@ func Reconcile[Req, Resp any](ctx context.Context, gate *Gate, e Entity[Req, Res
 	return result, OutcomeWritten, nil
 }
 
-// Delete deletes an entity through del as far as gate allows (see Gate.CheckDelete).
-func Delete(ctx context.Context, gate *Gate, kind, idOrName string, del func(ctx context.Context) error) error {
-	write, err := gate.CheckDelete(ctx, kind, idOrName)
+// Delete deletes the entity ref through del as far as gate allows (see Gate.CheckDelete).
+func Delete(ctx context.Context, gate *Gate, ref Ref, current any, del func(ctx context.Context) error, maskers ...Masker) error {
+	write, err := gate.CheckDelete(ctx, ref, current, maskers...)
 	if err != nil || !write {
 		return err
 	}
@@ -135,6 +145,13 @@ func entityName[Req, Resp any](e Entity[Req, Resp], desired Req) string {
 func maskers[Req, Resp any](e Entity[Req, Resp]) []Masker {
 	if m, ok := e.(SecretMasker); ok {
 		return []Masker{m.Masker()}
+	}
+	return nil
+}
+
+func parents[Req, Resp any](e Entity[Req, Resp]) map[string]string {
+	if b, ok := e.(Bound); ok {
+		return b.Parents()
 	}
 	return nil
 }

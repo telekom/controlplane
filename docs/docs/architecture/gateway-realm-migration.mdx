@@ -264,6 +264,7 @@ status:
     changes:
       - kind: service
         name: bond--eni-echo-v1
+        id: 6c3e7f0a-1f4b-4c55-9d1e-2b0f8a1d4e21
         operation: update
         diffs:
           - path: $.name
@@ -272,14 +273,27 @@ status:
             ignored: true
       - kind: route
         name: bond--eni-echo-v1
+        id: 0f9b2d4c-7a61-4e0b-8c3a-5e2d9b6f1c70
         operation: update
         diffs:
           - path: $.paths[0]
             desired: '"/eni/echo/v3"'
             current: '"/eni/echo/v2"'
+      - kind: plugin
+        name: rate-limiting-merged
+        id: 3a8d5e1b-2c4f-4d7a-9b6e-8f1c0d2e4a59
+        parents:
+          route: eni-echo-v1
+          consumer: eni--team
+        operation: delete
+        diffs:
+          - path: $
+            current: '{"config":{"limits":{"consumer":{"minute":100}},"redis_password":"sha256:9f86d081884c7d65"},"enabled":true,"name":"rate-limiting-merged",...}'
 ```
 
 Values are JSON. A value longer than 1024 characters is cut off, and at most 100 diffs are shown; `truncated: true` marks a cut status. The hash covers all changes and full values. The operator log has the full changes under `Migration mode blocked backend changes`.
+
+`id` is the Kong ID of an existing entity. `parents` names the Route and the consumer a plugin is bound to, so that plugins of the same name, such as the `rate-limiting-merged` plugin of each consumer, can be told apart. A deleted plugin or consumer shows its masked body as `current`; a deleted route, service or upstream shows its name. Deleting an entity that Kong does not hold, such as a consumer whose creation was never approved, is no change, so it never needs an approval.
 
 Two metrics count the checks, with the label `operator="gateway"`:
 
@@ -295,7 +309,7 @@ kubectl annotate route eni-echo-v1 \
   cp.ei.telekom.de/migration-approved-hash=7fb798163a653a9e --overwrite
 ```
 
-The annotation starts a new reconcile. It plans again and writes the bundle only if the new plan has the same hash. The hash covers every change and every value, so an approval covers exactly what was reviewed. If the Route changes or the legacy operator changes Kong in between, the hash changes, and the new changes are blocked and shown again. Approved changes are logged under `Migration mode applies approved backend changes`.
+The annotation starts a new reconcile. It plans again and writes the bundle only if the new plan has the same hash. The hash covers every change and every value, and the `id` and `parents` of every entity, so an approval covers exactly what was reviewed. If the Route changes or the legacy operator changes Kong in between, the hash changes, and the new changes are blocked and shown again. Approved changes are logged under `Migration mode applies approved backend changes`.
 
 An approval stays valid as long as the hash does not change. It does not have to be removed. Who set the annotation is recorded in the Kubernetes API audit log.
 
@@ -327,7 +341,7 @@ status:
 | `decision` | `allowed` if no approval was needed, `approved` if the hash was approved |
 | `mode` | Migration Mode when the bundle was written |
 | `generation` | `metadata.generation` the bundle was built from |
-| `changes` | As in `status.migration`, but a created entity is recorded by the hash of its body |
+| `changes` | As in `status.migration`, but a created or deleted entity is recorded by the hash of its body |
 
 ### Configuration
 
@@ -367,7 +381,7 @@ data:
 | `name` | Optional regular expression. It must match the whole entity name. |
 | `paths` | JSON paths of the expected diffs. A path also covers everything below it. |
 
-The entity name is the Kong name for routes, services and upstreams. For plugins it is the plugin name, for targets the target and for consumers the username. A deletion of a route or service uses its Kong name. A deletion of an upstream uses the name or ID it is deleted by.
+The entity name is the Kong name for routes, services and upstreams. For plugins it is the plugin name, for targets the target and for consumers the username. A deletion of a route, service or upstream uses its Kong name. Rules match only the kind and the name, never `id` or `parents`.
 
 A path starts with `$`, followed by `.key` and `[index]` parts. `.*` matches any key and `[*]` any index. `$` alone covers the whole entity, including its creation and deletion.
 

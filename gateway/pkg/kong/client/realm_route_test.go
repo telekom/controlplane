@@ -815,10 +815,11 @@ var _ = Describe("Realm route", func() {
 			Expect(route.GetProperty("legacyName")).To(BeEmpty())
 		})
 
-		It("deletes by name as before", func() {
-			kongFake.add("routes", cpEntity("eni-example-v1"))
+		It("looks entities up by name and deletes only those Kong holds", func() {
+			routeID := kongFake.add("routes", cpEntity("eni-example-v1"))
+			serviceID := kongFake.add("services", cpEntity("eni-example-v1"))
 			Expect(client.DeleteRoute(ctx, route)).To(Succeed())
-			Expect(kongFake.writes()).To(Equal([]string{"DELETE /routes/eni-example-v1", "DELETE /services/eni-example-v1", "DELETE /upstreams/eni-example-v1"}))
+			Expect(kongFake.writes()).To(Equal([]string{"DELETE /routes/" + routeID, "DELETE /services/" + serviceID}))
 		})
 	})
 })

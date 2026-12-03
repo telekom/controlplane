@@ -801,7 +801,8 @@ spec:
                               current:
                                 description: |-
                                   Current is the value the backend holds, as JSON. It is empty if the operator adds a
-                                  value. Secrets are masked and long values are truncated.
+                                  value. For a deleted entity, it is the entity's body, or its name if the body is not
+                                  known. Secrets are masked and long values are truncated.
                                 type: string
                               desired:
                                 description: |-
@@ -821,6 +822,9 @@ spec:
                             type: object
                           type: array
                           x-kubernetes-list-type: atomic
+                        id:
+                          description: ID is the backend ID of an existing entity.
+                          type: string
                         kind:
                           description: Kind is the backend entity kind, such as route,
                             plugin or client.
@@ -831,6 +835,13 @@ spec:
                         operation:
                           description: Operation is create, update or delete.
                           type: string
+                        parents:
+                          additionalProperties:
+                            type: string
+                          description: |-
+                            Parents name the entities it is bound to by kind, such as the route and the consumer
+                            of a plugin.
+                          type: object
                       required:
                       - kind
                       - name
@@ -886,7 +897,8 @@ spec:
                               current:
                                 description: |-
                                   Current is the value the backend holds, as JSON. It is empty if the operator adds a
-                                  value. Secrets are masked and long values are truncated.
+                                  value. For a deleted entity, it is the entity's body, or its name if the body is not
+                                  known. Secrets are masked and long values are truncated.
                                 type: string
                               desired:
                                 description: |-
@@ -906,6 +918,9 @@ spec:
                             type: object
                           type: array
                           x-kubernetes-list-type: atomic
+                        id:
+                          description: ID is the backend ID of an existing entity.
+                          type: string
                         kind:
                           description: Kind is the backend entity kind, such as route,
                             plugin or client.
@@ -916,6 +931,13 @@ spec:
                         operation:
                           description: Operation is create, update or delete.
                           type: string
+                        parents:
+                          additionalProperties:
+                            type: string
+                          description: |-
+                            Parents name the entities it is bound to by kind, such as the route and the consumer
+                            of a plugin.
+                          type: object
                       required:
                       - kind
                       - name

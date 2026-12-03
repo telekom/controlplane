@@ -9,6 +9,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"maps"
 	"strings"
 	"sync"
 	"time"
@@ -38,10 +39,22 @@ const (
 	OperationDelete = "delete"
 )
 
+// Ref identifies a backend entity in a change. Ignore rules match only Kind and Name. ID
+// and Parents are part of the hash, so an approval covers only the entities that were
+// reviewed, even if several of them share a name.
+type Ref struct {
+	Kind string `json:"kind"`
+	Name string `json:"name"`
+	// ID is the backend ID of an existing entity.
+	ID string `json:"id,omitempty"`
+	// Parents name the entities it is bound to by kind, such as the route and the consumer
+	// of a plugin.
+	Parents map[string]string `json:"parents,omitempty"`
+}
+
 // Change is the change of one backend entity.
 type Change struct {
-	Kind      string `json:"kind"`
-	Name      string `json:"name"`
+	Ref
 	Operation string `json:"operation"`
 	Diffs     []Diff `json:"diffs,omitempty"`
 }
@@ -123,10 +136,10 @@ func IsPlanned(id string) bool {
 	return strings.HasPrefix(id, plannedIDPrefix)
 }
 
-func (p *Plan) add(change Change) {
+func (p *Plan) add(change *Change) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	p.changes = append(p.changes, change)
+	p.changes = append(p.changes, *change)
 }
 
 // Changes returns the recorded changes in the order they would be written.
@@ -167,8 +180,8 @@ func (p *Plan) Status(hash string, mode Mode) *types.MigrationStatus {
 	return &types.MigrationStatus{Hash: hash, Mode: string(mode), Changes: changes, Truncated: truncated}
 }
 
-// Applied returns the plan as the record of an applied change. Created entities are
-// recorded by the hash of their body, to keep the record small.
+// Applied returns the plan as the record of an applied change. Created and deleted entities
+// are recorded by the hash of their body, to keep the record small.
 func (p *Plan) Applied(hash string, mode Mode, decision Decision, approvedHash string, generation int64, at time.Time) *types.AppliedChanges {
 	changes, truncated := recordChanges(p.Changes(), true)
 	return &types.AppliedChanges{
@@ -183,29 +196,48 @@ func (p *Plan) Applied(hash string, mode Mode, decision Decision, approvedHash s
 	}
 }
 
-// recordChanges converts changes into status records within the size limits.
-func recordChanges(changes []Change, hashCreates bool) ([]types.Change, bool) {
+// recordChanges converts changes into status records within the size limits. compact
+// replaces the bodies of created and deleted entities with their hash.
+func recordChanges(changes []Change, compact bool) ([]types.Change, bool) {
 	records := make([]types.Change, 0, len(changes))
 	truncated, diffs := false, 0
 	for _, change := range changes {
-		record := types.Change{Kind: change.Kind, Name: change.Name, Operation: change.Operation}
+		record := types.Change{
+			Kind: change.Kind, Name: change.Name, ID: change.ID, Parents: maps.Clone(change.Parents),
+			Operation: change.Operation,
+		}
 		for _, diff := range change.Diffs {
 			if diffs == maxRecordedDiffs {
 				truncated = true
 				break
 			}
 			diffs++
-			desired, cut := recordValue(diff.Desired)
-			if hashCreates && change.Operation == OperationCreate && diff.Path == Root {
-				desired, cut = recordValue(mask(diff.Desired))
+			desiredValue, currentValue := diff.Desired, diff.Current
+			if compact && diff.Path == Root {
+				desiredValue, currentValue = compactRoot(change.Operation, desiredValue, currentValue)
 			}
-			current, cutCurrent := recordValue(diff.Current)
+			desired, cut := recordValue(desiredValue)
+			current, cutCurrent := recordValue(currentValue)
 			truncated = truncated || cut || cutCurrent
 			record.Diffs = append(record.Diffs, types.Diff{Path: diff.Path, Desired: desired, Current: current, Ignored: diff.Ignored})
 		}
 		records = append(records, record)
 	}
 	return records, truncated
+}
+
+// compactRoot replaces the body of a created or deleted entity with its hash. A deletion
+// that knows only the name of its entity keeps the name.
+func compactRoot(operation string, desired, current any) (any, any) {
+	switch operation {
+	case OperationCreate:
+		return mask(desired), current
+	case OperationDelete:
+		if _, isName := current.(string); !isName && current != nil {
+			return desired, mask(current)
+		}
+	}
+	return desired, current
 }
 
 // recordValue returns v as JSON, cut to maxValueLength, and whether it was cut.

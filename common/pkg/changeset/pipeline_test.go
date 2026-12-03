@@ -122,6 +122,14 @@ func (e secretEntity) Masker() changeset.Masker { return changeset.MaskPathsOrDi
 
 func (e secretEntity) NameOf(desired request) string { return "named-" + desired.Name }
 
+// boundEntity is bound to a consumer.
+type boundEntity struct {
+	*stubEntity
+	consumer string
+}
+
+func (e boundEntity) Parents() map[string]string { return map[string]string{"consumer": e.consumer} }
+
 var _ = Describe("Masking", func() {
 	It("masks the values at paths on both sides, so a changed secret stays a diff", func() {
 		masker := changeset.MaskPathsOrDie("$.config.*.password")
@@ -274,12 +282,49 @@ var _ = Describe("Reconcile", func() {
 	It("deletes only while the plan is applied", func() {
 		deleted := 0
 		del := func(context.Context) error { deleted++; return nil }
-		Expect(changeset.Delete(ctx, gate, "route", "r", del)).To(Succeed())
+		Expect(changeset.Delete(ctx, gate, changeset.Ref{Kind: "route", Name: "r"}, nil, del)).To(Succeed())
 		Expect(deleted).To(BeZero())
 		Expect(plan.Changes()).To(ConsistOf(HaveField("Operation", changeset.OperationDelete)))
 
-		Expect(changeset.Delete(changeset.WithApply(context.Background()), gate, "route", "r", del)).To(Succeed())
+		Expect(changeset.Delete(changeset.WithApply(context.Background()), gate, changeset.Ref{Kind: "route", Name: "r"}, nil, del)).To(Succeed())
 		Expect(deleted).To(Equal(1))
+	})
+
+	It("identifies an updated entity by its ID and parents, so equal diffs of two entities hash differently", func() {
+		planFor := func(id, consumer string) *changeset.Plan {
+			p := changeset.NewPlan()
+			e := boundEntity{&stubEntity{current: &response{ID: id, Name: "rate-limiting", Value: "10"}}, consumer}
+			_, _, err := changeset.Reconcile(changeset.WithPlan(context.Background(), p), gate, e, request{Name: "rate-limiting", Value: "20"})
+			Expect(err).NotTo(HaveOccurred())
+			return p
+		}
+		a, b := planFor("a", "consumer-a"), planFor("b", "consumer-b")
+		Expect(a.Changes()[0].Diffs).To(Equal(b.Changes()[0].Diffs))
+		Expect(a.Hash()).NotTo(Equal(b.Hash()))
+		Expect(a.Status("h", changeset.ModeOn).Changes).To(ConsistOf(SatisfyAll(
+			HaveField("ID", "a"),
+			HaveField("Parents", Equal(map[string]string{"consumer": "consumer-a"})),
+		)))
+	})
+
+	It("records the masked body of a deleted entity, covers it by the hash and keeps only its hash once applied", func() {
+		deleteIn := func(p *changeset.Plan, value string) {
+			body := map[string]any{"config": map[string]any{"limit": value, "password": "top-secret"}}
+			Expect(changeset.Delete(changeset.WithPlan(context.Background(), p), gate, changeset.Ref{Kind: "plugin", Name: "acl", ID: "p1"},
+				body, func(context.Context) error { return nil }, changeset.MaskPathsOrDie("$.config.password"))).To(Succeed())
+		}
+		deleteIn(plan, "10")
+		changed := changeset.NewPlan()
+		deleteIn(changed, "20")
+		Expect(plan.Hash()).NotTo(Equal(changed.Hash()))
+
+		pending := plan.Status("h", changeset.ModeOn).Changes[0]
+		Expect(pending.ID).To(Equal("p1"))
+		Expect(pending.Diffs[0].Current).To(ContainSubstring(`"limit":"10"`))
+		Expect(pending.Diffs[0].Current).NotTo(ContainSubstring("top-secret"))
+
+		applied := plan.Applied("h", changeset.ModeOn, changeset.DecisionApproved, "h", 1, time.Now()).Changes[0]
+		Expect(applied.Diffs[0].Current).To(HavePrefix(`"sha256:`))
 	})
 })
 
