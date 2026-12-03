@@ -495,9 +495,17 @@ var _ = Describe("DeleteUpstream", func() {
 		route.SetTargetsId("target-id")
 	})
 
+	foundUpstream := func() {
+		api.EXPECT().GetUpstreamWithResponse(mock.Anything, "test-route").Return(&kong.GetUpstreamResponse{
+			HTTPResponse: &http.Response{StatusCode: http.StatusOK},
+			JSON200:      &kong.Upstream{Id: ptr("upstream-id"), Name: ptr("test-route")},
+		}, nil)
+	}
+
 	DescribeTable("deletes only the upstream because Kong deletes its targets with it",
 		func(status int) {
-			api.EXPECT().DeleteUpstreamWithResponse(mock.Anything, "test-route").Return(
+			foundUpstream()
+			api.EXPECT().DeleteUpstreamWithResponse(mock.Anything, "upstream-id").Return(
 				&kong.DeleteUpstreamResponse{HTTPResponse: &http.Response{StatusCode: status}}, nil,
 			)
 
@@ -507,8 +515,17 @@ var _ = Describe("DeleteUpstream", func() {
 		Entry("already gone", http.StatusNotFound),
 	)
 
+	It("does not delete an upstream Kong does not hold", func() {
+		api.EXPECT().GetUpstreamWithResponse(mock.Anything, "test-route").Return(
+			&kong.GetUpstreamResponse{HTTPResponse: &http.Response{StatusCode: http.StatusNotFound}}, nil,
+		)
+
+		Expect(client.DeleteUpstream(context.Background(), route)).To(Succeed())
+	})
+
 	It("reports a failed upstream delete", func() {
-		api.EXPECT().DeleteUpstreamWithResponse(mock.Anything, "test-route").Return(
+		foundUpstream()
+		api.EXPECT().DeleteUpstreamWithResponse(mock.Anything, "upstream-id").Return(
 			&kong.DeleteUpstreamResponse{
 				HTTPResponse: &http.Response{StatusCode: http.StatusInternalServerError},
 				Body:         []byte(`{"message":"An unexpected error occurred"}`),

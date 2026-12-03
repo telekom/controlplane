@@ -213,7 +213,7 @@ var _ = Describe("RouteHandler", func() {
 
 		// changePaths writes the route paths through the guard, as the Kong client does.
 		changePaths := func(ctx context.Context) error {
-			_, err := guard.CheckWrite(ctx, "route", "test-route",
+			_, err := guard.CheckWrite(ctx, changeset.Ref{Kind: "route", Name: "test-route"},
 				map[string]any{"paths": []any{"/new"}}, map[string]any{"paths": []any{"/old"}}, true)
 			return err
 		}
@@ -269,7 +269,7 @@ var _ = Describe("RouteHandler", func() {
 				}
 				mockKC.EXPECT().DeleteRoute(mock.Anything, mock.Anything).RunAndReturn(func(ctx context.Context, _ kongclient.CustomRoute) error {
 					builds++
-					_, err := guard.CheckDelete(ctx, "route", "test-route")
+					_, err := guard.CheckDelete(ctx, changeset.Ref{Kind: "route", Name: "test-route"}, nil)
 					return err
 				})
 			})

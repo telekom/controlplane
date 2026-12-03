@@ -20,14 +20,14 @@ import (
 
 // Status properties of a Route that record its Kong name, its effective name prefix and the legacy name it was adopted under.
 const (
-	routeNameProperty  = "routeName"
-	legacyNameProperty = "legacyName"
-	namePrefixProperty = "namePrefix"
+	propertyRouteName  = "routeName"
+	propertyLegacyName = "legacyName"
+	propertyNamePrefix = "namePrefix"
 )
 
 // RecordedNamePrefix returns the name prefix the Route was last built with, or "".
 func RecordedNamePrefix(route *gatewayv1.Route) string {
-	return route.GetProperty(namePrefixProperty)
+	return route.GetProperty(propertyNamePrefix)
 }
 
 var (
@@ -307,18 +307,18 @@ func (b *Builder) Build(ctx context.Context) (err error) {
 
 	// The Kong client discovers the entities by the IDs recorded before the properties are rebuilt.
 	b.Route.CaptureStoredIds()
-	legacyName := b.Route.GetProperty(legacyNameProperty)
+	legacyName := b.Route.GetProperty(propertyLegacyName)
 
 	// Only properties written during this build remain, so plugins that are not used anymore
 	// disappear. Until then, features and plugins still read the previous values.
 	b.Route.StartPropertyRebuild()
 	defer func() { b.Route.FinishPropertyRebuild(err == nil) }()
-	b.Route.SetProperty(routeNameProperty, b.Route.GetFullName())
+	b.Route.SetProperty(propertyRouteName, b.Route.GetFullName())
 	if prefix := b.Route.GetNamePrefix(); prefix != "" {
-		b.Route.SetProperty(namePrefixProperty, prefix)
+		b.Route.SetProperty(propertyNamePrefix, prefix)
 	}
 	if legacyName != "" {
-		b.Route.SetProperty(legacyNameProperty, legacyName)
+		b.Route.SetProperty(propertyLegacyName, legacyName)
 	}
 
 	for _, f := range sortFeatures(toSlice(b.Features)) {

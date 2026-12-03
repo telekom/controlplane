@@ -35,7 +35,7 @@ type fakeKong struct {
 
 func newFakeKong() *fakeKong {
 	f := &fakeKong{entities: map[string]map[string]map[string]any{
-		"routes": {}, "services": {}, "upstreams": {}, "targets": {}, "plugins": {},
+		"routes": {}, "services": {}, "upstreams": {}, "targets": {}, "plugins": {}, "consumers": {},
 	}}
 	f.server = httptest.NewServer(http.HandlerFunc(f.serve))
 	DeferCleanup(f.server.Close)
@@ -103,7 +103,7 @@ func (f *fakeKong) find(collection, idOrName string) map[string]any {
 		return e
 	}
 	for _, e := range f.entities[collection] {
-		if e["name"] == idOrName {
+		if e["name"] == idOrName || e["username"] == idOrName {
 			return e
 		}
 	}

@@ -15,6 +15,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"os"
 	"regexp"
 	"slices"
@@ -147,7 +148,7 @@ func (g *Gate) Mode() Mode {
 	return g.mode
 }
 
-// CheckWrite checks a write of an entity and reports whether it may be executed now.
+// CheckWrite checks a write of the entity ref and reports whether it may be executed now.
 // current is ignored if exists is false: the write would create the entity. The maskers
 // replace secret values before the comparison.
 //
@@ -155,21 +156,21 @@ func (g *Gate) Mode() Mode {
 // an allowed plan (see WithApply), it is executed. Otherwise it is checked on its own: in
 // Migration Mode, a diff that is not ignored, or any diff in strict mode, returns a
 // BlockedError, because an approval needs the plan of the whole object.
-func (g *Gate) CheckWrite(ctx context.Context, kind, name string, desired, current any, exists bool, maskers ...Masker) (bool, error) {
+func (g *Gate) CheckWrite(ctx context.Context, ref Ref, desired, current any, exists bool, maskers ...Masker) (bool, error) {
 	if g == nil || applying(ctx) {
 		return true, nil
 	}
-	change := Change{Kind: kind, Name: name, Operation: OperationUpdate}
+	change := Change{Ref: ref, Operation: OperationUpdate}
 	if exists {
 		diffs, err := Compare(desired, current, maskers...)
 		if err != nil {
-			return false, fmt.Errorf("comparing %s %q: %w", kind, name, err)
+			return false, fmt.Errorf("comparing %s %q: %w", ref.Kind, ref.Name, err)
 		}
 		change.Diffs = diffs
 	} else {
 		value, err := canonical(desired)
 		if err != nil {
-			return false, fmt.Errorf("serializing %s %q: %w", kind, name, err)
+			return false, fmt.Errorf("serializing %s %q: %w", ref.Kind, ref.Name, err)
 		}
 		for _, mask := range maskers {
 			value = mask(value)
@@ -177,18 +178,35 @@ func (g *Gate) CheckWrite(ctx context.Context, kind, name string, desired, curre
 		change.Operation = OperationCreate
 		change.Diffs = []Diff{{Path: Root, Desired: value}}
 	}
-	return g.check(ctx, change)
+	return g.check(ctx, &change)
 }
 
-// CheckDelete checks the deletion of an entity like CheckWrite.
-func (g *Gate) CheckDelete(ctx context.Context, kind, idOrName string) (bool, error) {
+// CheckDelete checks the deletion of the entity ref like CheckWrite. current is the entity
+// as the backend holds it, or nil if only its name is known. The change shows it with the
+// maskers applied and the hash covers it, so an approval does not apply to an entity that
+// was changed or replaced after the review.
+func (g *Gate) CheckDelete(ctx context.Context, ref Ref, current any, maskers ...Masker) (bool, error) {
 	if g == nil || applying(ctx) {
 		return true, nil
 	}
-	return g.check(ctx, Change{Kind: kind, Name: idOrName, Operation: OperationDelete, Diffs: []Diff{{Path: Root, Current: idOrName}}})
+	var value any = ref.Name
+	if current != nil {
+		body, err := canonical(current)
+		if err != nil {
+			return false, fmt.Errorf("serializing %s %q: %w", ref.Kind, ref.Name, err)
+		}
+		for _, mask := range maskers {
+			body = mask(body)
+		}
+		if body != nil {
+			value = body
+		}
+	}
+	return g.check(ctx, &Change{Ref: ref, Operation: OperationDelete, Diffs: []Diff{{Path: Root, Current: value}}})
 }
 
-func (g *Gate) check(ctx context.Context, change Change) (bool, error) {
+func (g *Gate) check(ctx context.Context, change *Change) (bool, error) {
+	change.Parents = maps.Clone(change.Parents)
 	unexpected := 0
 	for i := range change.Diffs {
 		change.Diffs[i].Ignored = g.ignores(change.Kind, change.Name, change.Diffs[i].Path)

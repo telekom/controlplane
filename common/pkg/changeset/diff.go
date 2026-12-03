@@ -155,3 +155,19 @@ func NameOf(body any) string {
 	}
 	return ""
 }
+
+// idOf returns the backend ID of an entity body from its id field, or "" if it has none.
+func idOf(body any) string {
+	tree, err := canonical(body)
+	if err != nil {
+		return ""
+	}
+	fields, ok := tree.(map[string]any)
+	if !ok {
+		return ""
+	}
+	if id, ok := fields["id"].(string); ok {
+		return id
+	}
+	return ""
+}

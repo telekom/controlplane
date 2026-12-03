@@ -161,6 +161,74 @@ var _ = Describe("Migration mode", func() {
 		Expect(changes[len(changes)-1].Kind).To(Equal("plugin"))
 		Expect(changes[len(changes)-1].Diffs).To(HaveEach(HaveField("Ignored", BeTrue())))
 	})
+
+	It("does not plan the deletion of a consumer or an unprefixed route that Kong does not hold", func() {
+		Expect(client.DeleteConsumer(planCtx, &v1.Consumer{Spec: v1.ConsumerSpec{Name: "eni--team"}})).To(Succeed())
+		Expect(client.DeleteRoute(planCtx, &v1.Route{ObjectMeta: metav1.ObjectMeta{Name: "eni-plain-v1"}})).To(Succeed())
+
+		Expect(plan.Changes()).To(BeEmpty())
+	})
+
+	It("plans the deletion of a consumer with its ID and body", func() {
+		kongFake.add("consumers", map[string]any{"id": "consumer-id", "username": "eni--team", "custom_id": "eni--team"})
+
+		Expect(client.DeleteConsumer(planCtx, &v1.Consumer{Spec: v1.ConsumerSpec{Name: "eni--team"}})).To(Succeed())
+
+		Expect(kongFake.writes()).To(BeEmpty())
+		Expect(plan.Status("h", changeset.ModeOn).Changes).To(ConsistOf(SatisfyAll(
+			HaveField("Operation", "delete"),
+			HaveField("ID", "consumer-id"),
+			HaveField("Diffs", ConsistOf(HaveField("Current", ContainSubstring(`"username":"eni--team"`)))),
+		)))
+	})
+
+	It("deletes the consumer by its ID while the plan is applied", func() {
+		kongFake.add("consumers", map[string]any{"id": "consumer-id", "username": "eni--team", "custom_id": "eni--team"})
+
+		Expect(client.DeleteConsumer(changeset.WithApply(ctx), &v1.Consumer{Spec: v1.ConsumerSpec{Name: "eni--team"}})).To(Succeed())
+
+		Expect(kongFake.writes()).To(Equal([]string{"DELETE /consumers/consumer-id"}))
+		Expect(kongFake.get("consumers", "consumer-id")).To(BeNil())
+	})
+
+	It("plans the deletion of an upstream with its Kong name and ID", func() {
+		upstreamID := kongFake.add("upstreams", map[string]any{"name": "bond--eni-example-v1", "tags": []any{"env--bond", "route--eni-example-v1"}})
+
+		Expect(client.DeleteUpstream(planCtx, route)).To(Succeed())
+
+		Expect(kongFake.writes()).To(BeEmpty())
+		Expect(plan.Changes()).To(ConsistOf(SatisfyAll(
+			HaveField("Kind", "upstream"),
+			HaveField("Operation", "delete"),
+			HaveField("Name", "bond--eni-example-v1"),
+			HaveField("ID", upstreamID),
+		)))
+	})
+
+	It("identifies each plugin it deletes by its ID, its parents and its masked configuration", func() {
+		route.SetRouteId(kongFake.add("routes", map[string]any{"id": "route-id", "name": "bond--eni-example-v1"}))
+		for _, consumer := range []string{"a", "b"} {
+			kongFake.add("consumers", map[string]any{"id": "consumer-" + consumer, "username": "eni--" + consumer})
+			kongFake.add("plugins", map[string]any{
+				"id": "plugin-" + consumer, "name": "rate-limiting-merged",
+				"route": map[string]any{"id": "route-id"}, "consumer": map[string]any{"id": "consumer-" + consumer},
+				"config": map[string]any{"limits": map[string]any{"consumer": map[string]any{"minute": 10}}, "redis_password": "top-secret"},
+				"tags":   []any{"env--bond", "plugin--rate-limiting-merged", "route--eni-example-v1", "consumer--eni--" + consumer},
+			})
+		}
+
+		Expect(client.CleanupPlugins(planCtx, route, nil, nil)).To(Succeed())
+
+		Expect(kongFake.writes()).To(BeEmpty())
+		status := plan.Status(plan.Hash(), changeset.ModeOn)
+		Expect(status.Changes).To(ConsistOf(
+			SatisfyAll(HaveField("ID", "plugin-a"), HaveField("Parents", map[string]string{"route": "eni-example-v1", "consumer": "eni--a"})),
+			SatisfyAll(HaveField("ID", "plugin-b"), HaveField("Parents", map[string]string{"route": "eni-example-v1", "consumer": "eni--b"})),
+		))
+		recorded := render(status)
+		Expect(recorded).To(ContainSubstring(`\"minute\":10`))
+		Expect(recorded).NotTo(ContainSubstring("top-secret"))
+	})
 })
 
 // render returns the migration status as JSON, as it is stored on the object.

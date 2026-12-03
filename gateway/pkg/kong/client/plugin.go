@@ -36,6 +36,9 @@ const (
 	parentRoute    = "route"
 )
 
+// noConsumer is the consumer tag value of a plugin bound to no consumer.
+const noConsumer = "none"
+
 func (c *kongClient) CreateOrReplacePlugin(ctx context.Context, plugin CustomPlugin) (*kong.Plugin, error) {
 	pluginName := plugin.GetName()
 	pluginEnabled := true
@@ -88,32 +91,64 @@ func (c *kongClient) DeletePlugin(ctx context.Context, plugin CustomPlugin) erro
 		return fmt.Errorf("either route or consumer must be provided for deletion")
 	}
 
-	pluginId := plugin.GetId()
-	if pluginId == "" {
-		kongPlugin, err := getPluginMatchingTags(ctx, c.client, pluginTags(ctx, plugin))
-		if err != nil {
-			return err
-		}
-		if kongPlugin == nil {
-			return nil
-		}
-		if kongPlugin.Id == nil {
-			return fmt.Errorf("plugin response ID is missing")
-		}
-		pluginId = *kongPlugin.Id
+	var current *kong.Plugin
+	var err error
+	if pluginId := plugin.GetId(); pluginId != "" {
+		current, err = fetchPlugin(ctx, c.client, pluginId)
+	} else {
+		current, err = getPluginMatchingTags(ctx, c.client, pluginTags(ctx, plugin))
 	}
-
-	if write, err := c.gate.CheckDelete(ctx, kindPlugin, plugin.GetName()); err != nil || !write {
+	if err != nil {
 		return err
 	}
-	response, err := c.client.DeletePluginWithResponse(ctx, pluginId)
-	if err != nil {
-		return HandleClientError(err)
+	// A plugin that is gone already needs no deletion, and so no approval.
+	if current == nil {
+		return nil
 	}
-	if err := CheckStatusCode(response, http.StatusOK, http.StatusNoContent); err != nil {
-		return fmt.Errorf("failed to delete plugin (%d): %s: %w", response.StatusCode(), summarizeBody(response.Body), err)
+	if current.Id == nil {
+		return fmt.Errorf("plugin response ID is missing")
+	}
+	return c.deletePlugin(ctx, current, pluginParents(plugin))
+}
+
+// deletePlugin deletes a plugin Kong holds, as far as the gate allows. The change shows its
+// ID, its parents and its masked configuration, so an approval covers only this plugin as
+// it was reviewed.
+func (c *kongClient) deletePlugin(ctx context.Context, current *kong.Plugin, parents map[string]string) error {
+	id := *current.Id
+	body, err := projectPlugin(current)
+	if err != nil {
+		return err
+	}
+	ref := changeset.Ref{Kind: kindPlugin, Name: valueOrZero(current.Name), ID: id, Parents: parents}
+	write, err := c.gate.CheckDelete(ctx, ref, body, maskPluginSecrets)
+	if err != nil || !write {
+		return err
+	}
+	logr.FromContextOrDiscard(ctx).V(1).Info("deleting plugin", "id", id)
+	response, err := c.client.DeletePluginWithResponse(ctx, id)
+	if err != nil {
+		return fmt.Errorf("failed to delete plugin %s: %w", id, HandleClientError(err))
+	}
+	if err := CheckStatusCode(response, http.StatusOK, http.StatusNoContent, http.StatusNotFound); err != nil {
+		return fmt.Errorf("failed to delete plugin %s (%d): %s: %w", id, response.StatusCode(), summarizeBody(response.Body), err)
 	}
 	return nil
+}
+
+// pluginParents names the route and the consumer a plugin is bound to.
+func pluginParents(plugin CustomPlugin) map[string]string {
+	parents := map[string]string{}
+	if plugin.GetRoute() != nil {
+		parents[parentRoute] = *plugin.GetRoute()
+	}
+	if plugin.GetConsumer() != nil {
+		parents[parentConsumer] = *plugin.GetConsumer()
+	}
+	if len(parents) == 0 {
+		return nil
+	}
+	return parents
 }
 
 // loadGlobalPlugin looks up a plugin bound to neither a route nor a consumer
@@ -187,7 +222,7 @@ func pluginTags(ctx context.Context, plugin CustomPlugin) []string {
 	if plugin.GetConsumer() != nil {
 		tags = append(tags, BuildTag(parentConsumer, *plugin.GetConsumer()))
 	} else {
-		tags = append(tags, BuildTag(parentConsumer, "none"))
+		tags = append(tags, BuildTag(parentConsumer, noConsumer))
 	}
 	return tags
 }
@@ -269,9 +304,13 @@ type pluginEntity struct {
 var (
 	_ entity[kong.UpsertPluginJSONRequestBody, kong.Plugin] = &pluginEntity{}
 	_ comparer[kong.UpsertPluginJSONRequestBody]            = &pluginEntity{}
+	_ changeset.Bound                                       = &pluginEntity{}
 )
 
 func (e *pluginEntity) Kind() string { return kindPlugin }
+
+// Parents implements changeset.Bound.
+func (e *pluginEntity) Parents() map[string]string { return pluginParents(e.plugin) }
 
 // pluginSecrets decodes the jumper and routing configs of request headers, so that a diff
 // shows the field that changed inside them, and masks their client secrets and passwords.
@@ -302,9 +341,10 @@ func isJumperSecret(name string) bool {
 }
 
 // Masker implements changeset.SecretMasker.
-func (e *pluginEntity) Masker() changeset.Masker {
-	return func(body any) any { return redisSecrets(pluginSecrets(body)) }
-}
+func (e *pluginEntity) Masker() changeset.Masker { return maskPluginSecrets }
+
+// maskPluginSecrets masks the secrets of a plugin body.
+func maskPluginSecrets(body any) any { return redisSecrets(pluginSecrets(body)) }
 
 func (e *pluginEntity) bound() bool {
 	return e.plugin.GetRoute() != nil || e.plugin.GetConsumer() != nil
@@ -375,6 +415,11 @@ func (e *pluginEntity) effective(desired kong.UpsertPluginJSONRequestBody) kong.
 }
 
 func (e *pluginEntity) Project(current *kong.Plugin) (kong.UpsertPluginJSONRequestBody, error) {
+	return projectPlugin(current)
+}
+
+// projectPlugin returns the request body of a plugin Kong holds.
+func projectPlugin(current *kong.Plugin) (kong.UpsertPluginJSONRequestBody, error) {
 	// normalizeConfig copies before sorting, so the loaded plugin - which is
 	// also returned to the caller as the reconciliation result - is untouched.
 	config, err := normalizeConfig(valueOrZero(current.Config))

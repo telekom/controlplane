@@ -90,25 +90,29 @@ func (c *kongClient) writeUpstream(ctx context.Context, route CustomRoute, prepa
 	return nil
 }
 
-// upstreamRefForDelete returns the name or ID of the upstream to delete: the route name for
-// a plain route, the ID of the located upstream for a realm route, or "" if none is ours.
-func (c *kongClient) upstreamRefForDelete(ctx context.Context, route CustomRoute) (string, error) {
+// upstreamDeletion is the upstream an UpstreamRemoval deletes. found is nil if Kong holds
+// none that is ours.
+type upstreamDeletion struct {
+	found *kong.Upstream
+}
+
+// upstreamForDelete returns the upstream to delete: the one named like a plain route, the
+// located upstream of a realm route, or nil if Kong holds none that is ours. An upstream
+// that is gone already needs no deletion, and so no approval.
+func (c *kongClient) upstreamForDelete(ctx context.Context, route CustomRoute) (*kong.Upstream, error) {
 	if _, ok := realmOf(route); !ok {
-		return route.GetName(), nil
+		return upstreamKind.get(ctx, c.client, route.GetName())
 	}
 	located, err := c.locatedUpstream(ctx, route, "", deletePolicy{})
 	if err != nil {
-		return "", err
+		return nil, err
 	}
-	if _, err := located.locate(ctx); err != nil {
-		return "", err
-	}
-	return located.foundID(), nil
+	return located.locate(ctx)
 }
 
 // removeUpstream deletes the upstream and its target and clears their IDs.
-func (c *kongClient) removeUpstream(ctx context.Context, route CustomRoute, upstreamRef string) error {
-	if err := c.deleteUpstreamAndTargets(ctx, upstreamRef); err != nil {
+func (c *kongClient) removeUpstream(ctx context.Context, route CustomRoute, upstream *kong.Upstream) error {
+	if err := c.deleteUpstreamAndTargets(ctx, upstream); err != nil {
 		return err
 	}
 	route.SetUpstreamId("")
@@ -134,23 +138,29 @@ func (c *kongClient) locatedUpstream(ctx context.Context, route CustomRoute, des
 
 // DeleteUpstream deletes the upstream of the route. Kong deletes its targets with it.
 func (c *kongClient) DeleteUpstream(ctx context.Context, route CustomRoute) error {
-	upstreamRef, err := c.upstreamRefForDelete(ctx, route)
+	upstream, err := c.upstreamForDelete(ctx, route)
 	if err != nil {
 		return err
 	}
-	return c.deleteUpstreamAndTargets(ctx, upstreamRef)
+	return c.deleteUpstreamAndTargets(ctx, upstream)
 }
 
-// deleteUpstreamAndTargets deletes the upstream; Kong cascades the deletion to its targets. An empty reference
-// means there is nothing to delete.
-func (c *kongClient) deleteUpstreamAndTargets(ctx context.Context, upstreamRef string) error {
-	if upstreamRef == "" {
+// deleteUpstreamAndTargets deletes the upstream by its ID; Kong cascades the deletion to its
+// targets. A nil upstream means there is nothing to delete.
+func (c *kongClient) deleteUpstreamAndTargets(ctx context.Context, upstream *kong.Upstream) error {
+	if upstream == nil {
 		return nil
 	}
-	if write, err := c.gate.CheckDelete(ctx, kindUpstream, upstreamRef); err != nil || !write {
+	id := upstreamKind.id(upstream)
+	if id == "" {
+		return fmt.Errorf("upstream response ID is missing")
+	}
+	ref := changeset.Ref{Kind: kindUpstream, Name: upstreamKind.entName(upstream), ID: id}
+	write, err := c.gate.CheckDelete(ctx, ref, nil)
+	if err != nil || !write {
 		return err
 	}
-	upstreamResponse, err := c.client.DeleteUpstreamWithResponse(ctx, upstreamRef)
+	upstreamResponse, err := c.client.DeleteUpstreamWithResponse(ctx, id)
 	if err != nil {
 		return fmt.Errorf("failed to delete upstream: %w", HandleClientError(err))
 	}
