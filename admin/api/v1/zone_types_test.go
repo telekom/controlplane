@@ -221,6 +221,24 @@ var _ = Describe("Zone preset resolution", func() {
 		Expect(preset.Name).To(Equal("default"))
 	})
 
+	It("knows the CustomIngressIdp feature", func() {
+		Expect(IsKnownFeature(FeatureCustomIngressIdp)).To(BeTrue())
+		Expect(IsKnownFeature(FeatureName("customingressidp"))).To(BeTrue())
+	})
+
+	It("reports CustomIngressIdp on the default preset only when that preset enables it", func() {
+		spec := zoneSpec()
+		spec.Presets[1].Features = append(spec.Presets[1].Features, Feature{Name: FeatureCustomIngressIdp, Enabled: true})
+
+		defaultPreset, err := spec.GetDefaultPreset()
+		Expect(err).NotTo(HaveOccurred())
+		Expect(spec.PresetSupportsFeatures(defaultPreset, FeatureCustomIngressIdp)).To(BeFalse())
+		Expect(spec.FeaturesSupported(GatewayTypeAPI, FeatureCustomIngressIdp)).To(BeTrue())
+
+		spec.Presets[0].Features = []Feature{{Name: FeatureCustomIngressIdp, Enabled: true}}
+		Expect(spec.PresetSupportsFeatures(defaultPreset, FeatureCustomIngressIdp)).To(BeTrue())
+	})
+
 	It("combines zone and preset features", func() {
 		preset, err := zoneSpec().SelectPreset(GatewayTypeAPI, FeatureBasicAuth, FeatureConsumerFailover)
 		Expect(err).NotTo(HaveOccurred())

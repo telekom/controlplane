@@ -813,11 +813,16 @@ const (
 	// FeatureRateLimiting is a reconciled status feature indicating rate limiting is enabled.
 	// The zone requires a valid Redis configuration to support rate limiting
 	FeatureRateLimiting FeatureName = "RateLimiting"
+
+	// FeatureCustomIngressIdp indicates that API exposures in the zone may accept tokens from an
+	// inbound identity provider instead of the zone's identity provider.
+	FeatureCustomIngressIdp FeatureName = "CustomIngressIdp"
 )
 
 var explicitlyKnownFeatures = []FeatureName{
 	FeatureBasicAuth,
 	FeatureConsumerFailover,
+	FeatureCustomIngressIdp,
 }
 
 func IsKnownFeature(feature FeatureName) bool {

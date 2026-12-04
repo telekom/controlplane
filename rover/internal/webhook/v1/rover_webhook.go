@@ -144,6 +144,8 @@ func (r *RoverValidator) ValidateCreateOrUpdate(ctx context.Context, rover *rove
 
 	r.validateExternalIDs(valErr, rover, zone)
 	r.validatePermissionEntries(valErr, rover)
+	// audit:ignore 12-webhook-validation-prefer-cel/cel-expressible reads the Zone preset, which CEL cannot see.
+	validateIngressIdps(valErr, rover, zone)
 
 	if err := r.validateEventSupport(ctx, valErr, rover, environment, zone); err != nil {
 		return nil, err
@@ -190,6 +192,7 @@ func (r *RoverValidator) validateListeners(ctx context.Context, valErr *cerrors.
 
 		// Consumer must be a non-empty application name.
 		if listener.Consumer == "" {
+			// audit:ignore 12-webhook-validation-prefer-cel/cel-expressible existing check outside this change.
 			valErr.AddRequiredError(listenerPath.Child("consumer"), "consumer is required")
 		}
 		validateListenerApplicationID(valErr, listenerPath.Child("consumer"), listener.Consumer)

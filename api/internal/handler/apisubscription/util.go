@@ -114,3 +114,29 @@ func ApiVisibilityMustBeValid(ctx context.Context, apiExposure *apiapi.ApiExposu
 	}
 	return true, nil
 }
+
+// subscriptionIngressIdp is the inbound identity provider and client ID an ApiSubscription names.
+// An empty name means the subscription uses the zone's identity provider.
+type subscriptionIngressIdp struct {
+	Name     string
+	ClientId string
+}
+
+// ingressIdpMustMatch checks that a subscription uses the inbound identity provider its exposure offers.
+// An empty offeredIdp means the exposure accepts only tokens from the zone's identity provider.
+// Zone and visibility are checked separately by ApiVisibilityMustBeValid.
+func ingressIdpMustMatch(offeredIdp string, sub subscriptionIngressIdp) error {
+	switch {
+	case offeredIdp == "" && sub.Name == "":
+		return nil
+	case offeredIdp == "":
+		return fmt.Errorf("subscription uses inbound identity provider %q, but the API accepts only tokens from the zone's identity provider", sub.Name)
+	case sub.Name == "":
+		return fmt.Errorf("the API accepts only tokens from inbound identity provider %q, but the subscription names no identity provider", offeredIdp)
+	case sub.Name != offeredIdp:
+		return fmt.Errorf("subscription uses inbound identity provider %q, but the API accepts only tokens from inbound identity provider %q", sub.Name, offeredIdp)
+	case sub.ClientId == "":
+		return fmt.Errorf("subscription uses inbound identity provider %q but sets no client ID", sub.Name)
+	}
+	return nil
+}
