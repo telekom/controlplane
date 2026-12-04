@@ -21,6 +21,7 @@ import (
 	"github.com/telekom/controlplane/common/pkg/util/emailutil"
 	organizationv1 "github.com/telekom/controlplane/organization/api/v1"
 	"github.com/telekom/controlplane/organization/internal/secret"
+	"github.com/telekom/controlplane/organization/internal/webhook/v1/mutator"
 	"github.com/telekom/controlplane/secret-manager/api"
 	"github.com/telekom/controlplane/secret-manager/api/fake"
 
@@ -555,6 +556,35 @@ var _ = Describe("Team Webhook", func() {
 			err := k8sClient.Create(ctx, teamObj)
 			Expect(errors.IsInvalid(err)).To(BeTrue())
 			Expect(err.Error()).To(ContainSubstring("Invalid value: \"here-is-a--complete-mismatch\": must be equal to the normalized 'spec.group--spec.name'"))
+		})
+	})
+
+	Context("When selecting a zone for team APIs", func() {
+		It("selects the managed zone from the requested environment", func() {
+			foreignZone := zone.DeepCopy()
+			foreignZone.Name = "foreign-environment-zone"
+			foreignZone.Labels[config.EnvironmentLabelKey] = "foreign"
+			foreignZone.ResourceVersion = ""
+			Expect(k8sClient.Create(ctx, foreignZone)).To(Succeed())
+			DeferCleanup(func() {
+				Expect(k8sClient.Delete(ctx, foreignZone)).To(Succeed())
+			})
+
+			Eventually(func(g Gomega) {
+				cachedZone := &adminv1.Zone{}
+				g.Expect(mgrClient.Get(ctx, client.ObjectKeyFromObject(foreignZone), cachedZone)).To(Succeed())
+			}, timeout, interval).Should(Succeed())
+
+			selectedZone, err := mutator.GetZoneObjWithTeamInfo(ctx, mgrClient, testEnvironment)
+			Expect(err).NotTo(HaveOccurred())
+			Expect(selectedZone.Name).To(Equal(zone.Name))
+		})
+
+		It("returns an error when only a foreign-environment zone exists", func() {
+			selectedZone, err := mutator.GetZoneObjWithTeamInfo(ctx, mgrClient, "missing-environment")
+			Expect(err).To(HaveOccurred())
+			Expect(err.Error()).To(ContainSubstring("found no zone with team apis"))
+			Expect(selectedZone).To(BeNil())
 		})
 	})
 })

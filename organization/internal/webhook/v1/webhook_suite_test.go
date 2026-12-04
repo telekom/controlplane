@@ -43,7 +43,7 @@ var (
 	cancel    context.CancelFunc
 	k8sClient client.Client
 	// mgrClient reads from the manager cache that the webhook reads from.
-	mgrClient client.Reader
+	mgrClient client.Client
 	cfg       *rest.Config
 	testEnv   *envtest.Environment
 )
