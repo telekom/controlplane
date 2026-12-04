@@ -1,0 +1,302 @@
+admin/go.mod
+  s_c69a4aaf2171e3::t_32edf2a340e8b0 33-36,115,123,136
+agentic/internal/controller/server_registration_watches.go
+  s_c69a4aaf2171e3::t_32edf2a340e8b0 1-65
+agentic/internal/handler/agentcard/handler.go
+  s_c69a4aaf2171e3::t_32edf2a340e8b0 11,18,21,39-40,57,59,64-68,70-74,76-89,91-93,95-106,109-112,118
+common-server/go.mod
+  s_c69a4aaf2171e3::t_32edf2a340e8b0 29,38-40,102,116,121,125
+common-server/helm/Chart.yaml
+  s_c69a4aaf2171e3::t_32edf2a340e8b0 6,10
+notification/api/go.mod
+  s_c69a4aaf2171e3::t_32edf2a340e8b0 17-18,72,80,84-85
+.github/workflows/ci.yaml
+  s_c69a4aaf2171e3::t_32edf2a340e8b0 288
+notification/go.mod
+  s_c69a4aaf2171e3::t_32edf2a340e8b0 26-29,118,126,141
+controlplane-api/go.mod
+  s_c69a4aaf2171e3::t_32edf2a340e8b0 14,36-38,43,56,96,99,105,133,140,146,164
+.github/workflows/helm-release.yaml
+  s_c69a4aaf2171e3::t_32edf2a340e8b0 35
+controlplane-api/internal/files/fileid_test.go
+  s_c69a4aaf2171e3::t_32edf2a340e8b0 1-40
+organization/api/go.mod
+  s_c69a4aaf2171e3::t_32edf2a340e8b0 13-14,69,77,81-82
+permission/api/go.mod
+  s_c69a4aaf2171e3::t_32edf2a340e8b0 11-12,60-61
+projector/go.mod
+  s_c69a4aaf2171e3::t_32edf2a340e8b0 23-26,65,117,140,146
+pubsub/api/go.mod
+  s_c69a4aaf2171e3::t_32edf2a340e8b0 12-13,61-62
+event/go.mod
+  s_c69a4aaf2171e3::t_32edf2a340e8b0 29,31-33,126,134,146
+tools/route-tester/go.mod
+  s_c69a4aaf2171e3::t_32edf2a340e8b0 21-23,76,84
+.github/workflows/component-build.yaml
+  s_c69a4aaf2171e3::t_32edf2a340e8b0 77,129,216
+file-manager/go.mod
+  s_c69a4aaf2171e3::t_32edf2a340e8b0 33,132,140,147,149-150
+agentic/go.mod
+  s_c69a4aaf2171e3::t_32edf2a340e8b0 26-29,105,113,126
+pubsub/go.mod
+  s_c69a4aaf2171e3::t_32edf2a340e8b0 24-26,114,121,129,134
+spectre/config/manager/manager.yaml
+  s_c69a4aaf2171e3::t_32edf2a340e8b0 61-67
+gateway/go.mod
+  s_c69a4aaf2171e3::t_32edf2a340e8b0 38-41,138,145,159
+CHANGELOG.md
+  s_c69a4aaf2171e3::t_32edf2a340e8b0 1-19
+organization/go.mod
+  s_c69a4aaf2171e3::t_32edf2a340e8b0 26-29,122,130,143
+sftp/go.mod
+  s_c69a4aaf2171e3::t_32edf2a340e8b0 30-33,131,138,152
+controlplane-api/internal/files/controller.go
+  s_c69a4aaf2171e3::t_32edf2a340e8b0 1-79
+controlplane-api/internal/files/suite_test.go
+  s_c69a4aaf2171e3::t_32edf2a340e8b0 1-17
+controlplane-api/schema.graphql
+  s_c69a4aaf2171e3::t_32edf2a340e8b0 495,504,513,522
+controlplane-api/cmd/main.go
+  s_c69a4aaf2171e3::t_32edf2a340e8b0 19,42,105,112-118,162-167,224-225
+controlplane-api/internal/resolvers/resolver.go
+  s_c69a4aaf2171e3::t_32edf2a340e8b0 20-23,27-29,31-34,39,41,45-48,50,53
+.github/workflows/docs-deploy.yaml
+  s_c69a4aaf2171e3::t_32edf2a340e8b0 31
+controlplane-api/internal/files/client.go
+  s_c69a4aaf2171e3::t_32edf2a340e8b0 1-21
+agentic/internal/controller/server_registration_acceptance_test.go
+  s_c69a4aaf2171e3::t_32edf2a340e8b0 1-430
+admin/api/go.mod
+  s_c69a4aaf2171e3::t_32edf2a340e8b0 13-14,59,67,71-72
+controlplane-api/config/default/namespace_patch.yaml
+  s_c69a4aaf2171e3::t_32edf2a340e8b0 5-6,10-11
+  s_c69a4aaf2171e3::t_5e80c4a0a0f630 12
+.github/workflows/release.yaml
+  s_c69a4aaf2171e3::t_32edf2a340e8b0 60
+docs/docs/architecture/controlplane-api.mdx
+  s_c69a4aaf2171e3::t_32edf2a340e8b0 268-297
+controlplane-api/internal/files/fileid.go
+  s_c69a4aaf2171e3::t_32edf2a340e8b0 1-50
+docs/package.json
+  s_c69a4aaf2171e3::t_32edf2a340e8b0 54
+agentic/internal/handler/agentcard/handler_test.go
+  s_c69a4aaf2171e3::t_32edf2a340e8b0 23,37-38,49-57,87-105,117,144,157-158,180,188-244,258
+event/api/go.mod
+  s_c69a4aaf2171e3::t_32edf2a340e8b0 14-15,67,75,79-80
+.github/workflows/release-roverctl-image.yaml
+  s_c69a4aaf2171e3::t_32edf2a340e8b0 46,54
+approval/api/go.mod
+  s_c69a4aaf2171e3::t_32edf2a340e8b0 14-16,73,81,86
+file/api/go.mod
+  s_c69a4aaf2171e3::t_32edf2a340e8b0 11-12,60-61
+api/api/go.mod
+  s_c69a4aaf2171e3::t_32edf2a340e8b0 13-14,68,76,80-81
+.github/workflows/docs-build.yaml
+  s_c69a4aaf2171e3::t_32edf2a340e8b0 27
+gateway/api/go.mod
+  s_c69a4aaf2171e3::t_32edf2a340e8b0 13-14,59,67,71-72
+sftp/api/go.mod
+  s_c69a4aaf2171e3::t_32edf2a340e8b0 11-12,71-72
+sftp/config/manager/manager.yaml
+  s_c69a4aaf2171e3::t_32edf2a340e8b0 37-43
+.github/workflows/release-mirror.yaml
+  s_c69a4aaf2171e3::t_32edf2a340e8b0 64
+agentic/internal/handler/util/server_registration_test.go
+  s_c69a4aaf2171e3::t_32edf2a340e8b0 1-55
+tools/e2e-tester/go.mod
+  s_c69a4aaf2171e3::t_32edf2a340e8b0 49,51,57,62
+secret-manager/go.mod
+  s_c69a4aaf2171e3::t_32edf2a340e8b0 26,31-34,136,149,156
+controlplane-api/config/default/deployment_patch.yaml
+  s_c69a4aaf2171e3::t_32edf2a340e8b0 54-71
+agentic/internal/controller/mcpserver_controller.go
+  s_c69a4aaf2171e3::t_32edf2a340e8b0 17,40,54-59,68,78-82,84,87-88,97-129
+controlplane-api/cmd/config/config.go
+  s_c69a4aaf2171e3::t_32edf2a340e8b0 14,19-24,41-45,47-55,108-109,111,120,122-123,126,128,131,136-147,159-160
+  s_c69a4aaf2171e3::t_f72c032825b717 161
+.github/workflows/release-goreleaser.yaml
+  s_c69a4aaf2171e3::t_32edf2a340e8b0 47,56-57,59
+install/overlays/default/kustomization.yaml
+  s_c69a4aaf2171e3::t_32edf2a340e8b0 33,35,37,39,41,43,45,47,49,51,53,55,58,60,63,65
+rover-server/go.mod
+  s_c69a4aaf2171e3::t_32edf2a340e8b0 63-64,66,165,167,186,193,197
+.github/workflows/component-package-build.yaml
+  s_c69a4aaf2171e3::t_32edf2a340e8b0 94,140
+discovery-server/go.mod
+  s_c69a4aaf2171e3::t_32edf2a340e8b0 33,35-37,141,143,161,169
+file/go.mod
+  s_c69a4aaf2171e3::t_32edf2a340e8b0 42-44,125,133,141,147
+controlplane-api/README.md
+  s_c69a4aaf2171e3::t_32edf2a340e8b0 157-184
+agentic/internal/controller/agentcard_controller.go
+  s_c69a4aaf2171e3::t_32edf2a340e8b0 17,40,54-59,68,78-82,84,87-88,97-129
+rover/api/go.mod
+  s_c69a4aaf2171e3::t_32edf2a340e8b0 15-17,67,75,80
+identity/api/go.mod
+  s_c69a4aaf2171e3::t_32edf2a340e8b0 11-12,62-63
+common/go.mod
+  s_c69a4aaf2171e3::t_32edf2a340e8b0 17-20,22,96
+controlplane-api/cmd/config/config_test.go
+  s_c69a4aaf2171e3::t_32edf2a340e8b0 60,63,67,85-110,112-143
+.github/workflows/dependabot-tidy.yaml
+  s_c69a4aaf2171e3::t_32edf2a340e8b0 50,88
+organization-server/go.mod
+  s_c69a4aaf2171e3::t_32edf2a340e8b0 77-79,83,127,132
+.github/ci/module-graph.json
+  s_c69a4aaf2171e3::t_32edf2a340e8b0 73
+agentic/internal/handler/mcpserver/handler.go
+  s_c69a4aaf2171e3::t_32edf2a340e8b0 11,18,21,39-40,57,59,64-68,70-74,76-89,91-93,95-106,109-112,118
+tools/snapshotter/go.mod
+  s_c69a4aaf2171e3::t_32edf2a340e8b0 25-26,98,100,108,115,119-120
+agentic/api/go.mod
+  s_c69a4aaf2171e3::t_32edf2a340e8b0 13-14,66,74,78-79
+approval/go.mod
+  s_c69a4aaf2171e3::t_32edf2a340e8b0 20-22,24,105,113,126
+controlplane-api/internal/resolvers/schema_resolvers_agentic_test.go
+  s_c69a4aaf2171e3::t_32edf2a340e8b0 166,185-198,201-210,401-458
+  s_c69a4aaf2171e3::t_fc0212993841cd 459
+docs/docs/architecture/agentic.mdx
+  s_c69a4aaf2171e3::t_32edf2a340e8b0 19
+permission/go.mod
+  s_c69a4aaf2171e3::t_32edf2a340e8b0 16-19,101,109,122
+.github/workflows/codeql.yaml
+  s_c69a4aaf2171e3::t_32edf2a340e8b0 57,63,84
+application/api/go.mod
+  s_c69a4aaf2171e3::t_32edf2a340e8b0 11-12,62-63
+application/go.mod
+  s_c69a4aaf2171e3::t_32edf2a340e8b0 35-37,69-70,131,139
+agentic/internal/handler/mcpserver/handler_test.go
+  s_c69a4aaf2171e3::t_32edf2a340e8b0 23,37-38,49-57,87-105,117,144,157-158,180,188-276,290
+controlplane-api/internal/files/controller_test.go
+  s_c69a4aaf2171e3::t_32edf2a340e8b0 1-278
+.github/workflows/rover-ctl-base-image.yaml
+  s_c69a4aaf2171e3::t_32edf2a340e8b0 72
+agentic/internal/controller/server_registration_watches_test.go
+  s_c69a4aaf2171e3::t_32edf2a340e8b0 1-158
+file/config/manager/manager.yaml
+  s_c69a4aaf2171e3::t_32edf2a340e8b0 37-43
+identity/go.mod
+  s_c69a4aaf2171e3::t_32edf2a340e8b0 35-37,39,136,143,157
+.github/workflows/scorecard.yml
+  s_c69a4aaf2171e3::t_32edf2a340e8b0 44,75
+rover-ctl/go.mod
+  s_c69a4aaf2171e3::t_32edf2a340e8b0 66,71
+spectre/go.mod
+  s_c69a4aaf2171e3::t_32edf2a340e8b0 22-24,105,113,121,127
+agentic/internal/handler/util/server_registration.go
+  s_c69a4aaf2171e3::t_32edf2a340e8b0 1-99
+controlplane-api/config/patches/namespace_patch.yaml
+  s_c69a4aaf2171e3::t_32edf2a340e8b0 10
+api/go.mod
+  s_c69a4aaf2171e3::t_32edf2a340e8b0 40-43,120,128,141
+rover/go.mod
+  s_c69a4aaf2171e3::t_32edf2a340e8b0 32-35,134,142,155
+admin/api/go.sum
+  s_c69a4aaf2171e3::t_8d84e700b08d98 139-140,155-156,163-164,167-170,177-178
+admin/go.sum
+  s_c69a4aaf2171e3::t_3bef8366868e5b 185-186,189-190,230-231,246-247,265-266,269-270,273-274,281-282,287-288
+agentic/api/go.sum
+  s_c69a4aaf2171e3::t_878ebf68728937 157-158,173-174,181-182,185-188,195-196
+agentic/go.sum
+  s_c69a4aaf2171e3::t_61f52f7dbb112d 218-219,234-235,253-254,257-258,261-262,269-270,275-276
+api/api/go.sum
+  s_c69a4aaf2171e3::t_0e78eded4387c8 157-158,173-174,181-182,185-188,195-196
+api/go.sum
+  s_c69a4aaf2171e3::t_8c5fbf3b9cea16 228-229,244-245,263-264,267-268,271-272,279-280,285-286
+application/api/go.sum
+  s_c69a4aaf2171e3::t_f74bdb01ea93b6 111-112,127-128,135-136,139-142,149-150
+application/go.sum
+  s_c69a4aaf2171e3::t_355958ef429049 185-186,189-190,230-231,246-247,265-266,269-270,273-274,281-282,287-288
+approval/api/go.sum
+  s_c69a4aaf2171e3::t_38bd4b6422e28b 167-168,183-184,193-194,197-200,207-208
+approval/go.sum
+  s_c69a4aaf2171e3::t_bbf819d30bd5bb 218-219,234-235,253-254,257-258,261-262,269-270,275-276
+common-server/go.sum
+  s_c69a4aaf2171e3::t_330e9eed3324d8 203-204,208-209,246-247,263-264,279-280,283-286,293-294
+common/go.sum
+  s_c69a4aaf2171e3::t_e88a47d4b86df1 195-196,212-213,227-228,231-234,241-242
+controlplane-api/go.sum
+  s_c69a4aaf2171e3::t_6282d31364bd53 11-12,41-42,159-160,173-174,197-198,245-246,249-250,289-290,305-306,321-322,325-328,335-336
+controlplane-api/internal/resolvers/root_.generated.go
+  s_c69a4aaf2171e3::t_6360b1df250b64 12756,12765,12774,12783
+discovery-server/go.sum
+  s_c69a4aaf2171e3::t_fd71399f629ede 291-292,296-297,344-345,393-394,431-432,435-438,445-446
+docs/package-lock.json
+  s_c69a4aaf2171e3::t_fa19a327195910 31,2041-2065,2067-2075,5063-5065,5068-5071,8685-8700,9268-9270,10664-10669,11060-11062,11084,11086,12952-12954,12961,12968-12970,12973,13970-13972,13977,13980,13988-13989,13991,13996-13999,18373-18375
+event/api/go.sum
+  s_c69a4aaf2171e3::t_2980899716e568 157-158,173-174,181-182,185-188,195-196
+event/go.sum
+  s_c69a4aaf2171e3::t_e5ed2ad8588ec5 185-186,189-190,230-231,246-247,265-266,269-270,273-274,281-282,287-288
+file-manager/go.sum
+  s_c69a4aaf2171e3::t_e304303a36fe41 291-292,295-296,341-342,391-392,431-432,435-438,445-446
+file/api/go.sum
+  s_c69a4aaf2171e3::t_8efebf761b97f7 111-112,127-128,135-136,139-142,149-150
+file/go.sum
+  s_c69a4aaf2171e3::t_d82ae38de594fc 185-186,189-190,230-231,246-247,265-266,269-270,273-274,281-282,287-288
+gateway/api/go.sum
+  s_c69a4aaf2171e3::t_84ee8dc1d9a694 139-140,155-156,163-164,167-170,177-178
+gateway/go.sum
+  s_c69a4aaf2171e3::t_7cef0465365ded 267-268,271-272,321-322,371-372,417-418,421-422,425-426,433-434,439-440
+identity/api/go.sum
+  s_c69a4aaf2171e3::t_9cb3b26214ad10 111-112,127-128,135-136,139-142,149-150
+identity/go.sum
+  s_c69a4aaf2171e3::t_c056e7e00a95d4 265-266,269-270,319-320,369-370,415-416,419-420,423-424,431-432,437-438
+notification/api/go.sum
+  s_c69a4aaf2171e3::t_96e24fbacf6b0a 159-160,175-176,183-184,187-190,197-198
+notification/go.sum
+  s_c69a4aaf2171e3::t_349958c2a6b9f5 240-241,257-258,284-285,288-289,292-293,300-301,306-307
+organization-server/go.sum
+  s_c69a4aaf2171e3::t_e75af6e82eb833 263-264,267-268,304-305,354-355,393-394,397-400,407-408
+organization/api/go.sum
+  s_c69a4aaf2171e3::t_f12cbce7d2f180 159-160,175-176,183-184,187-190,197-198
+organization/go.sum
+  s_c69a4aaf2171e3::t_198ca768db2da6 191-192,195-196,236-237,253-254,272-273,276-277,280-281,288-289,294-295
+permission/api/go.sum
+  s_c69a4aaf2171e3::t_c132b36c777360 111-112,127-128,135-136,139-142,149-150
+permission/go.sum
+  s_c69a4aaf2171e3::t_c04a4e722ab5fe 218-219,234-235,253-254,257-258,261-262,269-270,275-276
+projector/go.sum
+  s_c69a4aaf2171e3::t_6725e4f7ec0000 11-12,178-179,252-253,268-269,284-285,288-291,298-299
+pubsub/api/go.sum
+  s_c69a4aaf2171e3::t_8d4c4e2f0e2d4d 111-112,127-128,135-136,139-142,149-150
+pubsub/go.sum
+  s_c69a4aaf2171e3::t_aa85b02975cddd 185-186,189-190,230-231,246-247,265-266,269-270,273-274,281-282,287-288
+rover-ctl/go.sum
+  s_c69a4aaf2171e3::t_ec4c1f79013f93 141-142,156-157
+rover-server/go.sum
+  s_c69a4aaf2171e3::t_db68cafce748b5 305-306,310-311,360-361,409-410,447-448,451-454,461-462
+rover/api/go.sum
+  s_c69a4aaf2171e3::t_61ac435be815b6 153-154,169-170,179-180,183-186,193-194
+rover/go.sum
+  s_c69a4aaf2171e3::t_ce2515bc0fb7a3 185-186,189-190,232-233,248-249,267-268,271-272,275-276,283-284,289-290
+secret-manager/go.sum
+  s_c69a4aaf2171e3::t_a2e140cc2432d5 323-324,328-329,370-371,420-421,458-459,462-465,472-473
+sftp/api/go.sum
+  s_c69a4aaf2171e3::t_a02a83fb52e5bf 135-136,151-152,159-160,163-166,173-174
+sftp/go.sum
+  s_c69a4aaf2171e3::t_e5ca8848f234a4 265-266,269-270,319-320,369-370,415-416,419-420,423-424,431-432,437-438
+spectre/go.sum
+  s_c69a4aaf2171e3::t_7b72fdaf69ea59 218-219,234-235,253-254,257-258,261-262,269-270,275-276
+tools/e2e-tester/go.sum
+  s_c69a4aaf2171e3::t_4e4a298e20f22f 95-96,100-101,117-118,128-129
+tools/route-tester/go.sum
+  s_c69a4aaf2171e3::t_455480e26adf58 125-126,141-142,149-150,153-156,163-164
+tools/snapshotter/go.sum
+  s_c69a4aaf2171e3::t_ef0b8ebd0f6229 190-191,195-196,220-221,237-238,246-247,250-253,260-261
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.14",
+  "base_commit_sha": "f85ad8a2c768bddc08b039dd26deed93b29eb5f2",
+  "prompts": {},
+  "sessions": {
+    "s_c69a4aaf2171e3": {
+      "agent_id": {
+        "tool": "github-copilot-cli",
+        "id": "85a4a422-673f-4497-ac63-e428cde6d2c0",
+        "model": "unknown"
+      },
+      "human_author": "Ron Gummich <ron.gummich@telekom.de>"
+    }
+  }
+}
