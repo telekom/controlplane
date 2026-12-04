@@ -289,6 +289,27 @@ var _ = Describe("ListenerHandler", func() {
 		_ = approvalv1.AddToScheme(scheme)
 		_ = applicationv1.AddToScheme(scheme)
 		fakeClient.EXPECT().Scheme().Return(scheme).Maybe()
+		// The consumer subscribes to testApiBasePath in every spec; the
+		// subscription check itself is covered by the placement specs. It lists
+		// only in the consumer's namespace. Testify answers with the first
+		// registered expectation whose arguments match and that is not used up;
+		// this one is registered first and .Maybe() without .Times() is never
+		// used up, so a spec's own ApiSubscriptionList expectation is never
+		// reached.
+		fakeClient.EXPECT().
+			List(mock.Anything, mock.AnythingOfType("*v1.ApiSubscriptionList"), client.InNamespace(listenerNamespace)).
+			Run(func(_ context.Context, list client.ObjectList, _ ...client.ListOption) {
+				*list.(*apiv1.ApiSubscriptionList) = apiv1.ApiSubscriptionList{Items: []apiv1.ApiSubscription{{
+					ObjectMeta: metav1.ObjectMeta{Name: consumerAppName + "--api-v1-orders", Namespace: listenerNamespace},
+					Spec: apiv1.ApiSubscriptionSpec{
+						ApiBasePath: testApiBasePath,
+						Requestor: apiv1.Requestor{Application: ctypes.ObjectRef{
+							Name: consumerAppName, Namespace: listenerNamespace,
+						}},
+					},
+				}}}
+			}).
+			Return(nil).Maybe()
 	})
 
 	// --- Mock helpers ---
@@ -842,7 +863,7 @@ var _ = Describe("ListenerHandler", func() {
 	// method whose object argument has the type of sample (nil matches any type).
 	// Explicit counts are needed because some mocks (Subscriber CreateOrUpdate,
 	// Zone, Realm, EventConfig list) are registered without Once().
-	countCalls := func(from int, method string, sample client.Object) int {
+	countCalls := func(from int, method string, sample any) int {
 		n := 0
 		calls := fakeClient.Calls[from:]
 		for i := range calls {
@@ -3179,7 +3200,9 @@ var _ = Describe("ListenerHandler", func() {
 					Expect(countCalls(start, "Get", &approvalv1.ApprovalRequest{})).To(Equal(2))
 					Expect(l.Status.Draining).To(BeNil())
 					Expect(l.Status.RouteListener).ToNot(BeNil())
-					Expect(countCalls(start, "List", nil)).To(BeZero()) // no drain inventory
+					Expect(countCalls(start, "List", &gatewayv1.RouteListenerList{})).To(BeZero()) // no drain inventory
+					Expect(countCalls(start, "List", &pubsubv1.SubscriberList{})).To(BeZero())
+					Expect(countCalls(start, "List", &approvalv1.ApprovalRequestList{})).To(BeZero()) // no withdrawal
 					Expect(countCalls(start, "Delete", nil)).To(BeZero())
 					Expect(countCalls(start, "CreateOrUpdate", nil)).To(BeZero())
 				},

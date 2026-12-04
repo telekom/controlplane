@@ -6,13 +6,16 @@ package handler
 
 import (
 	"context"
+	stderrors "errors"
 	"fmt"
 	"strings"
 	"time"
 
 	"github.com/pkg/errors"
+	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/api/meta"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/log"
 
 	applicationv1 "github.com/telekom/controlplane/application/api/v1"
@@ -520,4 +523,48 @@ func computeStrategy(requesterTeam, deciderTeam string, fourEyes bool) approvala
 	default:
 		return approvalapi.ApprovalStrategySimple
 	}
+}
+
+// withdrawPendingApprovalRequests deletes the ApprovalRequests this Listener
+// controls that still wait for a decision (Pending or Semigranted) and clears
+// the status refs to them. A request that is already being deleted is not
+// deleted again. Granted and rejected requests and all Approvals are kept, so
+// the Listener resumes on these decisions once it requests approval again.
+// Every request is attempted; delete errors are joined and returned.
+func (h *ListenerHandler) withdrawPendingApprovalRequests(ctx context.Context, listener *spectrev1.Listener) error {
+	c := cclient.ClientFromContextOrDie(ctx)
+	requests := &approvalapi.ApprovalRequestList{}
+	if err := c.List(ctx, requests, cclient.OwnedBy(listener)...); err != nil {
+		return errors.Wrap(err, "failed to list owned ApprovalRequests")
+	}
+	var errs error
+	for i := range requests.Items {
+		ar := &requests.Items[i]
+		state := ar.Spec.State
+		if !metav1.IsControlledBy(ar, listener) ||
+			(state != approvalapi.ApprovalStatePending && state != approvalapi.ApprovalStateSemigranted) {
+			continue
+		}
+		name, namespace := ar.Name, ar.Namespace
+		// A finalizer keeps a deleted request Terminating; deleting it again on
+		// every pass could only fail on a stale resourceVersion.
+		if ar.DeletionTimestamp == nil {
+			// Snapshot identity before Delete: the scoped client re-reads into ar.
+			uid, rv := ar.UID, ar.ResourceVersion
+			precond := client.Preconditions(metav1.Preconditions{UID: &uid, ResourceVersion: &rv})
+			switch err := c.Delete(ctx, ar, precond); {
+			case err == nil:
+				log.FromContext(ctx).Info("Withdrew pending ApprovalRequest", "approvalRequest", name, "state", state)
+			case !apierrors.IsNotFound(err):
+				errs = stderrors.Join(errs, errors.Wrapf(err, "failed to withdraw ApprovalRequest %s/%s", namespace, name))
+				continue
+			}
+		}
+		for _, ref := range []**ctypes.ObjectRef{&listener.Status.ProviderApprovalRequest, &listener.Status.ConsumerApprovalRequest} {
+			if *ref != nil && (*ref).Name == name && (*ref).Namespace == namespace {
+				*ref = nil
+			}
+		}
+	}
+	return errs
 }

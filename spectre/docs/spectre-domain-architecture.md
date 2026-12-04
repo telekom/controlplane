@@ -119,8 +119,10 @@ Reconciles `Listener` resources. Each Listener represents one consumer-to-provid
 | **PubSub** | `Publisher` | creates (shared) | Creates the zone's shared Publisher for `de.telekom.ei.listener` on first use; the bridge Subscribers of all Listeners in the zone reference it, so no single Listener owns it |
 | **PubSub** | `EventStore` | reads | Resolves the capture and delivery zones' EventStores and their environment |
 | **Event** | `EventConfig` | reads | Resolves capture and delivery placement: mesh, `status.callbackUrl`, `status.proxyCallbackUrls` |
-| **Approval** | `ApprovalRequest` | creates/owns | Two keyed gates, one decided by the provider and one by the consumer, capturing consumer, provider, path, delivery mode, callback, and filters |
+| **Approval** | `ApprovalRequest` | creates/owns | Two keyed gates, one decided by the provider and one by the consumer, capturing consumer, provider, path, delivery mode, callback, and filters. Requests still waiting for a decision, including one with only the first FourEyes approval, are withdrawn when the consumer's ApiSubscription is missing and must be decided again |
 | **Approval** | `Approval` | reads | Reads the decision of each gate; both must be granted. The Approval domain creates it with the Listener as owner |
+| **API** | `ApiExposure` | reads | Verifies the provider binding and the exact basePath |
+| **API** | `ApiSubscription` | reads | Requires the consumer's local ApiSubscription for the path |
 
 ## Ownership Model
 
@@ -143,7 +145,7 @@ Spectre creates child resources (Publishers, Subscribers, RouteListeners) in the
 - **Deletion order**: Subscriber -> Publisher -> EventStore. A Publisher is retained until all referencing Subscribers have finalized.
 - **Listener Publisher**: the bridge Subscribers of all Listeners in a zone share one Publisher for `de.telekom.ei.listener`. It is created on first use and kept, also after the last Listener in the zone is gone.
 - **Pass-through and failover listeners** are rejected at reconciliation time.
-- **Placement**: capture runs in the consumer zone, else the provider zone; delivery always runs in the observer zone. The result is recorded in `status.appliedPlacement`. When placement fails for good, the Listener is Blocked and its capture is drained; the reason is in `status.draining.reason`.
+- **Placement**: capture runs in the consumer zone, else the provider zone; delivery always runs in the observer zone. The result is recorded in `status.appliedPlacement`. When placement or the consumer subscription check fails for good, the Listener is Blocked and its capture is drained; the reason is in `status.draining.reason`. While capture is applied, the subscription check runs from persisted state before topology resolution, so a missing subscription drains capture even when an Application, zone or placement is not ready; a deleted Application keeps its grace period first. A consumer reference without namespace means the environment namespace; the subscription's requestor must name the consumer's namespace explicitly.
 - **Circuit-breaker routes** are supported; the circuit-breaker upstream keeps the Jumper `/listener` path.
 - **SSE delivery** works in local and proxy zones. Each SSE Route serves the canonical path `/horizon/sse/v1/de.telekom.ei.listener.<appId>` first (it drives `api_base_path`) and the legacy alias `/spectre-sse/<appId>`, both to the same upstream and subscription. `status.sseUrl` holds the canonical URL on the app zone's gateway including the subscription ID; the SpectreApplication is Ready only once it is set and every SSE Route is Ready. The alias does not cover legacy hostnames/TLS or hash-shortened app IDs of very long team names. Paths match by prefix, so a request for an app without its own Route can land on the Route of an app whose ID is a prefix of it; Pulsar then answers 404 because it enforces the subscriber identity.
 - **Callback traffic** is Gateway-mediated: the Subscriber's callback URL is constructed from `EventConfig.Status.CallbackURL`, routing through the Gateway's callback route.
@@ -166,4 +168,4 @@ The Spectre operator registers API types from **9 domains** (including itself):
 | **Application** | `application.cp.ei.telekom.de` | Application |
 | **Admin** | `admin.cp.ei.telekom.de` | Zone |
 | **Identity** | `identity.cp.ei.telekom.de` | Realm |
-| **API** | `api.cp.ei.telekom.de` | ApiExposure |
+| **API** | `api.cp.ei.telekom.de` | ApiExposure, ApiSubscription |
