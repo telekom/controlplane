@@ -279,7 +279,36 @@ var _ = Describe("Zone Webhook", func() {
 			cleanup()
 		})
 
+		DescribeTable("rejects dry runs without an environment label", func(operation admissionv1.Operation) {
+			obj := newValidZone()
+			delete(obj.Labels, config.EnvironmentLabelKey)
+			oldZone, err := json.Marshal(newValidZone())
+			Expect(err).NotTo(HaveOccurred())
+			dryRun := true
+			dryCtx := admission.NewContextWithRequest(ctx, admission.Request{AdmissionRequest: admissionv1.AdmissionRequest{
+				Operation: operation, DryRun: &dryRun, OldObject: runtime.RawExtension{Raw: oldZone},
+			}})
+
+			Expect(defaulter.Default(dryCtx, obj)).To(MatchError(ContainSubstring("environment label is required")))
+			Expect(obj.Spec.IdentityProviders[0].Admin.Password).To(BeEmpty())
+			Expect(obj.Spec.Redis.Password).To(BeEmpty())
+		},
+			Entry("create", admissionv1.Create),
+			Entry("update", admissionv1.Update),
+		)
+
 		Context("on CREATE", func() {
+			It("does not generate or onboard secrets during a dry run", func() {
+				dryRun := true
+				dryCtx := admission.NewContextWithRequest(ctx, admission.Request{AdmissionRequest: admissionv1.AdmissionRequest{DryRun: &dryRun}})
+				obj := newValidZone()
+				obj.Spec.Redis.Password = "provided"
+
+				Expect(defaulter.Default(dryCtx, obj)).To(Succeed())
+				Expect(obj.Spec.IdentityProviders[0].Admin.Password).To(BeEmpty())
+				Expect(obj.Spec.Redis.Password).To(Equal("provided"))
+			})
+
 			It("onboards the identity provider but never gateway admin credentials", func() {
 				obj := newValidZone()
 				obj.Spec.Gateways = append(obj.Spec.Gateways, adminv1.GatewayConfig{

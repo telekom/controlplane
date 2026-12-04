@@ -10,6 +10,8 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/mock"
+	admissionv1 "k8s.io/api/admission/v1"
+	"sigs.k8s.io/controller-runtime/pkg/webhook/admission"
 
 	adminv1 "github.com/telekom/controlplane/admin/api/v1"
 	organizationv1 "github.com/telekom/controlplane/organization/api/v1"
@@ -19,6 +21,17 @@ import (
 
 	. "github.com/onsi/gomega"
 )
+
+func TestMutateSecretDryRun(t *testing.T) {
+	g := NewWithT(t)
+	dryRun := true
+	ctx := admission.NewContextWithRequest(context.Background(), admission.Request{AdmissionRequest: admissionv1.AdmissionRequest{DryRun: &dryRun}})
+	team := &organizationv1.Team{Spec: organizationv1.TeamSpec{Secret: "rotate"}}
+
+	g.Expect(MutateSecret(ctx, "env", team, nil)).To(Succeed())
+	g.Expect(team.Spec.Secret).To(Equal("rotate"))
+	g.Expect(team.Spec.TeamToken).To(BeEmpty())
+}
 
 func TestMutateSecret(t *testing.T) {
 	zone := &adminv1.Zone{

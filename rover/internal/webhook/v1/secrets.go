@@ -12,6 +12,7 @@ import (
 	"github.com/go-logr/logr"
 	"github.com/pkg/errors"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
+	"sigs.k8s.io/controller-runtime/pkg/webhook/admission"
 
 	"github.com/telekom/controlplane/common/pkg/config"
 	"github.com/telekom/controlplane/common/pkg/controller"
@@ -316,6 +317,9 @@ func OnboardApplication(ctx context.Context, rover *roverv1.Rover, secretManager
 	parts := strings.SplitN(rover.GetNamespace(), "--", 2)
 	if len(parts) != 2 {
 		return apierrors.NewBadRequest("namespace must be in the format <envName>--<teamId>>")
+	}
+	if req, err := admission.RequestFromContext(ctx); err == nil && req.DryRun != nil && *req.DryRun {
+		return nil
 	}
 	teamId := parts[1]
 	appId := rover.GetName()
