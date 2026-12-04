@@ -1,3 +1,10 @@
+# [0.52.0](https://github.com/telekom/controlplane/compare/v0.51.1...v0.52.0) (2026-12-04)
+
+
+### Features
+
+* **gateway:** add migration mode for the Kong takeover ([#876](https://github.com/telekom/controlplane/issues/876)) ([d2a4e44](https://github.com/telekom/controlplane/commit/d2a4e44974d8e9bc4a483c6561de24800d42ec19))
+
 ## [0.51.1](https://github.com/telekom/controlplane/compare/v0.51.0...v0.51.1) (2026-12-04)
 
 
