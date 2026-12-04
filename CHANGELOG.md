@@ -1,3 +1,10 @@
+## [0.51.1](https://github.com/telekom/controlplane/compare/v0.51.0...v0.51.1) (2026-12-04)
+
+
+### Bug Fixes
+
+* **spectre:** block listeners whose consumer has no api subscription ([#889](https://github.com/telekom/controlplane/issues/889)) ([717b670](https://github.com/telekom/controlplane/commit/717b6702a11321ef8f5b734d5ec4ec1c636a2ae4))
+
 # [0.51.0](https://github.com/telekom/controlplane/compare/v0.50.0...v0.51.0) (2026-12-01)
 
 
