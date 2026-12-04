@@ -1,0 +1,14 @@
+.github/ci/module-graph.json
+  h_65f5d22af11f8f 190-191
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "f84e52e1c7ffd952c46654e0bf982b344c1a1604",
+  "prompts": {},
+  "humans": {
+    "h_65f5d22af11f8f": {
+      "author": "Miká Juznik <mika.juznik@telekom.de>"
+    }
+  }
+}
