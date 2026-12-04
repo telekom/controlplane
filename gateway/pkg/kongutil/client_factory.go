@@ -9,16 +9,19 @@ import (
 	"errors"
 	"fmt"
 	"net/url"
+	"sync"
 
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	"github.com/telekom/controlplane/common-server/pkg/client/metrics"
 	"github.com/telekom/controlplane/common-server/pkg/client/tlsclient"
 	"github.com/telekom/controlplane/common/pkg/cabundle"
+	"github.com/telekom/controlplane/common/pkg/changeset"
 	"github.com/telekom/controlplane/common/pkg/errors/ctrlerrors"
 	gatewayv1 "github.com/telekom/controlplane/gateway/api/v1"
 	kong "github.com/telekom/controlplane/gateway/pkg/kong/api"
 	kongclient "github.com/telekom/controlplane/gateway/pkg/kong/client"
+	"github.com/telekom/controlplane/gateway/pkg/kong/legacy"
 )
 
 type GatewayAdminConfig interface {
@@ -65,6 +68,38 @@ const (
 	profileName  = "gateway"
 	ownerKind    = "gateway.cp.ei.telekom.de/Gateway"
 )
+
+var (
+	migrator      legacy.Migrator = legacy.None()
+	gate          *changeset.Gate
+	migratorMutex sync.RWMutex
+)
+
+// SetMigrator sets the legacy Migrator injected into every Kong client created afterwards.
+// It is called once at startup; the factory caches HTTP transports, not Kong clients.
+func SetMigrator(m legacy.Migrator) {
+	migratorMutex.Lock()
+	defer migratorMutex.Unlock()
+	if m == nil {
+		m = legacy.None()
+	}
+	migrator = m
+}
+
+// SetGate sets the gate of the change pipeline for every Kong client created afterwards.
+// nil makes the clients write to Kong directly.
+func SetGate(g *changeset.Gate) {
+	migratorMutex.Lock()
+	defer migratorMutex.Unlock()
+	gate = g
+}
+
+// Gate returns the gate set by SetGate, or nil.
+func Gate() *changeset.Gate {
+	migratorMutex.RLock()
+	defer migratorMutex.RUnlock()
+	return gate
+}
 
 // profile holds the HTTP settings of all Gateway admin API clients.
 func profile() tlsclient.Profile {
@@ -138,7 +173,10 @@ func (f *ClientFactory) ClientFor(ctx context.Context, gw *gatewayv1.Gateway) (k
 		lease.Release()
 		return nil, nil, fmt.Errorf("creating kong client: %w", err)
 	}
-	return kongclient.NewKongClient(apiClient), lease.Release, nil
+	migratorMutex.RLock()
+	m, g := migrator, gate
+	migratorMutex.RUnlock()
+	return kongclient.NewKongClient(apiClient, kongclient.WithMigrator(m), kongclient.WithGate(g)), lease.Release, nil
 }
 
 func (f *ClientFactory) acquire(ctx context.Context, gw *gatewayv1.Gateway) (*tlsclient.Lease, error) {

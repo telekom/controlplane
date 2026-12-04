@@ -27,6 +27,15 @@ type ConsumerStatus struct {
 	// +optional
 	Conditions []metav1.Condition `json:"conditions,omitempty" patchStrategy:"merge" patchMergeKey:"type" protobuf:"bytes,1,rep,name=conditions"`
 	Properties map[string]string  `json:"properties,omitempty"`
+
+	// Migration is the pending Kong change that Migration Mode blocked. It is set only
+	// while the change is blocked.
+	// +optional
+	Migration *types.MigrationStatus `json:"migration,omitempty"`
+
+	// LastAppliedChanges records the last Kong change that was written.
+	// +optional
+	LastAppliedChanges *types.AppliedChanges `json:"lastAppliedChanges,omitempty"`
 }
 
 // +kubebuilder:object:root=true
@@ -99,4 +108,14 @@ func (c *ConsumerList) GetItems() []types.Object {
 		items[i] = &c.Items[i]
 	}
 	return items
+}
+
+// SetMigrationStatus sets the pending Kong change that Migration Mode blocked.
+func (g *Consumer) SetMigrationStatus(status *types.MigrationStatus) {
+	g.Status.Migration = status
+}
+
+// SetLastAppliedChanges records the last Kong change that was written.
+func (g *Consumer) SetLastAppliedChanges(applied *types.AppliedChanges) {
+	g.Status.LastAppliedChanges = applied
 }

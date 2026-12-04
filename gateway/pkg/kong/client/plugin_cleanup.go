@@ -8,7 +8,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"net/http"
 	"slices"
 	"strings"
 
@@ -41,12 +40,18 @@ func (c *kongClient) CleanupPlugins(ctx context.Context, route CustomRoute, cons
 	}
 
 	scope := cleanupScope{env: contextutil.EnvFromContextOrDie(ctx), kind: parentRoute}
+	parentRef := ""
 	if route != nil {
 		scope.name = route.GetName()
+		parentRef = scope.name
+		if routeID := boundRouteID(route); routeID != "" {
+			parentRef = routeID
+		}
 	} else {
 		scope.kind, scope.name = parentConsumer, consumer.GetConsumerName()
+		parentRef = scope.name
 	}
-	parentID, err := resolveParentID(ctx, c.client, scope.kind, scope.name)
+	parentID, err := resolveParentID(ctx, c.client, scope.kind, parentRef)
 	if err != nil {
 		return fmt.Errorf("failed to resolve cleanup scope: %w", err)
 	}
@@ -57,7 +62,7 @@ func (c *kongClient) CleanupPlugins(ctx context.Context, route CustomRoute, cons
 		return fmt.Errorf("failed to list plugins: %w", err)
 	}
 
-	var obsolete []string
+	var obsolete []*kong.Plugin
 	for i := range kongPlugins {
 		plugin := &kongPlugins[i]
 		if slices.Contains(desiredIds, valueOrZero(plugin.Id)) {
@@ -66,7 +71,7 @@ func (c *kongClient) CleanupPlugins(ctx context.Context, route CustomRoute, cons
 		if err := checkPlugin(plugin); err != nil {
 			return fmt.Errorf("failed to classify plugins: %w", err)
 		}
-		if slices.Contains(obsolete, *plugin.Id) {
+		if slices.ContainsFunc(obsolete, func(p *kong.Plugin) bool { return *p.Id == *plugin.Id }) {
 			return fmt.Errorf("failed to classify plugins: id %s is listed more than once", *plugin.Id)
 		}
 		owned, err := scope.owns(ctx, c.client, plugin)
@@ -77,23 +82,32 @@ func (c *kongClient) CleanupPlugins(ctx context.Context, route CustomRoute, cons
 			log.V(1).Info("skipping plugin without provable ownership", "id", *plugin.Id, "name", valueOrZero(plugin.Name))
 			continue
 		}
-		obsolete = append(obsolete, *plugin.Id)
+		obsolete = append(obsolete, plugin)
 	}
-	slices.Sort(obsolete)
+	slices.SortFunc(obsolete, func(a, b *kong.Plugin) int { return strings.Compare(*a.Id, *b.Id) })
 
 	log.Info("cleaning up plugins", "found", len(kongPlugins), "expected", len(desiredIds), "obsolete", len(obsolete))
 
-	for _, id := range obsolete {
-		log.V(1).Info("deleting plugin", "id", id)
-		response, err := c.client.DeletePluginWithResponse(ctx, id)
-		if err != nil {
-			return fmt.Errorf("failed to delete plugin %s: %w", id, HandleClientError(err))
-		}
-		if err := CheckStatusCode(response, http.StatusOK, http.StatusNoContent, http.StatusNotFound); err != nil {
-			return fmt.Errorf("failed to delete plugin %s (%d): %s: %w", id, response.StatusCode(), summarizeBody(response.Body), err)
+	for _, plugin := range obsolete {
+		if err := c.deletePlugin(ctx, plugin, tagParents(valueOrZero(plugin.Tags))); err != nil {
+			return err
 		}
 	}
 	return nil
+}
+
+// tagParents names the route and the consumer of a plugin by its ownership tags.
+func tagParents(tags []string) map[string]string {
+	parents := map[string]string{}
+	for _, kind := range []string{parentRoute, parentConsumer} {
+		if values := tagValues(tags, kind); len(values) == 1 && values[0] != noConsumer {
+			parents[kind] = values[0]
+		}
+	}
+	if len(parents) == 0 {
+		return nil
+	}
+	return parents
 }
 
 // cleanupScope is the route or consumer whose obsolete plugins are removed.
@@ -121,8 +135,8 @@ func (s *cleanupScope) owns(ctx context.Context, api KongAdminApi, plugin *kong.
 	if len(consumers) != 1 {
 		return false, nil
 	}
-	if consumers[0] == "none" || plugin.Consumer == nil {
-		return consumers[0] == "none" && plugin.Consumer == nil, nil
+	if consumers[0] == noConsumer || plugin.Consumer == nil {
+		return consumers[0] == noConsumer && plugin.Consumer == nil, nil
 	}
 	consumerID, found, err := lookupParentID(ctx, api, parentConsumer, consumers[0])
 	if err != nil {

@@ -5,8 +5,6 @@
 package client
 
 import (
-	"context"
-	"errors"
 	"reflect"
 
 	"github.com/emirpasic/gods/sets/hashset"
@@ -14,121 +12,6 @@ import (
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
 )
-
-type (
-	stubRequest  struct{ Value string }
-	stubResponse struct{ Value string }
-)
-
-// stubEntity is a minimal entity used to exercise the reconcile driver on its own.
-type stubEntity struct {
-	current   *stubResponse
-	found     bool
-	getErr    error
-	projected *stubRequest
-	projErr   error
-	writes    *int
-	equal     func(desired, current stubRequest) bool
-}
-
-func (e *stubEntity) Name() string { return "stub" }
-
-func (e *stubEntity) Get(context.Context) (*stubResponse, bool, error) {
-	return e.current, e.found, e.getErr
-}
-
-func (e *stubEntity) Project(current *stubResponse) (stubRequest, error) {
-	if e.projErr != nil {
-		return stubRequest{}, e.projErr
-	}
-	if e.projected != nil {
-		return *e.projected, nil
-	}
-	return stubRequest{Value: current.Value}, nil
-}
-
-func (e *stubEntity) Write(_ context.Context, desired *stubRequest) (*stubResponse, error) {
-	*e.writes++
-	return &stubResponse{Value: desired.Value}, nil
-}
-
-// comparingStubEntity adds the optional comparer capability.
-type comparingStubEntity struct{ *stubEntity }
-
-func (e comparingStubEntity) Equal(desired, current stubRequest) bool {
-	return e.equal(desired, current)
-}
-
-var _ = Describe("reconcile", func() {
-	var writes int
-
-	BeforeEach(func() { writes = 0 })
-
-	It("skips the write when the projected state matches", func() {
-		got, changed, err := reconcile(context.Background(),
-			&stubEntity{current: &stubResponse{Value: "same"}, found: true, writes: &writes},
-			stubRequest{Value: "same"})
-
-		Expect(err).NotTo(HaveOccurred())
-		Expect(got.Value).To(Equal("same"))
-		Expect(changed).To(BeFalse())
-		Expect(writes).To(BeZero())
-	})
-
-	It("writes when the entity is absent", func() {
-		_, changed, err := reconcile(context.Background(),
-			&stubEntity{found: false, projErr: errors.New("projection must not run"), writes: &writes},
-			stubRequest{Value: "desired"})
-
-		Expect(err).NotTo(HaveOccurred())
-		Expect(changed).To(BeTrue())
-		Expect(writes).To(Equal(1))
-	})
-
-	It("writes when the projected state differs", func() {
-		_, changed, err := reconcile(context.Background(),
-			&stubEntity{current: &stubResponse{Value: "old"}, found: true, writes: &writes},
-			stubRequest{Value: "desired"})
-
-		Expect(err).NotTo(HaveOccurred())
-		Expect(changed).To(BeTrue())
-		Expect(writes).To(Equal(1))
-	})
-
-	It("does not write when reading fails", func() {
-		readErr := errors.New("read failed")
-
-		_, _, err := reconcile(context.Background(),
-			&stubEntity{getErr: readErr, writes: &writes}, stubRequest{})
-
-		Expect(err).To(MatchError(readErr))
-		Expect(writes).To(BeZero())
-	})
-
-	It("does not write when projecting fails", func() {
-		projErr := errors.New("projection failed")
-
-		_, _, err := reconcile(context.Background(),
-			&stubEntity{current: &stubResponse{}, found: true, projErr: projErr, writes: &writes},
-			stubRequest{})
-
-		Expect(err).To(MatchError(projErr))
-		Expect(writes).To(BeZero())
-	})
-
-	It("uses the entity comparison when the entity provides one", func() {
-		entity := comparingStubEntity{&stubEntity{
-			current: &stubResponse{Value: "old"}, found: true, writes: &writes,
-			equal: func(_, _ stubRequest) bool { return true },
-		}}
-
-		_, changed, err := reconcile(context.Background(), entity, stubRequest{Value: "desired"})
-
-		Expect(err).NotTo(HaveOccurred())
-		Expect(changed).To(BeFalse())
-		Expect(writes).To(BeZero())
-	})
-})
 
 var _ = Describe("normalizeSet", func() {
 	It("sorts and removes duplicates without mutating the input", func() {

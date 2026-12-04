@@ -13,6 +13,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	ctrllog "sigs.k8s.io/controller-runtime/pkg/log"
 
+	"github.com/telekom/controlplane/common/pkg/changeset"
 	cc "github.com/telekom/controlplane/common/pkg/client"
 	"github.com/telekom/controlplane/common/pkg/condition"
 	"github.com/telekom/controlplane/common/pkg/controller"
@@ -34,11 +35,54 @@ type RouteHandler struct {
 }
 
 func (h *RouteHandler) CreateOrUpdate(ctx context.Context, route *gatewayv1.Route) error {
+	// The Kong changes of the Route are planned, decided on as one bundle and only then written.
+	if err := changeset.Run(ctx, kongutil.Gate(), route, "Route", h.reconcileKong); err != nil {
+		return err
+	}
+
+	route.SetCondition(condition.NewReadyCondition("RouteProcessed", "Route processed successfully"))
+	route.SetCondition(condition.NewDoneProcessingCondition("Route processed successfully"))
+
+	return nil
+}
+
+// reconcileKong builds the Kong entities of route and records its consumers in the status.
+// In a ctx with a plan, it records the Kong changes without writing them.
+func (h *RouteHandler) reconcileKong(ctx context.Context, route *gatewayv1.Route) error {
+	builder, err := h.build(ctx, route)
+	if err != nil {
+		return err
+	}
+	ctrllog.FromContext(ctx).V(1).Info("route properties are", "properties", route.Status.Properties)
+
+	// Reset the consumers list to only contain the current consumer names
+	route.Status.Consumers = []string{}
+	allowedConsumers := builder.GetAllowedConsumers()
+	cmpFunc := func(a, b *gatewayv1.ConsumeRoute) int {
+		return cmp.Compare(a.Name, b.Name)
+	}
+	slices.SortStableFunc(allowedConsumers, cmpFunc)
+
+	for _, consumer := range allowedConsumers {
+		// We needed all consumers for real-routes to construct the JumperConfig,
+		// but we only want to add the consumers that are actually consuming this route
+		// to the route status.
+		if consumer.Spec.Route.Equals(route) {
+			route.Status.Consumers = append(route.Status.Consumers, consumer.Spec.ConsumerName)
+		}
+	}
+	return nil
+}
+
+// build builds the Kong entities of route. In a ctx with a plan, it records them without
+// writing.
+func (h *RouteHandler) build(ctx context.Context, route *gatewayv1.Route) (features.FeaturesBuilder, error) {
 	log := ctrllog.FromContext(ctx)
+	// The common controller puts a client scoped to the Route's environment into ctx.
 	kubeClient := cc.ClientFromContextOrDie(ctx)
 	builder, release, err := h.newFeatureBuilder(ctx, route)
 	if err != nil {
-		return errors.Wrap(err, "failed to create feature builder")
+		return nil, errors.Wrap(err, "failed to create feature builder")
 	}
 	defer release()
 
@@ -69,7 +113,7 @@ func (h *RouteHandler) CreateOrUpdate(ctx context.Context, route *gatewayv1.Rout
 
 		err = kubeClient.List(ctx, routeConsumers, listOpts...)
 		if err != nil {
-			return errors.Wrap(err, "failed to list route consumers")
+			return nil, errors.Wrap(err, "failed to list route consumers")
 		}
 
 		for i := range routeConsumers.Items {
@@ -91,8 +135,11 @@ func (h *RouteHandler) CreateOrUpdate(ctx context.Context, route *gatewayv1.Rout
 			if err := kubeClient.List(ctx, routeListeners, client.MatchingFields{
 				"spec.route": types.ObjectRefFromObject(route).String(),
 			}); err != nil {
-				return errors.Wrap(err, "failed to list route listeners")
+				return nil, errors.Wrap(err, "failed to list route listeners")
 			}
+			slices.SortFunc(routeListeners.Items, func(a, b gatewayv1.RouteListener) int {
+				return cmp.Compare(a.Name, b.Name)
+			})
 			for i := range routeListeners.Items {
 				if controller.IsBeingDeleted(&routeListeners.Items[i]) {
 					continue
@@ -103,38 +150,26 @@ func (h *RouteHandler) CreateOrUpdate(ctx context.Context, route *gatewayv1.Rout
 	}
 
 	if err := builder.Build(ctx); err != nil {
-		return errors.Wrap(err, "failed to build route")
+		return nil, errors.Wrap(err, "failed to build route")
 	}
-	log.V(1).Info("route properties are", "properties", route.Status.Properties)
-
-	// Reset the consumers list to only contain the current consumer names
-	route.Status.Consumers = []string{}
-	allowedConsumers := builder.GetAllowedConsumers()
-	cmpFunc := func(a, b *gatewayv1.ConsumeRoute) int {
-		return cmp.Compare(a.Name, b.Name)
-	}
-	slices.SortStableFunc(allowedConsumers, cmpFunc)
-
-	for _, consumer := range allowedConsumers {
-		// We needed all consumers for real-routes to construct the JumperConfig,
-		// but we only want to add the consumers that are actually consuming this route
-		// to the route status.
-		if consumer.Spec.Route.Equals(route) {
-			route.Status.Consumers = append(route.Status.Consumers, consumer.Spec.ConsumerName)
-		}
-	}
-
-	route.SetCondition(condition.NewReadyCondition("RouteProcessed", "Route processed successfully"))
-	route.SetCondition(condition.NewDoneProcessingCondition("Route processed successfully"))
-
-	return nil
+	return builder, nil
 }
 
 func (h *RouteHandler) Delete(ctx context.Context, route *gatewayv1.Route) error {
-	_, gateway, err := gatewayhandler.GetGatewayByRef(ctx, route.Spec.GatewayRef, true)
+	ready, gateway, err := gatewayhandler.GetGatewayByRef(ctx, route.Spec.GatewayRef, true)
 	if err != nil {
 		return err
 	}
+	if !ready {
+		return ctrlerrors.BlockedErrorf("gateway %q is not ready", route.Spec.GatewayRef.Name)
+	}
+	// Without a prefix, the Kong client would look the entities up by metadata.name only and
+	// leave the prefixed ones behind, so a Route moved to an unprefixed Gateway keeps its prefix.
+	prefix := gateway.Spec.NamePrefix
+	if prefix == "" {
+		prefix = features.RecordedNamePrefix(route)
+	}
+	route.SetNamePrefix(prefix)
 
 	kc, release, err := kongutil.GetClientFor(ctx, h.KongClients, gateway)
 	if err != nil {
@@ -142,12 +177,12 @@ func (h *RouteHandler) Delete(ctx context.Context, route *gatewayv1.Route) error
 	}
 	defer release()
 
-	err = kc.DeleteRoute(ctx, route)
-	if err != nil {
-		return errors.Wrap(err, "failed to delete route")
-	}
-
-	return nil
+	return changeset.Run(ctx, kongutil.Gate(), route, "Route", func(ctx context.Context, target *gatewayv1.Route) error {
+		if err := kc.DeleteRoute(ctx, target); err != nil {
+			return errors.Wrap(err, "failed to delete route")
+		}
+		return nil
+	})
 }
 
 // newFeatureBuilder returns a builder using a leased Kong client and the
@@ -160,6 +195,14 @@ func (h *RouteHandler) newFeatureBuilder(ctx context.Context, route *gatewayv1.R
 	if !ready {
 		return nil, nil, ctrlerrors.BlockedErrorf("gateway %q is not ready", route.Spec.GatewayRef.Name)
 	}
+	// The Kong names of the Route use the prefix of its Gateway. A removed prefix is not
+	// followed: the unprefixed lookup ignores the stored IDs and would create a second set of
+	// Kong entities beside the prefixed ones.
+	if recorded := features.RecordedNamePrefix(route); recorded != "" && gateway.Spec.NamePrefix == "" {
+		return nil, nil, ctrlerrors.BlockedErrorf("route was built with name prefix %q, but gateway %q has none; moving a route to a gateway without name prefix is not supported",
+			recorded, gateway.Name)
+	}
+	route.SetNamePrefix(gateway.Spec.NamePrefix)
 
 	kc, release, err := kongutil.GetClientFor(ctx, h.KongClients, gateway)
 	if err != nil {
