@@ -6,6 +6,7 @@ package apispecification
 
 import (
 	"context"
+	"strings"
 
 	"github.com/pkg/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -16,6 +17,7 @@ import (
 	"github.com/telekom/controlplane/common/pkg/condition"
 	"github.com/telekom/controlplane/common/pkg/handler"
 	"github.com/telekom/controlplane/common/pkg/types"
+	"github.com/telekom/controlplane/common/pkg/util/contextutil"
 	"github.com/telekom/controlplane/common/pkg/util/labelutil"
 	roverv1 "github.com/telekom/controlplane/rover/api/v1"
 )
@@ -25,7 +27,8 @@ var _ handler.Handler[*roverv1.ApiSpecification] = (*ApiSpecificationHandler)(ni
 // ApiSpecificationHandler reconciles ApiSpecification resources.
 // Linting is enforced by rover-server at upload time; specs that fail linting
 // in block mode are rejected and never stored in the cluster.
-// This handler creates the downstream Api resource unconditionally.
+// This handler creates the downstream Api resource unconditionally and is its only writer:
+// it also carries the file references and generations of the ApiChangelog and Roadmap that describe this specification.
 type ApiSpecificationHandler struct{}
 
 func (h *ApiSpecificationHandler) CreateOrUpdate(ctx context.Context, apiSpec *roverv1.ApiSpecification) error {
@@ -48,6 +51,17 @@ func (h *ApiSpecificationHandler) createOrUpdateApi(ctx context.Context, apiSpec
 		},
 	}
 
+	docs, err := findDocuments(ctx, c, apiSpec)
+	if err != nil {
+		return err
+	}
+	if len(docs.Ignored) > 0 {
+		if recorder, ok := contextutil.RecoderFromContext(ctx); ok {
+			recorder.Eventf(apiSpec, "Warning", "DuplicateDocuments",
+				"Several changelogs or roadmaps describe this specification; ignoring %s", strings.Join(docs.Ignored, ", "))
+		}
+	}
+
 	apiSpec.Status.Api = *types.ObjectRefFromObject(api)
 
 	mutator := func() error {
@@ -67,12 +81,14 @@ func (h *ApiSpecificationHandler) createOrUpdateApi(ctx context.Context, apiSpec
 			Oauth2Scopes:  apiSpec.Spec.Oauth2Scopes,
 			XVendor:       apiSpec.Spec.XVendor,
 			Specification: apiSpec.Spec.Specification,
+			Changelog:     docs.Changelog,
+			Roadmap:       docs.Roadmap,
 		}
 
 		return nil
 	}
 
-	_, err := c.CreateOrUpdate(ctx, api, mutator)
+	_, err = c.CreateOrUpdate(ctx, api, mutator)
 	if err != nil {
 		return errors.Wrap(err, "failed to create or update api")
 	}

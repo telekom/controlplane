@@ -83,10 +83,43 @@ func (r *Repository) Upsert(ctx context.Context, data *ApiData) error {
 		create.SetSpecification(data.Specification)
 	}
 
-	apiID, upsertErr := create.
+	create.SetChangelogGeneration(data.Changelog.LastKnownGeneration).
+		SetRoadmapGeneration(data.Roadmap.LastKnownGeneration)
+
+	if data.Changelog.FileRef != "" {
+		create.SetChangelogFileRef(data.Changelog.FileRef)
+	}
+	if data.Changelog.RefName != "" {
+		create.SetChangelogRefName(data.Changelog.RefName).
+			SetChangelogRefNamespace(data.Changelog.RefNamespace)
+	}
+
+	if data.Roadmap.FileRef != "" {
+		create.SetRoadmapFileRef(data.Roadmap.FileRef)
+	}
+	if data.Roadmap.RefName != "" {
+		create.SetRoadmapRefName(data.Roadmap.RefName).
+			SetRoadmapRefNamespace(data.Roadmap.RefNamespace)
+	}
+
+	upsert := create.
 		OnConflictColumns(entapi.FieldBasePath, entapi.OwnerColumn).
-		UpdateNewValues().
-		ID(ctx)
+		UpdateNewValues()
+	// UpdateNewValues only writes the fields that are set, so removed documents are cleared explicitly.
+	if data.Changelog.FileRef == "" {
+		upsert = upsert.ClearChangelogFileRef()
+	}
+	if data.Changelog.RefName == "" {
+		upsert = upsert.ClearChangelogRefName().ClearChangelogRefNamespace()
+	}
+	if data.Roadmap.FileRef == "" {
+		upsert = upsert.ClearRoadmapFileRef()
+	}
+	if data.Roadmap.RefName == "" {
+		upsert = upsert.ClearRoadmapRefName().ClearRoadmapRefNamespace()
+	}
+
+	apiID, upsertErr := upsert.ID(ctx)
 	if upsertErr != nil {
 		return fmt.Errorf("upsert api %q (team %q): %w",
 			data.BasePath, data.TeamName, upsertErr)
@@ -108,6 +141,7 @@ func (r *Repository) Upsert(ctx context.Context, data *ApiData) error {
 
 		if _, err := r.client.ApiExposure.Update().
 			Where(
+				// audit:ignore 13-environment-isolation/unlabelled-write ApiExposures target the active Api by base path alone, cluster-wide by design (see comment above)
 				apiexposure.BasePathEQ(data.BasePath),
 				apiexposure.ActiveEQ(true),
 				apiexposure.Not(apiexposure.HasAPI()),
@@ -137,6 +171,7 @@ func (r *Repository) Delete(ctx context.Context, key ApiKey) error {
 	count, err := r.client.Api.Delete().
 		Where(
 			entapi.BasePathEQ(key.BasePath),
+			// audit:ignore 13-environment-isolation/unscoped-delete Api identity is base path plus owner team (ApiKey), not an environment; same scope as the Upsert
 			entapi.HasOwnerWith(team.NameEQ(key.TeamName)),
 		).
 		Exec(ctx)

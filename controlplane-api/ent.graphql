@@ -854,6 +854,14 @@ type Api implements Node {
   oauth2Scopes: [String!]
   xVendor: Boolean!
   """
+  Generation of the changelog resource the file ID was taken from. Changes when its content is updated.
+  """
+  changelogGeneration: Int!
+  """
+  Generation of the roadmap resource the file ID was taken from. Changes when its content is updated.
+  """
+  roadmapGeneration: Int!
+  """
   Only the oldest entry for a base path is active. Entries of other teams with the same base path are inactive. Filter on active to get one API per base path.
   """
   active: Boolean!
@@ -1627,6 +1635,64 @@ input ApiWhereInput {
   specificationNotNil: Boolean
   specificationEqualFold: String
   specificationContainsFold: String
+  """
+  changelog_file_ref field predicates
+  """
+  changelogFileRef: String
+  changelogFileRefNEQ: String
+  changelogFileRefIn: [String!]
+  changelogFileRefNotIn: [String!]
+  changelogFileRefGT: String
+  changelogFileRefGTE: String
+  changelogFileRefLT: String
+  changelogFileRefLTE: String
+  changelogFileRefContains: String
+  changelogFileRefHasPrefix: String
+  changelogFileRefHasSuffix: String
+  changelogFileRefIsNil: Boolean
+  changelogFileRefNotNil: Boolean
+  changelogFileRefEqualFold: String
+  changelogFileRefContainsFold: String
+  """
+  roadmap_file_ref field predicates
+  """
+  roadmapFileRef: String
+  roadmapFileRefNEQ: String
+  roadmapFileRefIn: [String!]
+  roadmapFileRefNotIn: [String!]
+  roadmapFileRefGT: String
+  roadmapFileRefGTE: String
+  roadmapFileRefLT: String
+  roadmapFileRefLTE: String
+  roadmapFileRefContains: String
+  roadmapFileRefHasPrefix: String
+  roadmapFileRefHasSuffix: String
+  roadmapFileRefIsNil: Boolean
+  roadmapFileRefNotNil: Boolean
+  roadmapFileRefEqualFold: String
+  roadmapFileRefContainsFold: String
+  """
+  changelog_generation field predicates
+  """
+  changelogGeneration: Int
+  changelogGenerationNEQ: Int
+  changelogGenerationIn: [Int!]
+  changelogGenerationNotIn: [Int!]
+  changelogGenerationGT: Int
+  changelogGenerationGTE: Int
+  changelogGenerationLT: Int
+  changelogGenerationLTE: Int
+  """
+  roadmap_generation field predicates
+  """
+  roadmapGeneration: Int
+  roadmapGenerationNEQ: Int
+  roadmapGenerationIn: [Int!]
+  roadmapGenerationNotIn: [Int!]
+  roadmapGenerationGT: Int
+  roadmapGenerationGTE: Int
+  roadmapGenerationLT: Int
+  roadmapGenerationLTE: Int
   """
   active field predicates
   """

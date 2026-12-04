@@ -227,21 +227,25 @@ type ComplexityRoot struct {
 	}
 
 	Api struct {
-		Active           func(childComplexity int) int
-		ActiveExposure   func(childComplexity int) int
-		BasePath         func(childComplexity int) int
-		Category         func(childComplexity int) int
-		CreatedAt        func(childComplexity int) int
-		ID               func(childComplexity int) int
-		LastModifiedAt   func(childComplexity int) int
-		Namespace        func(childComplexity int) int
-		Oauth2Scopes     func(childComplexity int) int
-		Owner            func(childComplexity int) int
-		SpecificationURL func(childComplexity int) int
-		StatusMessage    func(childComplexity int) int
-		StatusPhase      func(childComplexity int) int
-		Version          func(childComplexity int) int
-		XVendor          func(childComplexity int) int
+		Active              func(childComplexity int) int
+		ActiveExposure      func(childComplexity int) int
+		BasePath            func(childComplexity int) int
+		Category            func(childComplexity int) int
+		ChangelogGeneration func(childComplexity int) int
+		ChangelogURL        func(childComplexity int) int
+		CreatedAt           func(childComplexity int) int
+		ID                  func(childComplexity int) int
+		LastModifiedAt      func(childComplexity int) int
+		Namespace           func(childComplexity int) int
+		Oauth2Scopes        func(childComplexity int) int
+		Owner               func(childComplexity int) int
+		RoadmapGeneration   func(childComplexity int) int
+		RoadmapURL          func(childComplexity int) int
+		SpecificationURL    func(childComplexity int) int
+		StatusMessage       func(childComplexity int) int
+		StatusPhase         func(childComplexity int) int
+		Version             func(childComplexity int) int
+		XVendor             func(childComplexity int) int
 	}
 
 	ApiCategory struct {
@@ -1778,6 +1782,18 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Api.Category(childComplexity), true
+	case "Api.changelogGeneration":
+		if e.ComplexityRoot.Api.ChangelogGeneration == nil {
+			break
+		}
+
+		return e.ComplexityRoot.Api.ChangelogGeneration(childComplexity), true
+	case "Api.changelogUrl":
+		if e.ComplexityRoot.Api.ChangelogURL == nil {
+			break
+		}
+
+		return e.ComplexityRoot.Api.ChangelogURL(childComplexity), true
 	case "Api.createdAt":
 		if e.ComplexityRoot.Api.CreatedAt == nil {
 			break
@@ -1814,6 +1830,18 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Api.Owner(childComplexity), true
+	case "Api.roadmapGeneration":
+		if e.ComplexityRoot.Api.RoadmapGeneration == nil {
+			break
+		}
+
+		return e.ComplexityRoot.Api.RoadmapGeneration(childComplexity), true
+	case "Api.roadmapUrl":
+		if e.ComplexityRoot.Api.RoadmapURL == nil {
+			break
+		}
+
+		return e.ComplexityRoot.Api.RoadmapURL(childComplexity), true
 	case "Api.specificationUrl":
 		if e.ComplexityRoot.Api.SpecificationURL == nil {
 			break
@@ -6566,6 +6594,14 @@ type Api implements Node {
   oauth2Scopes: [String!]
   xVendor: Boolean!
   """
+  Generation of the changelog resource the file ID was taken from. Changes when its content is updated.
+  """
+  changelogGeneration: Int!
+  """
+  Generation of the roadmap resource the file ID was taken from. Changes when its content is updated.
+  """
+  roadmapGeneration: Int!
+  """
   Only the oldest entry for a base path is active. Entries of other teams with the same base path are inactive. Filter on active to get one API per base path.
   """
   active: Boolean!
@@ -7339,6 +7375,64 @@ input ApiWhereInput {
   specificationNotNil: Boolean
   specificationEqualFold: String
   specificationContainsFold: String
+  """
+  changelog_file_ref field predicates
+  """
+  changelogFileRef: String
+  changelogFileRefNEQ: String
+  changelogFileRefIn: [String!]
+  changelogFileRefNotIn: [String!]
+  changelogFileRefGT: String
+  changelogFileRefGTE: String
+  changelogFileRefLT: String
+  changelogFileRefLTE: String
+  changelogFileRefContains: String
+  changelogFileRefHasPrefix: String
+  changelogFileRefHasSuffix: String
+  changelogFileRefIsNil: Boolean
+  changelogFileRefNotNil: Boolean
+  changelogFileRefEqualFold: String
+  changelogFileRefContainsFold: String
+  """
+  roadmap_file_ref field predicates
+  """
+  roadmapFileRef: String
+  roadmapFileRefNEQ: String
+  roadmapFileRefIn: [String!]
+  roadmapFileRefNotIn: [String!]
+  roadmapFileRefGT: String
+  roadmapFileRefGTE: String
+  roadmapFileRefLT: String
+  roadmapFileRefLTE: String
+  roadmapFileRefContains: String
+  roadmapFileRefHasPrefix: String
+  roadmapFileRefHasSuffix: String
+  roadmapFileRefIsNil: Boolean
+  roadmapFileRefNotNil: Boolean
+  roadmapFileRefEqualFold: String
+  roadmapFileRefContainsFold: String
+  """
+  changelog_generation field predicates
+  """
+  changelogGeneration: Int
+  changelogGenerationNEQ: Int
+  changelogGenerationIn: [Int!]
+  changelogGenerationNotIn: [Int!]
+  changelogGenerationGT: Int
+  changelogGenerationGTE: Int
+  changelogGenerationLT: Int
+  changelogGenerationLTE: Int
+  """
+  roadmap_generation field predicates
+  """
+  roadmapGeneration: Int
+  roadmapGenerationNEQ: Int
+  roadmapGenerationIn: [Int!]
+  roadmapGenerationNotIn: [Int!]
+  roadmapGenerationGT: Int
+  roadmapGenerationGTE: Int
+  roadmapGenerationLT: Int
+  roadmapGenerationLTE: Int
   """
   active field predicates
   """
@@ -12755,6 +12849,10 @@ extend type ApprovalRequest {
 extend type Api {
   "URL to download the OpenAPI specification through the controlplane-api file download endpoint (/files/v1/{fileId}). Null if no specification is associated or no public base URL is configured."
   specificationUrl: String @goField(forceResolver: true)
+  "URL to download the API changelog through the controlplane-api file download endpoint (/files/v1/{fileId}). Null if no changelog is associated or no public base URL is configured."
+  changelogUrl: String @goField(forceResolver: true)
+  "URL to download the API roadmap through the controlplane-api file download endpoint (/files/v1/{fileId}). Null if no roadmap is associated or no public base URL is configured."
+  roadmapUrl: String @goField(forceResolver: true)
   "The currently active exposure of this API, or null if no exposure is active."
   activeExposure: ApiExposureInfo @goField(forceResolver: true)
   "The team that owns this API."
@@ -13145,10 +13243,18 @@ func (ec *executionContext) childFields_Api(ctx context.Context, field graphql.C
 		return ec.fieldContext_Api_oauth2Scopes(ctx, field)
 	case "xVendor":
 		return ec.fieldContext_Api_xVendor(ctx, field)
+	case "changelogGeneration":
+		return ec.fieldContext_Api_changelogGeneration(ctx, field)
+	case "roadmapGeneration":
+		return ec.fieldContext_Api_roadmapGeneration(ctx, field)
 	case "active":
 		return ec.fieldContext_Api_active(ctx, field)
 	case "specificationUrl":
 		return ec.fieldContext_Api_specificationUrl(ctx, field)
+	case "changelogUrl":
+		return ec.fieldContext_Api_changelogUrl(ctx, field)
+	case "roadmapUrl":
+		return ec.fieldContext_Api_roadmapUrl(ctx, field)
 	case "activeExposure":
 		return ec.fieldContext_Api_activeExposure(ctx, field)
 	case "owner":

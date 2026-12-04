@@ -32,6 +32,23 @@ var _ = Describe("Roadmap Controller", func() {
 		obj := &roverv1.Roadmap{}
 
 		BeforeEach(func() {
+			By("creating the ApiSpecification the document refers to")
+			spec := &roverv1.ApiSpecification{
+				ObjectMeta: metav1.ObjectMeta{
+					Name:      "eni-my-api",
+					Namespace: testNamespace,
+					Labels:    map[string]string{config.EnvironmentLabelKey: testEnvironment},
+				},
+				Spec: roverv1.ApiSpecificationSpec{
+					Specification: "some-random-id",
+					Category:      "other",
+					BasePath:      "/eni/my-api/v1",
+					Hash:          "someHash",
+					Version:       "1.0.0",
+				},
+			}
+			Expect(client.IgnoreAlreadyExists(k8sClient.Create(ctx, spec))).To(Succeed())
+
 			By("creating the custom resource for the Kind Roadmap")
 			err := k8sClient.Get(ctx, typeNamespacedName, obj)
 			if err != nil && errors.IsNotFound(err) {
@@ -63,6 +80,9 @@ var _ = Describe("Roadmap Controller", func() {
 		})
 
 		AfterEach(func() {
+			Expect(client.IgnoreNotFound(k8sClient.Delete(ctx, &roverv1.ApiSpecification{
+				ObjectMeta: metav1.ObjectMeta{Name: "eni-my-api", Namespace: testNamespace},
+			}))).To(Succeed())
 			resource := &roverv1.Roadmap{}
 			err := k8sClient.Get(ctx, typeNamespacedName, resource)
 			if err == nil {

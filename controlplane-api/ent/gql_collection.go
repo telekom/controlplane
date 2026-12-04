@@ -642,6 +642,16 @@ func (_q *APIQuery) collectField(ctx context.Context, oneNode bool, opCtx *graph
 				selectedFields = append(selectedFields, api.FieldXVendor)
 				fieldSeen[api.FieldXVendor] = struct{}{}
 			}
+		case "changelogGeneration":
+			if _, ok := fieldSeen[api.FieldChangelogGeneration]; !ok {
+				selectedFields = append(selectedFields, api.FieldChangelogGeneration)
+				fieldSeen[api.FieldChangelogGeneration] = struct{}{}
+			}
+		case "roadmapGeneration":
+			if _, ok := fieldSeen[api.FieldRoadmapGeneration]; !ok {
+				selectedFields = append(selectedFields, api.FieldRoadmapGeneration)
+				fieldSeen[api.FieldRoadmapGeneration] = struct{}{}
+			}
 		case "active":
 			if _, ok := fieldSeen[api.FieldActive]; !ok {
 				selectedFields = append(selectedFields, api.FieldActive)

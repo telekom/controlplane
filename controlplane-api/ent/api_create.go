@@ -149,6 +149,118 @@ func (_c *APICreate) SetNillableSpecification(v *string) *APICreate {
 	return _c
 }
 
+// SetChangelogFileRef sets the "changelog_file_ref" field.
+func (_c *APICreate) SetChangelogFileRef(v string) *APICreate {
+	_c.mutation.SetChangelogFileRef(v)
+	return _c
+}
+
+// SetNillableChangelogFileRef sets the "changelog_file_ref" field if the given value is not nil.
+func (_c *APICreate) SetNillableChangelogFileRef(v *string) *APICreate {
+	if v != nil {
+		_c.SetChangelogFileRef(*v)
+	}
+	return _c
+}
+
+// SetChangelogRefName sets the "changelog_ref_name" field.
+func (_c *APICreate) SetChangelogRefName(v string) *APICreate {
+	_c.mutation.SetChangelogRefName(v)
+	return _c
+}
+
+// SetNillableChangelogRefName sets the "changelog_ref_name" field if the given value is not nil.
+func (_c *APICreate) SetNillableChangelogRefName(v *string) *APICreate {
+	if v != nil {
+		_c.SetChangelogRefName(*v)
+	}
+	return _c
+}
+
+// SetChangelogRefNamespace sets the "changelog_ref_namespace" field.
+func (_c *APICreate) SetChangelogRefNamespace(v string) *APICreate {
+	_c.mutation.SetChangelogRefNamespace(v)
+	return _c
+}
+
+// SetNillableChangelogRefNamespace sets the "changelog_ref_namespace" field if the given value is not nil.
+func (_c *APICreate) SetNillableChangelogRefNamespace(v *string) *APICreate {
+	if v != nil {
+		_c.SetChangelogRefNamespace(*v)
+	}
+	return _c
+}
+
+// SetRoadmapFileRef sets the "roadmap_file_ref" field.
+func (_c *APICreate) SetRoadmapFileRef(v string) *APICreate {
+	_c.mutation.SetRoadmapFileRef(v)
+	return _c
+}
+
+// SetNillableRoadmapFileRef sets the "roadmap_file_ref" field if the given value is not nil.
+func (_c *APICreate) SetNillableRoadmapFileRef(v *string) *APICreate {
+	if v != nil {
+		_c.SetRoadmapFileRef(*v)
+	}
+	return _c
+}
+
+// SetRoadmapRefName sets the "roadmap_ref_name" field.
+func (_c *APICreate) SetRoadmapRefName(v string) *APICreate {
+	_c.mutation.SetRoadmapRefName(v)
+	return _c
+}
+
+// SetNillableRoadmapRefName sets the "roadmap_ref_name" field if the given value is not nil.
+func (_c *APICreate) SetNillableRoadmapRefName(v *string) *APICreate {
+	if v != nil {
+		_c.SetRoadmapRefName(*v)
+	}
+	return _c
+}
+
+// SetRoadmapRefNamespace sets the "roadmap_ref_namespace" field.
+func (_c *APICreate) SetRoadmapRefNamespace(v string) *APICreate {
+	_c.mutation.SetRoadmapRefNamespace(v)
+	return _c
+}
+
+// SetNillableRoadmapRefNamespace sets the "roadmap_ref_namespace" field if the given value is not nil.
+func (_c *APICreate) SetNillableRoadmapRefNamespace(v *string) *APICreate {
+	if v != nil {
+		_c.SetRoadmapRefNamespace(*v)
+	}
+	return _c
+}
+
+// SetChangelogGeneration sets the "changelog_generation" field.
+func (_c *APICreate) SetChangelogGeneration(v int) *APICreate {
+	_c.mutation.SetChangelogGeneration(v)
+	return _c
+}
+
+// SetNillableChangelogGeneration sets the "changelog_generation" field if the given value is not nil.
+func (_c *APICreate) SetNillableChangelogGeneration(v *int) *APICreate {
+	if v != nil {
+		_c.SetChangelogGeneration(*v)
+	}
+	return _c
+}
+
+// SetRoadmapGeneration sets the "roadmap_generation" field.
+func (_c *APICreate) SetRoadmapGeneration(v int) *APICreate {
+	_c.mutation.SetRoadmapGeneration(v)
+	return _c
+}
+
+// SetNillableRoadmapGeneration sets the "roadmap_generation" field if the given value is not nil.
+func (_c *APICreate) SetNillableRoadmapGeneration(v *int) *APICreate {
+	if v != nil {
+		_c.SetRoadmapGeneration(*v)
+	}
+	return _c
+}
+
 // SetActive sets the "active" field.
 func (_c *APICreate) SetActive(v bool) *APICreate {
 	_c.mutation.SetActive(v)
@@ -244,6 +356,14 @@ func (_c *APICreate) defaults() error {
 		v := api.DefaultXVendor
 		_c.mutation.SetXVendor(v)
 	}
+	if _, ok := _c.mutation.ChangelogGeneration(); !ok {
+		v := api.DefaultChangelogGeneration
+		_c.mutation.SetChangelogGeneration(v)
+	}
+	if _, ok := _c.mutation.RoadmapGeneration(); !ok {
+		v := api.DefaultRoadmapGeneration
+		_c.mutation.SetRoadmapGeneration(v)
+	}
 	if _, ok := _c.mutation.Active(); !ok {
 		v := api.DefaultActive
 		_c.mutation.SetActive(v)
@@ -290,6 +410,12 @@ func (_c *APICreate) check() error {
 	}
 	if _, ok := _c.mutation.XVendor(); !ok {
 		return &ValidationError{Name: "x_vendor", err: errors.New(`ent: missing required field "Api.x_vendor"`)}
+	}
+	if _, ok := _c.mutation.ChangelogGeneration(); !ok {
+		return &ValidationError{Name: "changelog_generation", err: errors.New(`ent: missing required field "Api.changelog_generation"`)}
+	}
+	if _, ok := _c.mutation.RoadmapGeneration(); !ok {
+		return &ValidationError{Name: "roadmap_generation", err: errors.New(`ent: missing required field "Api.roadmap_generation"`)}
 	}
 	if _, ok := _c.mutation.Active(); !ok {
 		return &ValidationError{Name: "active", err: errors.New(`ent: missing required field "Api.active"`)}
@@ -367,6 +493,38 @@ func (_c *APICreate) createSpec() (*Api, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.Specification(); ok {
 		_spec.SetField(api.FieldSpecification, field.TypeString, value)
 		_node.Specification = value
+	}
+	if value, ok := _c.mutation.ChangelogFileRef(); ok {
+		_spec.SetField(api.FieldChangelogFileRef, field.TypeString, value)
+		_node.ChangelogFileRef = value
+	}
+	if value, ok := _c.mutation.ChangelogRefName(); ok {
+		_spec.SetField(api.FieldChangelogRefName, field.TypeString, value)
+		_node.ChangelogRefName = value
+	}
+	if value, ok := _c.mutation.ChangelogRefNamespace(); ok {
+		_spec.SetField(api.FieldChangelogRefNamespace, field.TypeString, value)
+		_node.ChangelogRefNamespace = value
+	}
+	if value, ok := _c.mutation.RoadmapFileRef(); ok {
+		_spec.SetField(api.FieldRoadmapFileRef, field.TypeString, value)
+		_node.RoadmapFileRef = value
+	}
+	if value, ok := _c.mutation.RoadmapRefName(); ok {
+		_spec.SetField(api.FieldRoadmapRefName, field.TypeString, value)
+		_node.RoadmapRefName = value
+	}
+	if value, ok := _c.mutation.RoadmapRefNamespace(); ok {
+		_spec.SetField(api.FieldRoadmapRefNamespace, field.TypeString, value)
+		_node.RoadmapRefNamespace = value
+	}
+	if value, ok := _c.mutation.ChangelogGeneration(); ok {
+		_spec.SetField(api.FieldChangelogGeneration, field.TypeInt, value)
+		_node.ChangelogGeneration = value
+	}
+	if value, ok := _c.mutation.RoadmapGeneration(); ok {
+		_spec.SetField(api.FieldRoadmapGeneration, field.TypeInt, value)
+		_node.RoadmapGeneration = value
 	}
 	if value, ok := _c.mutation.Active(); ok {
 		_spec.SetField(api.FieldActive, field.TypeBool, value)
@@ -607,6 +765,150 @@ func (u *ApiUpsert) ClearSpecification() *ApiUpsert {
 	return u
 }
 
+// SetChangelogFileRef sets the "changelog_file_ref" field.
+func (u *ApiUpsert) SetChangelogFileRef(v string) *ApiUpsert {
+	u.Set(api.FieldChangelogFileRef, v)
+	return u
+}
+
+// UpdateChangelogFileRef sets the "changelog_file_ref" field to the value that was provided on create.
+func (u *ApiUpsert) UpdateChangelogFileRef() *ApiUpsert {
+	u.SetExcluded(api.FieldChangelogFileRef)
+	return u
+}
+
+// ClearChangelogFileRef clears the value of the "changelog_file_ref" field.
+func (u *ApiUpsert) ClearChangelogFileRef() *ApiUpsert {
+	u.SetNull(api.FieldChangelogFileRef)
+	return u
+}
+
+// SetChangelogRefName sets the "changelog_ref_name" field.
+func (u *ApiUpsert) SetChangelogRefName(v string) *ApiUpsert {
+	u.Set(api.FieldChangelogRefName, v)
+	return u
+}
+
+// UpdateChangelogRefName sets the "changelog_ref_name" field to the value that was provided on create.
+func (u *ApiUpsert) UpdateChangelogRefName() *ApiUpsert {
+	u.SetExcluded(api.FieldChangelogRefName)
+	return u
+}
+
+// ClearChangelogRefName clears the value of the "changelog_ref_name" field.
+func (u *ApiUpsert) ClearChangelogRefName() *ApiUpsert {
+	u.SetNull(api.FieldChangelogRefName)
+	return u
+}
+
+// SetChangelogRefNamespace sets the "changelog_ref_namespace" field.
+func (u *ApiUpsert) SetChangelogRefNamespace(v string) *ApiUpsert {
+	u.Set(api.FieldChangelogRefNamespace, v)
+	return u
+}
+
+// UpdateChangelogRefNamespace sets the "changelog_ref_namespace" field to the value that was provided on create.
+func (u *ApiUpsert) UpdateChangelogRefNamespace() *ApiUpsert {
+	u.SetExcluded(api.FieldChangelogRefNamespace)
+	return u
+}
+
+// ClearChangelogRefNamespace clears the value of the "changelog_ref_namespace" field.
+func (u *ApiUpsert) ClearChangelogRefNamespace() *ApiUpsert {
+	u.SetNull(api.FieldChangelogRefNamespace)
+	return u
+}
+
+// SetRoadmapFileRef sets the "roadmap_file_ref" field.
+func (u *ApiUpsert) SetRoadmapFileRef(v string) *ApiUpsert {
+	u.Set(api.FieldRoadmapFileRef, v)
+	return u
+}
+
+// UpdateRoadmapFileRef sets the "roadmap_file_ref" field to the value that was provided on create.
+func (u *ApiUpsert) UpdateRoadmapFileRef() *ApiUpsert {
+	u.SetExcluded(api.FieldRoadmapFileRef)
+	return u
+}
+
+// ClearRoadmapFileRef clears the value of the "roadmap_file_ref" field.
+func (u *ApiUpsert) ClearRoadmapFileRef() *ApiUpsert {
+	u.SetNull(api.FieldRoadmapFileRef)
+	return u
+}
+
+// SetRoadmapRefName sets the "roadmap_ref_name" field.
+func (u *ApiUpsert) SetRoadmapRefName(v string) *ApiUpsert {
+	u.Set(api.FieldRoadmapRefName, v)
+	return u
+}
+
+// UpdateRoadmapRefName sets the "roadmap_ref_name" field to the value that was provided on create.
+func (u *ApiUpsert) UpdateRoadmapRefName() *ApiUpsert {
+	u.SetExcluded(api.FieldRoadmapRefName)
+	return u
+}
+
+// ClearRoadmapRefName clears the value of the "roadmap_ref_name" field.
+func (u *ApiUpsert) ClearRoadmapRefName() *ApiUpsert {
+	u.SetNull(api.FieldRoadmapRefName)
+	return u
+}
+
+// SetRoadmapRefNamespace sets the "roadmap_ref_namespace" field.
+func (u *ApiUpsert) SetRoadmapRefNamespace(v string) *ApiUpsert {
+	u.Set(api.FieldRoadmapRefNamespace, v)
+	return u
+}
+
+// UpdateRoadmapRefNamespace sets the "roadmap_ref_namespace" field to the value that was provided on create.
+func (u *ApiUpsert) UpdateRoadmapRefNamespace() *ApiUpsert {
+	u.SetExcluded(api.FieldRoadmapRefNamespace)
+	return u
+}
+
+// ClearRoadmapRefNamespace clears the value of the "roadmap_ref_namespace" field.
+func (u *ApiUpsert) ClearRoadmapRefNamespace() *ApiUpsert {
+	u.SetNull(api.FieldRoadmapRefNamespace)
+	return u
+}
+
+// SetChangelogGeneration sets the "changelog_generation" field.
+func (u *ApiUpsert) SetChangelogGeneration(v int) *ApiUpsert {
+	u.Set(api.FieldChangelogGeneration, v)
+	return u
+}
+
+// UpdateChangelogGeneration sets the "changelog_generation" field to the value that was provided on create.
+func (u *ApiUpsert) UpdateChangelogGeneration() *ApiUpsert {
+	u.SetExcluded(api.FieldChangelogGeneration)
+	return u
+}
+
+// AddChangelogGeneration adds v to the "changelog_generation" field.
+func (u *ApiUpsert) AddChangelogGeneration(v int) *ApiUpsert {
+	u.Add(api.FieldChangelogGeneration, v)
+	return u
+}
+
+// SetRoadmapGeneration sets the "roadmap_generation" field.
+func (u *ApiUpsert) SetRoadmapGeneration(v int) *ApiUpsert {
+	u.Set(api.FieldRoadmapGeneration, v)
+	return u
+}
+
+// UpdateRoadmapGeneration sets the "roadmap_generation" field to the value that was provided on create.
+func (u *ApiUpsert) UpdateRoadmapGeneration() *ApiUpsert {
+	u.SetExcluded(api.FieldRoadmapGeneration)
+	return u
+}
+
+// AddRoadmapGeneration adds v to the "roadmap_generation" field.
+func (u *ApiUpsert) AddRoadmapGeneration(v int) *ApiUpsert {
+	u.Add(api.FieldRoadmapGeneration, v)
+	return u
+}
+
 // SetActive sets the "active" field.
 func (u *ApiUpsert) SetActive(v bool) *ApiUpsert {
 	u.Set(api.FieldActive, v)
@@ -836,6 +1138,174 @@ func (u *ApiUpsertOne) UpdateSpecification() *ApiUpsertOne {
 func (u *ApiUpsertOne) ClearSpecification() *ApiUpsertOne {
 	return u.Update(func(s *ApiUpsert) {
 		s.ClearSpecification()
+	})
+}
+
+// SetChangelogFileRef sets the "changelog_file_ref" field.
+func (u *ApiUpsertOne) SetChangelogFileRef(v string) *ApiUpsertOne {
+	return u.Update(func(s *ApiUpsert) {
+		s.SetChangelogFileRef(v)
+	})
+}
+
+// UpdateChangelogFileRef sets the "changelog_file_ref" field to the value that was provided on create.
+func (u *ApiUpsertOne) UpdateChangelogFileRef() *ApiUpsertOne {
+	return u.Update(func(s *ApiUpsert) {
+		s.UpdateChangelogFileRef()
+	})
+}
+
+// ClearChangelogFileRef clears the value of the "changelog_file_ref" field.
+func (u *ApiUpsertOne) ClearChangelogFileRef() *ApiUpsertOne {
+	return u.Update(func(s *ApiUpsert) {
+		s.ClearChangelogFileRef()
+	})
+}
+
+// SetChangelogRefName sets the "changelog_ref_name" field.
+func (u *ApiUpsertOne) SetChangelogRefName(v string) *ApiUpsertOne {
+	return u.Update(func(s *ApiUpsert) {
+		s.SetChangelogRefName(v)
+	})
+}
+
+// UpdateChangelogRefName sets the "changelog_ref_name" field to the value that was provided on create.
+func (u *ApiUpsertOne) UpdateChangelogRefName() *ApiUpsertOne {
+	return u.Update(func(s *ApiUpsert) {
+		s.UpdateChangelogRefName()
+	})
+}
+
+// ClearChangelogRefName clears the value of the "changelog_ref_name" field.
+func (u *ApiUpsertOne) ClearChangelogRefName() *ApiUpsertOne {
+	return u.Update(func(s *ApiUpsert) {
+		s.ClearChangelogRefName()
+	})
+}
+
+// SetChangelogRefNamespace sets the "changelog_ref_namespace" field.
+func (u *ApiUpsertOne) SetChangelogRefNamespace(v string) *ApiUpsertOne {
+	return u.Update(func(s *ApiUpsert) {
+		s.SetChangelogRefNamespace(v)
+	})
+}
+
+// UpdateChangelogRefNamespace sets the "changelog_ref_namespace" field to the value that was provided on create.
+func (u *ApiUpsertOne) UpdateChangelogRefNamespace() *ApiUpsertOne {
+	return u.Update(func(s *ApiUpsert) {
+		s.UpdateChangelogRefNamespace()
+	})
+}
+
+// ClearChangelogRefNamespace clears the value of the "changelog_ref_namespace" field.
+func (u *ApiUpsertOne) ClearChangelogRefNamespace() *ApiUpsertOne {
+	return u.Update(func(s *ApiUpsert) {
+		s.ClearChangelogRefNamespace()
+	})
+}
+
+// SetRoadmapFileRef sets the "roadmap_file_ref" field.
+func (u *ApiUpsertOne) SetRoadmapFileRef(v string) *ApiUpsertOne {
+	return u.Update(func(s *ApiUpsert) {
+		s.SetRoadmapFileRef(v)
+	})
+}
+
+// UpdateRoadmapFileRef sets the "roadmap_file_ref" field to the value that was provided on create.
+func (u *ApiUpsertOne) UpdateRoadmapFileRef() *ApiUpsertOne {
+	return u.Update(func(s *ApiUpsert) {
+		s.UpdateRoadmapFileRef()
+	})
+}
+
+// ClearRoadmapFileRef clears the value of the "roadmap_file_ref" field.
+func (u *ApiUpsertOne) ClearRoadmapFileRef() *ApiUpsertOne {
+	return u.Update(func(s *ApiUpsert) {
+		s.ClearRoadmapFileRef()
+	})
+}
+
+// SetRoadmapRefName sets the "roadmap_ref_name" field.
+func (u *ApiUpsertOne) SetRoadmapRefName(v string) *ApiUpsertOne {
+	return u.Update(func(s *ApiUpsert) {
+		s.SetRoadmapRefName(v)
+	})
+}
+
+// UpdateRoadmapRefName sets the "roadmap_ref_name" field to the value that was provided on create.
+func (u *ApiUpsertOne) UpdateRoadmapRefName() *ApiUpsertOne {
+	return u.Update(func(s *ApiUpsert) {
+		s.UpdateRoadmapRefName()
+	})
+}
+
+// ClearRoadmapRefName clears the value of the "roadmap_ref_name" field.
+func (u *ApiUpsertOne) ClearRoadmapRefName() *ApiUpsertOne {
+	return u.Update(func(s *ApiUpsert) {
+		s.ClearRoadmapRefName()
+	})
+}
+
+// SetRoadmapRefNamespace sets the "roadmap_ref_namespace" field.
+func (u *ApiUpsertOne) SetRoadmapRefNamespace(v string) *ApiUpsertOne {
+	return u.Update(func(s *ApiUpsert) {
+		s.SetRoadmapRefNamespace(v)
+	})
+}
+
+// UpdateRoadmapRefNamespace sets the "roadmap_ref_namespace" field to the value that was provided on create.
+func (u *ApiUpsertOne) UpdateRoadmapRefNamespace() *ApiUpsertOne {
+	return u.Update(func(s *ApiUpsert) {
+		s.UpdateRoadmapRefNamespace()
+	})
+}
+
+// ClearRoadmapRefNamespace clears the value of the "roadmap_ref_namespace" field.
+func (u *ApiUpsertOne) ClearRoadmapRefNamespace() *ApiUpsertOne {
+	return u.Update(func(s *ApiUpsert) {
+		s.ClearRoadmapRefNamespace()
+	})
+}
+
+// SetChangelogGeneration sets the "changelog_generation" field.
+func (u *ApiUpsertOne) SetChangelogGeneration(v int) *ApiUpsertOne {
+	return u.Update(func(s *ApiUpsert) {
+		s.SetChangelogGeneration(v)
+	})
+}
+
+// AddChangelogGeneration adds v to the "changelog_generation" field.
+func (u *ApiUpsertOne) AddChangelogGeneration(v int) *ApiUpsertOne {
+	return u.Update(func(s *ApiUpsert) {
+		s.AddChangelogGeneration(v)
+	})
+}
+
+// UpdateChangelogGeneration sets the "changelog_generation" field to the value that was provided on create.
+func (u *ApiUpsertOne) UpdateChangelogGeneration() *ApiUpsertOne {
+	return u.Update(func(s *ApiUpsert) {
+		s.UpdateChangelogGeneration()
+	})
+}
+
+// SetRoadmapGeneration sets the "roadmap_generation" field.
+func (u *ApiUpsertOne) SetRoadmapGeneration(v int) *ApiUpsertOne {
+	return u.Update(func(s *ApiUpsert) {
+		s.SetRoadmapGeneration(v)
+	})
+}
+
+// AddRoadmapGeneration adds v to the "roadmap_generation" field.
+func (u *ApiUpsertOne) AddRoadmapGeneration(v int) *ApiUpsertOne {
+	return u.Update(func(s *ApiUpsert) {
+		s.AddRoadmapGeneration(v)
+	})
+}
+
+// UpdateRoadmapGeneration sets the "roadmap_generation" field to the value that was provided on create.
+func (u *ApiUpsertOne) UpdateRoadmapGeneration() *ApiUpsertOne {
+	return u.Update(func(s *ApiUpsert) {
+		s.UpdateRoadmapGeneration()
 	})
 }
 
@@ -1236,6 +1706,174 @@ func (u *ApiUpsertBulk) UpdateSpecification() *ApiUpsertBulk {
 func (u *ApiUpsertBulk) ClearSpecification() *ApiUpsertBulk {
 	return u.Update(func(s *ApiUpsert) {
 		s.ClearSpecification()
+	})
+}
+
+// SetChangelogFileRef sets the "changelog_file_ref" field.
+func (u *ApiUpsertBulk) SetChangelogFileRef(v string) *ApiUpsertBulk {
+	return u.Update(func(s *ApiUpsert) {
+		s.SetChangelogFileRef(v)
+	})
+}
+
+// UpdateChangelogFileRef sets the "changelog_file_ref" field to the value that was provided on create.
+func (u *ApiUpsertBulk) UpdateChangelogFileRef() *ApiUpsertBulk {
+	return u.Update(func(s *ApiUpsert) {
+		s.UpdateChangelogFileRef()
+	})
+}
+
+// ClearChangelogFileRef clears the value of the "changelog_file_ref" field.
+func (u *ApiUpsertBulk) ClearChangelogFileRef() *ApiUpsertBulk {
+	return u.Update(func(s *ApiUpsert) {
+		s.ClearChangelogFileRef()
+	})
+}
+
+// SetChangelogRefName sets the "changelog_ref_name" field.
+func (u *ApiUpsertBulk) SetChangelogRefName(v string) *ApiUpsertBulk {
+	return u.Update(func(s *ApiUpsert) {
+		s.SetChangelogRefName(v)
+	})
+}
+
+// UpdateChangelogRefName sets the "changelog_ref_name" field to the value that was provided on create.
+func (u *ApiUpsertBulk) UpdateChangelogRefName() *ApiUpsertBulk {
+	return u.Update(func(s *ApiUpsert) {
+		s.UpdateChangelogRefName()
+	})
+}
+
+// ClearChangelogRefName clears the value of the "changelog_ref_name" field.
+func (u *ApiUpsertBulk) ClearChangelogRefName() *ApiUpsertBulk {
+	return u.Update(func(s *ApiUpsert) {
+		s.ClearChangelogRefName()
+	})
+}
+
+// SetChangelogRefNamespace sets the "changelog_ref_namespace" field.
+func (u *ApiUpsertBulk) SetChangelogRefNamespace(v string) *ApiUpsertBulk {
+	return u.Update(func(s *ApiUpsert) {
+		s.SetChangelogRefNamespace(v)
+	})
+}
+
+// UpdateChangelogRefNamespace sets the "changelog_ref_namespace" field to the value that was provided on create.
+func (u *ApiUpsertBulk) UpdateChangelogRefNamespace() *ApiUpsertBulk {
+	return u.Update(func(s *ApiUpsert) {
+		s.UpdateChangelogRefNamespace()
+	})
+}
+
+// ClearChangelogRefNamespace clears the value of the "changelog_ref_namespace" field.
+func (u *ApiUpsertBulk) ClearChangelogRefNamespace() *ApiUpsertBulk {
+	return u.Update(func(s *ApiUpsert) {
+		s.ClearChangelogRefNamespace()
+	})
+}
+
+// SetRoadmapFileRef sets the "roadmap_file_ref" field.
+func (u *ApiUpsertBulk) SetRoadmapFileRef(v string) *ApiUpsertBulk {
+	return u.Update(func(s *ApiUpsert) {
+		s.SetRoadmapFileRef(v)
+	})
+}
+
+// UpdateRoadmapFileRef sets the "roadmap_file_ref" field to the value that was provided on create.
+func (u *ApiUpsertBulk) UpdateRoadmapFileRef() *ApiUpsertBulk {
+	return u.Update(func(s *ApiUpsert) {
+		s.UpdateRoadmapFileRef()
+	})
+}
+
+// ClearRoadmapFileRef clears the value of the "roadmap_file_ref" field.
+func (u *ApiUpsertBulk) ClearRoadmapFileRef() *ApiUpsertBulk {
+	return u.Update(func(s *ApiUpsert) {
+		s.ClearRoadmapFileRef()
+	})
+}
+
+// SetRoadmapRefName sets the "roadmap_ref_name" field.
+func (u *ApiUpsertBulk) SetRoadmapRefName(v string) *ApiUpsertBulk {
+	return u.Update(func(s *ApiUpsert) {
+		s.SetRoadmapRefName(v)
+	})
+}
+
+// UpdateRoadmapRefName sets the "roadmap_ref_name" field to the value that was provided on create.
+func (u *ApiUpsertBulk) UpdateRoadmapRefName() *ApiUpsertBulk {
+	return u.Update(func(s *ApiUpsert) {
+		s.UpdateRoadmapRefName()
+	})
+}
+
+// ClearRoadmapRefName clears the value of the "roadmap_ref_name" field.
+func (u *ApiUpsertBulk) ClearRoadmapRefName() *ApiUpsertBulk {
+	return u.Update(func(s *ApiUpsert) {
+		s.ClearRoadmapRefName()
+	})
+}
+
+// SetRoadmapRefNamespace sets the "roadmap_ref_namespace" field.
+func (u *ApiUpsertBulk) SetRoadmapRefNamespace(v string) *ApiUpsertBulk {
+	return u.Update(func(s *ApiUpsert) {
+		s.SetRoadmapRefNamespace(v)
+	})
+}
+
+// UpdateRoadmapRefNamespace sets the "roadmap_ref_namespace" field to the value that was provided on create.
+func (u *ApiUpsertBulk) UpdateRoadmapRefNamespace() *ApiUpsertBulk {
+	return u.Update(func(s *ApiUpsert) {
+		s.UpdateRoadmapRefNamespace()
+	})
+}
+
+// ClearRoadmapRefNamespace clears the value of the "roadmap_ref_namespace" field.
+func (u *ApiUpsertBulk) ClearRoadmapRefNamespace() *ApiUpsertBulk {
+	return u.Update(func(s *ApiUpsert) {
+		s.ClearRoadmapRefNamespace()
+	})
+}
+
+// SetChangelogGeneration sets the "changelog_generation" field.
+func (u *ApiUpsertBulk) SetChangelogGeneration(v int) *ApiUpsertBulk {
+	return u.Update(func(s *ApiUpsert) {
+		s.SetChangelogGeneration(v)
+	})
+}
+
+// AddChangelogGeneration adds v to the "changelog_generation" field.
+func (u *ApiUpsertBulk) AddChangelogGeneration(v int) *ApiUpsertBulk {
+	return u.Update(func(s *ApiUpsert) {
+		s.AddChangelogGeneration(v)
+	})
+}
+
+// UpdateChangelogGeneration sets the "changelog_generation" field to the value that was provided on create.
+func (u *ApiUpsertBulk) UpdateChangelogGeneration() *ApiUpsertBulk {
+	return u.Update(func(s *ApiUpsert) {
+		s.UpdateChangelogGeneration()
+	})
+}
+
+// SetRoadmapGeneration sets the "roadmap_generation" field.
+func (u *ApiUpsertBulk) SetRoadmapGeneration(v int) *ApiUpsertBulk {
+	return u.Update(func(s *ApiUpsert) {
+		s.SetRoadmapGeneration(v)
+	})
+}
+
+// AddRoadmapGeneration adds v to the "roadmap_generation" field.
+func (u *ApiUpsertBulk) AddRoadmapGeneration(v int) *ApiUpsertBulk {
+	return u.Update(func(s *ApiUpsert) {
+		s.AddRoadmapGeneration(v)
+	})
+}
+
+// UpdateRoadmapGeneration sets the "roadmap_generation" field to the value that was provided on create.
+func (u *ApiUpsertBulk) UpdateRoadmapGeneration() *ApiUpsertBulk {
+	return u.Update(func(s *ApiUpsert) {
+		s.UpdateRoadmapGeneration()
 	})
 }
 

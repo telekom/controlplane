@@ -188,6 +188,14 @@ var (
 		{Name: "oauth2_scopes", Type: field.TypeJSON, Nullable: true},
 		{Name: "x_vendor", Type: field.TypeBool, Default: false},
 		{Name: "specification", Type: field.TypeString, Nullable: true, Size: 2147483647},
+		{Name: "changelog_file_ref", Type: field.TypeString, Nullable: true, Size: 2147483647},
+		{Name: "changelog_ref_name", Type: field.TypeString, Nullable: true, Size: 2147483647},
+		{Name: "changelog_ref_namespace", Type: field.TypeString, Nullable: true, Size: 2147483647},
+		{Name: "roadmap_file_ref", Type: field.TypeString, Nullable: true, Size: 2147483647},
+		{Name: "roadmap_ref_name", Type: field.TypeString, Nullable: true, Size: 2147483647},
+		{Name: "roadmap_ref_namespace", Type: field.TypeString, Nullable: true, Size: 2147483647},
+		{Name: "changelog_generation", Type: field.TypeInt, Default: 0},
+		{Name: "roadmap_generation", Type: field.TypeInt, Default: 0},
 		{Name: "active", Type: field.TypeBool, Default: false},
 		{Name: "team_apis", Type: field.TypeInt},
 	}
@@ -199,7 +207,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "apis_teams_apis",
-				Columns:    []*schema.Column{ApisColumns[13]},
+				Columns:    []*schema.Column{ApisColumns[21]},
 				RefColumns: []*schema.Column{TeamsColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
@@ -208,7 +216,7 @@ var (
 			{
 				Name:    "api_base_path_team_apis",
 				Unique:  true,
-				Columns: []*schema.Column{ApisColumns[6], ApisColumns[13]},
+				Columns: []*schema.Column{ApisColumns[6], ApisColumns[21]},
 			},
 		},
 	}

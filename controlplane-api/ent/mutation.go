@@ -4471,31 +4471,41 @@ func (m *AgenticSubscriptionMutation) ResetEdge(name string) error {
 // APIMutation represents an operation that mutates the Api nodes in the graph.
 type APIMutation struct {
 	config
-	op                  Op
-	typ                 string
-	id                  *int
-	created_at          *time.Time
-	last_modified_at    *time.Time
-	status_phase        *api.StatusPhase
-	status_message      *string
-	namespace           *string
-	base_path           *string
-	version             *string
-	category            *string
-	oauth2_scopes       *[]string
-	appendoauth2_scopes []string
-	x_vendor            *bool
-	specification       *string
-	active              *bool
-	clearedFields       map[string]struct{}
-	owner               *int
-	clearedowner        bool
-	exposures           map[int]struct{}
-	removedexposures    map[int]struct{}
-	clearedexposures    bool
-	done                bool
-	oldValue            func(context.Context) (*Api, error)
-	predicates          []predicate.Api
+	op                      Op
+	typ                     string
+	id                      *int
+	created_at              *time.Time
+	last_modified_at        *time.Time
+	status_phase            *api.StatusPhase
+	status_message          *string
+	namespace               *string
+	base_path               *string
+	version                 *string
+	category                *string
+	oauth2_scopes           *[]string
+	appendoauth2_scopes     []string
+	x_vendor                *bool
+	specification           *string
+	changelog_file_ref      *string
+	changelog_ref_name      *string
+	changelog_ref_namespace *string
+	roadmap_file_ref        *string
+	roadmap_ref_name        *string
+	roadmap_ref_namespace   *string
+	changelog_generation    *int
+	addchangelog_generation *int
+	roadmap_generation      *int
+	addroadmap_generation   *int
+	active                  *bool
+	clearedFields           map[string]struct{}
+	owner                   *int
+	clearedowner            bool
+	exposures               map[int]struct{}
+	removedexposures        map[int]struct{}
+	clearedexposures        bool
+	done                    bool
+	oldValue                func(context.Context) (*Api, error)
+	predicates              []predicate.Api
 }
 
 var _ ent.Mutation = (*APIMutation)(nil)
@@ -5073,6 +5083,412 @@ func (m *APIMutation) ResetSpecification() {
 	delete(m.clearedFields, api.FieldSpecification)
 }
 
+// SetChangelogFileRef sets the "changelog_file_ref" field.
+func (m *APIMutation) SetChangelogFileRef(s string) {
+	m.changelog_file_ref = &s
+}
+
+// ChangelogFileRef returns the value of the "changelog_file_ref" field in the mutation.
+func (m *APIMutation) ChangelogFileRef() (r string, exists bool) {
+	v := m.changelog_file_ref
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldChangelogFileRef returns the old "changelog_file_ref" field's value of the Api entity.
+// If the Api object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *APIMutation) OldChangelogFileRef(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldChangelogFileRef is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldChangelogFileRef requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldChangelogFileRef: %w", err)
+	}
+	return oldValue.ChangelogFileRef, nil
+}
+
+// ClearChangelogFileRef clears the value of the "changelog_file_ref" field.
+func (m *APIMutation) ClearChangelogFileRef() {
+	m.changelog_file_ref = nil
+	m.clearedFields[api.FieldChangelogFileRef] = struct{}{}
+}
+
+// ChangelogFileRefCleared returns if the "changelog_file_ref" field was cleared in this mutation.
+func (m *APIMutation) ChangelogFileRefCleared() bool {
+	_, ok := m.clearedFields[api.FieldChangelogFileRef]
+	return ok
+}
+
+// ResetChangelogFileRef resets all changes to the "changelog_file_ref" field.
+func (m *APIMutation) ResetChangelogFileRef() {
+	m.changelog_file_ref = nil
+	delete(m.clearedFields, api.FieldChangelogFileRef)
+}
+
+// SetChangelogRefName sets the "changelog_ref_name" field.
+func (m *APIMutation) SetChangelogRefName(s string) {
+	m.changelog_ref_name = &s
+}
+
+// ChangelogRefName returns the value of the "changelog_ref_name" field in the mutation.
+func (m *APIMutation) ChangelogRefName() (r string, exists bool) {
+	v := m.changelog_ref_name
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldChangelogRefName returns the old "changelog_ref_name" field's value of the Api entity.
+// If the Api object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *APIMutation) OldChangelogRefName(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldChangelogRefName is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldChangelogRefName requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldChangelogRefName: %w", err)
+	}
+	return oldValue.ChangelogRefName, nil
+}
+
+// ClearChangelogRefName clears the value of the "changelog_ref_name" field.
+func (m *APIMutation) ClearChangelogRefName() {
+	m.changelog_ref_name = nil
+	m.clearedFields[api.FieldChangelogRefName] = struct{}{}
+}
+
+// ChangelogRefNameCleared returns if the "changelog_ref_name" field was cleared in this mutation.
+func (m *APIMutation) ChangelogRefNameCleared() bool {
+	_, ok := m.clearedFields[api.FieldChangelogRefName]
+	return ok
+}
+
+// ResetChangelogRefName resets all changes to the "changelog_ref_name" field.
+func (m *APIMutation) ResetChangelogRefName() {
+	m.changelog_ref_name = nil
+	delete(m.clearedFields, api.FieldChangelogRefName)
+}
+
+// SetChangelogRefNamespace sets the "changelog_ref_namespace" field.
+func (m *APIMutation) SetChangelogRefNamespace(s string) {
+	m.changelog_ref_namespace = &s
+}
+
+// ChangelogRefNamespace returns the value of the "changelog_ref_namespace" field in the mutation.
+func (m *APIMutation) ChangelogRefNamespace() (r string, exists bool) {
+	v := m.changelog_ref_namespace
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldChangelogRefNamespace returns the old "changelog_ref_namespace" field's value of the Api entity.
+// If the Api object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *APIMutation) OldChangelogRefNamespace(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldChangelogRefNamespace is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldChangelogRefNamespace requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldChangelogRefNamespace: %w", err)
+	}
+	return oldValue.ChangelogRefNamespace, nil
+}
+
+// ClearChangelogRefNamespace clears the value of the "changelog_ref_namespace" field.
+func (m *APIMutation) ClearChangelogRefNamespace() {
+	m.changelog_ref_namespace = nil
+	m.clearedFields[api.FieldChangelogRefNamespace] = struct{}{}
+}
+
+// ChangelogRefNamespaceCleared returns if the "changelog_ref_namespace" field was cleared in this mutation.
+func (m *APIMutation) ChangelogRefNamespaceCleared() bool {
+	_, ok := m.clearedFields[api.FieldChangelogRefNamespace]
+	return ok
+}
+
+// ResetChangelogRefNamespace resets all changes to the "changelog_ref_namespace" field.
+func (m *APIMutation) ResetChangelogRefNamespace() {
+	m.changelog_ref_namespace = nil
+	delete(m.clearedFields, api.FieldChangelogRefNamespace)
+}
+
+// SetRoadmapFileRef sets the "roadmap_file_ref" field.
+func (m *APIMutation) SetRoadmapFileRef(s string) {
+	m.roadmap_file_ref = &s
+}
+
+// RoadmapFileRef returns the value of the "roadmap_file_ref" field in the mutation.
+func (m *APIMutation) RoadmapFileRef() (r string, exists bool) {
+	v := m.roadmap_file_ref
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRoadmapFileRef returns the old "roadmap_file_ref" field's value of the Api entity.
+// If the Api object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *APIMutation) OldRoadmapFileRef(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRoadmapFileRef is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRoadmapFileRef requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRoadmapFileRef: %w", err)
+	}
+	return oldValue.RoadmapFileRef, nil
+}
+
+// ClearRoadmapFileRef clears the value of the "roadmap_file_ref" field.
+func (m *APIMutation) ClearRoadmapFileRef() {
+	m.roadmap_file_ref = nil
+	m.clearedFields[api.FieldRoadmapFileRef] = struct{}{}
+}
+
+// RoadmapFileRefCleared returns if the "roadmap_file_ref" field was cleared in this mutation.
+func (m *APIMutation) RoadmapFileRefCleared() bool {
+	_, ok := m.clearedFields[api.FieldRoadmapFileRef]
+	return ok
+}
+
+// ResetRoadmapFileRef resets all changes to the "roadmap_file_ref" field.
+func (m *APIMutation) ResetRoadmapFileRef() {
+	m.roadmap_file_ref = nil
+	delete(m.clearedFields, api.FieldRoadmapFileRef)
+}
+
+// SetRoadmapRefName sets the "roadmap_ref_name" field.
+func (m *APIMutation) SetRoadmapRefName(s string) {
+	m.roadmap_ref_name = &s
+}
+
+// RoadmapRefName returns the value of the "roadmap_ref_name" field in the mutation.
+func (m *APIMutation) RoadmapRefName() (r string, exists bool) {
+	v := m.roadmap_ref_name
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRoadmapRefName returns the old "roadmap_ref_name" field's value of the Api entity.
+// If the Api object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *APIMutation) OldRoadmapRefName(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRoadmapRefName is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRoadmapRefName requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRoadmapRefName: %w", err)
+	}
+	return oldValue.RoadmapRefName, nil
+}
+
+// ClearRoadmapRefName clears the value of the "roadmap_ref_name" field.
+func (m *APIMutation) ClearRoadmapRefName() {
+	m.roadmap_ref_name = nil
+	m.clearedFields[api.FieldRoadmapRefName] = struct{}{}
+}
+
+// RoadmapRefNameCleared returns if the "roadmap_ref_name" field was cleared in this mutation.
+func (m *APIMutation) RoadmapRefNameCleared() bool {
+	_, ok := m.clearedFields[api.FieldRoadmapRefName]
+	return ok
+}
+
+// ResetRoadmapRefName resets all changes to the "roadmap_ref_name" field.
+func (m *APIMutation) ResetRoadmapRefName() {
+	m.roadmap_ref_name = nil
+	delete(m.clearedFields, api.FieldRoadmapRefName)
+}
+
+// SetRoadmapRefNamespace sets the "roadmap_ref_namespace" field.
+func (m *APIMutation) SetRoadmapRefNamespace(s string) {
+	m.roadmap_ref_namespace = &s
+}
+
+// RoadmapRefNamespace returns the value of the "roadmap_ref_namespace" field in the mutation.
+func (m *APIMutation) RoadmapRefNamespace() (r string, exists bool) {
+	v := m.roadmap_ref_namespace
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRoadmapRefNamespace returns the old "roadmap_ref_namespace" field's value of the Api entity.
+// If the Api object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *APIMutation) OldRoadmapRefNamespace(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRoadmapRefNamespace is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRoadmapRefNamespace requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRoadmapRefNamespace: %w", err)
+	}
+	return oldValue.RoadmapRefNamespace, nil
+}
+
+// ClearRoadmapRefNamespace clears the value of the "roadmap_ref_namespace" field.
+func (m *APIMutation) ClearRoadmapRefNamespace() {
+	m.roadmap_ref_namespace = nil
+	m.clearedFields[api.FieldRoadmapRefNamespace] = struct{}{}
+}
+
+// RoadmapRefNamespaceCleared returns if the "roadmap_ref_namespace" field was cleared in this mutation.
+func (m *APIMutation) RoadmapRefNamespaceCleared() bool {
+	_, ok := m.clearedFields[api.FieldRoadmapRefNamespace]
+	return ok
+}
+
+// ResetRoadmapRefNamespace resets all changes to the "roadmap_ref_namespace" field.
+func (m *APIMutation) ResetRoadmapRefNamespace() {
+	m.roadmap_ref_namespace = nil
+	delete(m.clearedFields, api.FieldRoadmapRefNamespace)
+}
+
+// SetChangelogGeneration sets the "changelog_generation" field.
+func (m *APIMutation) SetChangelogGeneration(i int) {
+	m.changelog_generation = &i
+	m.addchangelog_generation = nil
+}
+
+// ChangelogGeneration returns the value of the "changelog_generation" field in the mutation.
+func (m *APIMutation) ChangelogGeneration() (r int, exists bool) {
+	v := m.changelog_generation
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldChangelogGeneration returns the old "changelog_generation" field's value of the Api entity.
+// If the Api object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *APIMutation) OldChangelogGeneration(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldChangelogGeneration is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldChangelogGeneration requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldChangelogGeneration: %w", err)
+	}
+	return oldValue.ChangelogGeneration, nil
+}
+
+// AddChangelogGeneration adds i to the "changelog_generation" field.
+func (m *APIMutation) AddChangelogGeneration(i int) {
+	if m.addchangelog_generation != nil {
+		*m.addchangelog_generation += i
+	} else {
+		m.addchangelog_generation = &i
+	}
+}
+
+// AddedChangelogGeneration returns the value that was added to the "changelog_generation" field in this mutation.
+func (m *APIMutation) AddedChangelogGeneration() (r int, exists bool) {
+	v := m.addchangelog_generation
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetChangelogGeneration resets all changes to the "changelog_generation" field.
+func (m *APIMutation) ResetChangelogGeneration() {
+	m.changelog_generation = nil
+	m.addchangelog_generation = nil
+}
+
+// SetRoadmapGeneration sets the "roadmap_generation" field.
+func (m *APIMutation) SetRoadmapGeneration(i int) {
+	m.roadmap_generation = &i
+	m.addroadmap_generation = nil
+}
+
+// RoadmapGeneration returns the value of the "roadmap_generation" field in the mutation.
+func (m *APIMutation) RoadmapGeneration() (r int, exists bool) {
+	v := m.roadmap_generation
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRoadmapGeneration returns the old "roadmap_generation" field's value of the Api entity.
+// If the Api object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *APIMutation) OldRoadmapGeneration(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRoadmapGeneration is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRoadmapGeneration requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRoadmapGeneration: %w", err)
+	}
+	return oldValue.RoadmapGeneration, nil
+}
+
+// AddRoadmapGeneration adds i to the "roadmap_generation" field.
+func (m *APIMutation) AddRoadmapGeneration(i int) {
+	if m.addroadmap_generation != nil {
+		*m.addroadmap_generation += i
+	} else {
+		m.addroadmap_generation = &i
+	}
+}
+
+// AddedRoadmapGeneration returns the value that was added to the "roadmap_generation" field in this mutation.
+func (m *APIMutation) AddedRoadmapGeneration() (r int, exists bool) {
+	v := m.addroadmap_generation
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetRoadmapGeneration resets all changes to the "roadmap_generation" field.
+func (m *APIMutation) ResetRoadmapGeneration() {
+	m.roadmap_generation = nil
+	m.addroadmap_generation = nil
+}
+
 // SetActive sets the "active" field.
 func (m *APIMutation) SetActive(b bool) {
 	m.active = &b
@@ -5236,7 +5652,7 @@ func (m *APIMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *APIMutation) Fields() []string {
-	fields := make([]string, 0, 12)
+	fields := make([]string, 0, 20)
 	if m.created_at != nil {
 		fields = append(fields, api.FieldCreatedAt)
 	}
@@ -5269,6 +5685,30 @@ func (m *APIMutation) Fields() []string {
 	}
 	if m.specification != nil {
 		fields = append(fields, api.FieldSpecification)
+	}
+	if m.changelog_file_ref != nil {
+		fields = append(fields, api.FieldChangelogFileRef)
+	}
+	if m.changelog_ref_name != nil {
+		fields = append(fields, api.FieldChangelogRefName)
+	}
+	if m.changelog_ref_namespace != nil {
+		fields = append(fields, api.FieldChangelogRefNamespace)
+	}
+	if m.roadmap_file_ref != nil {
+		fields = append(fields, api.FieldRoadmapFileRef)
+	}
+	if m.roadmap_ref_name != nil {
+		fields = append(fields, api.FieldRoadmapRefName)
+	}
+	if m.roadmap_ref_namespace != nil {
+		fields = append(fields, api.FieldRoadmapRefNamespace)
+	}
+	if m.changelog_generation != nil {
+		fields = append(fields, api.FieldChangelogGeneration)
+	}
+	if m.roadmap_generation != nil {
+		fields = append(fields, api.FieldRoadmapGeneration)
 	}
 	if m.active != nil {
 		fields = append(fields, api.FieldActive)
@@ -5303,6 +5743,22 @@ func (m *APIMutation) Field(name string) (ent.Value, bool) {
 		return m.XVendor()
 	case api.FieldSpecification:
 		return m.Specification()
+	case api.FieldChangelogFileRef:
+		return m.ChangelogFileRef()
+	case api.FieldChangelogRefName:
+		return m.ChangelogRefName()
+	case api.FieldChangelogRefNamespace:
+		return m.ChangelogRefNamespace()
+	case api.FieldRoadmapFileRef:
+		return m.RoadmapFileRef()
+	case api.FieldRoadmapRefName:
+		return m.RoadmapRefName()
+	case api.FieldRoadmapRefNamespace:
+		return m.RoadmapRefNamespace()
+	case api.FieldChangelogGeneration:
+		return m.ChangelogGeneration()
+	case api.FieldRoadmapGeneration:
+		return m.RoadmapGeneration()
 	case api.FieldActive:
 		return m.Active()
 	}
@@ -5336,6 +5792,22 @@ func (m *APIMutation) OldField(ctx context.Context, name string) (ent.Value, err
 		return m.OldXVendor(ctx)
 	case api.FieldSpecification:
 		return m.OldSpecification(ctx)
+	case api.FieldChangelogFileRef:
+		return m.OldChangelogFileRef(ctx)
+	case api.FieldChangelogRefName:
+		return m.OldChangelogRefName(ctx)
+	case api.FieldChangelogRefNamespace:
+		return m.OldChangelogRefNamespace(ctx)
+	case api.FieldRoadmapFileRef:
+		return m.OldRoadmapFileRef(ctx)
+	case api.FieldRoadmapRefName:
+		return m.OldRoadmapRefName(ctx)
+	case api.FieldRoadmapRefNamespace:
+		return m.OldRoadmapRefNamespace(ctx)
+	case api.FieldChangelogGeneration:
+		return m.OldChangelogGeneration(ctx)
+	case api.FieldRoadmapGeneration:
+		return m.OldRoadmapGeneration(ctx)
 	case api.FieldActive:
 		return m.OldActive(ctx)
 	}
@@ -5424,6 +5896,62 @@ func (m *APIMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetSpecification(v)
 		return nil
+	case api.FieldChangelogFileRef:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetChangelogFileRef(v)
+		return nil
+	case api.FieldChangelogRefName:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetChangelogRefName(v)
+		return nil
+	case api.FieldChangelogRefNamespace:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetChangelogRefNamespace(v)
+		return nil
+	case api.FieldRoadmapFileRef:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRoadmapFileRef(v)
+		return nil
+	case api.FieldRoadmapRefName:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRoadmapRefName(v)
+		return nil
+	case api.FieldRoadmapRefNamespace:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRoadmapRefNamespace(v)
+		return nil
+	case api.FieldChangelogGeneration:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetChangelogGeneration(v)
+		return nil
+	case api.FieldRoadmapGeneration:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRoadmapGeneration(v)
+		return nil
 	case api.FieldActive:
 		v, ok := value.(bool)
 		if !ok {
@@ -5438,13 +5966,26 @@ func (m *APIMutation) SetField(name string, value ent.Value) error {
 // AddedFields returns all numeric fields that were incremented/decremented during
 // this mutation.
 func (m *APIMutation) AddedFields() []string {
-	return nil
+	var fields []string
+	if m.addchangelog_generation != nil {
+		fields = append(fields, api.FieldChangelogGeneration)
+	}
+	if m.addroadmap_generation != nil {
+		fields = append(fields, api.FieldRoadmapGeneration)
+	}
+	return fields
 }
 
 // AddedField returns the numeric value that was incremented/decremented on a field
 // with the given name. The second boolean return value indicates that this field
 // was not set, or was not defined in the schema.
 func (m *APIMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case api.FieldChangelogGeneration:
+		return m.AddedChangelogGeneration()
+	case api.FieldRoadmapGeneration:
+		return m.AddedRoadmapGeneration()
+	}
 	return nil, false
 }
 
@@ -5453,6 +5994,20 @@ func (m *APIMutation) AddedField(name string) (ent.Value, bool) {
 // type.
 func (m *APIMutation) AddField(name string, value ent.Value) error {
 	switch name {
+	case api.FieldChangelogGeneration:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddChangelogGeneration(v)
+		return nil
+	case api.FieldRoadmapGeneration:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddRoadmapGeneration(v)
+		return nil
 	}
 	return fmt.Errorf("unknown Api numeric field %s", name)
 }
@@ -5475,6 +6030,24 @@ func (m *APIMutation) ClearedFields() []string {
 	}
 	if m.FieldCleared(api.FieldSpecification) {
 		fields = append(fields, api.FieldSpecification)
+	}
+	if m.FieldCleared(api.FieldChangelogFileRef) {
+		fields = append(fields, api.FieldChangelogFileRef)
+	}
+	if m.FieldCleared(api.FieldChangelogRefName) {
+		fields = append(fields, api.FieldChangelogRefName)
+	}
+	if m.FieldCleared(api.FieldChangelogRefNamespace) {
+		fields = append(fields, api.FieldChangelogRefNamespace)
+	}
+	if m.FieldCleared(api.FieldRoadmapFileRef) {
+		fields = append(fields, api.FieldRoadmapFileRef)
+	}
+	if m.FieldCleared(api.FieldRoadmapRefName) {
+		fields = append(fields, api.FieldRoadmapRefName)
+	}
+	if m.FieldCleared(api.FieldRoadmapRefNamespace) {
+		fields = append(fields, api.FieldRoadmapRefNamespace)
 	}
 	return fields
 }
@@ -5504,6 +6077,24 @@ func (m *APIMutation) ClearField(name string) error {
 		return nil
 	case api.FieldSpecification:
 		m.ClearSpecification()
+		return nil
+	case api.FieldChangelogFileRef:
+		m.ClearChangelogFileRef()
+		return nil
+	case api.FieldChangelogRefName:
+		m.ClearChangelogRefName()
+		return nil
+	case api.FieldChangelogRefNamespace:
+		m.ClearChangelogRefNamespace()
+		return nil
+	case api.FieldRoadmapFileRef:
+		m.ClearRoadmapFileRef()
+		return nil
+	case api.FieldRoadmapRefName:
+		m.ClearRoadmapRefName()
+		return nil
+	case api.FieldRoadmapRefNamespace:
+		m.ClearRoadmapRefNamespace()
 		return nil
 	}
 	return fmt.Errorf("unknown Api nullable field %s", name)
@@ -5545,6 +6136,30 @@ func (m *APIMutation) ResetField(name string) error {
 		return nil
 	case api.FieldSpecification:
 		m.ResetSpecification()
+		return nil
+	case api.FieldChangelogFileRef:
+		m.ResetChangelogFileRef()
+		return nil
+	case api.FieldChangelogRefName:
+		m.ResetChangelogRefName()
+		return nil
+	case api.FieldChangelogRefNamespace:
+		m.ResetChangelogRefNamespace()
+		return nil
+	case api.FieldRoadmapFileRef:
+		m.ResetRoadmapFileRef()
+		return nil
+	case api.FieldRoadmapRefName:
+		m.ResetRoadmapRefName()
+		return nil
+	case api.FieldRoadmapRefNamespace:
+		m.ResetRoadmapRefNamespace()
+		return nil
+	case api.FieldChangelogGeneration:
+		m.ResetChangelogGeneration()
+		return nil
+	case api.FieldRoadmapGeneration:
+		m.ResetRoadmapGeneration()
 		return nil
 	case api.FieldActive:
 		m.ResetActive()

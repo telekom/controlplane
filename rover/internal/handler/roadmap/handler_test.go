@@ -6,11 +6,19 @@ package roadmap_test
 
 import (
 	"context"
+	"errors"
 
+	"github.com/stretchr/testify/mock"
+	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/api/meta"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/runtime/schema"
+	"sigs.k8s.io/controller-runtime/pkg/client"
 
+	cclient "github.com/telekom/controlplane/common/pkg/client"
+	fakeclient "github.com/telekom/controlplane/common/pkg/client/fake"
 	"github.com/telekom/controlplane/common/pkg/condition"
+	"github.com/telekom/controlplane/common/pkg/errors/ctrlerrors"
 	"github.com/telekom/controlplane/common/pkg/types"
 	roverv1 "github.com/telekom/controlplane/rover/api/v1"
 	"github.com/telekom/controlplane/rover/internal/handler/roadmap"
@@ -42,12 +50,26 @@ func createRoadmapObject() *roverv1.Roadmap {
 	}
 }
 
+// withApiSpecification injects a client in which the referenced ApiSpecification exists or not.
+func withApiSpecification(ctx context.Context, exists bool) context.Context {
+	fakeClient := fakeclient.NewMockJanitorClient(GinkgoT())
+	fakeClient.EXPECT().
+		Get(mock.Anything, mock.Anything, mock.Anything).
+		RunAndReturn(func(_ context.Context, key client.ObjectKey, _ client.Object, _ ...client.GetOption) error {
+			if exists && key.Namespace == teamNamespace {
+				return nil
+			}
+			return apierrors.NewNotFound(schema.GroupResource{Group: "rover.cp.ei.telekom.de", Resource: "apispecifications"}, key.Name)
+		}).Maybe()
+	return cclient.WithClient(ctx, fakeClient)
+}
+
 var _ = Describe("Roadmap Handler", func() {
 	var ctx context.Context
 	var roadmapHandler *roadmap.RoadmapHandler
 
 	BeforeEach(func() {
-		ctx = context.Background()
+		ctx = withApiSpecification(context.Background(), true)
 
 		By("Setup Roadmap Handler")
 		roadmapHandler = &roadmap.RoadmapHandler{}
@@ -83,6 +105,32 @@ var _ = Describe("Roadmap Handler", func() {
 
 			readyCond := meta.FindStatusCondition(roadmapObj.Status.Conditions, condition.ConditionTypeReady)
 			Expect(readyCond.Status).To(Equal(metav1.ConditionTrue))
+		})
+	})
+
+	Context("referenced ApiSpecification", func() {
+		blocked := func(err error) {
+			var be ctrlerrors.BlockedError
+			Expect(errors.As(err, &be)).To(BeTrue())
+			Expect(be.IsBlocked()).To(BeTrue())
+		}
+
+		It("should block while the ApiSpecification does not exist", func() {
+			obj := createRoadmapObject()
+			blocked(roadmapHandler.CreateOrUpdate(withApiSpecification(ctx, false), obj))
+			Expect(meta.FindStatusCondition(obj.Status.Conditions, condition.ConditionTypeReady)).To(BeNil())
+		})
+
+		It("should not check references to other specification kinds", func() {
+			obj := createRoadmapObject()
+			obj.Spec.SpecificationRef.Kind = "EventSpecification"
+			Expect(roadmapHandler.CreateOrUpdate(withApiSpecification(ctx, false), obj)).To(Succeed())
+		})
+
+		It("should block a reference into another namespace", func() {
+			obj := createRoadmapObject()
+			obj.Spec.SpecificationRef.Namespace = "other-env--other-team"
+			blocked(roadmapHandler.CreateOrUpdate(ctx, obj))
 		})
 	})
 

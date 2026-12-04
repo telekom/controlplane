@@ -217,8 +217,16 @@ func init() {
 	apiDescXVendor := apiFields[4].Descriptor()
 	// api.DefaultXVendor holds the default value on creation for the x_vendor field.
 	api.DefaultXVendor = apiDescXVendor.Default.(bool)
+	// apiDescChangelogGeneration is the schema descriptor for changelog_generation field.
+	apiDescChangelogGeneration := apiFields[12].Descriptor()
+	// api.DefaultChangelogGeneration holds the default value on creation for the changelog_generation field.
+	api.DefaultChangelogGeneration = apiDescChangelogGeneration.Default.(int)
+	// apiDescRoadmapGeneration is the schema descriptor for roadmap_generation field.
+	apiDescRoadmapGeneration := apiFields[13].Descriptor()
+	// api.DefaultRoadmapGeneration holds the default value on creation for the roadmap_generation field.
+	api.DefaultRoadmapGeneration = apiDescRoadmapGeneration.Default.(int)
 	// apiDescActive is the schema descriptor for active field.
-	apiDescActive := apiFields[6].Descriptor()
+	apiDescActive := apiFields[14].Descriptor()
 	// api.DefaultActive holds the default value on creation for the active field.
 	api.DefaultActive = apiDescActive.Default.(bool)
 	apiexposureMixin := schema.ApiExposure{}.Mixin()
