@@ -255,6 +255,7 @@ func (r *Repository) Delete(ctx context.Context, key ApprovalKey) error {
 		metrics.DBOperationDuration.WithLabelValues(entityType, metrics.OperationDelete).Observe(time.Since(start).Seconds())
 	}()
 
+	// Namespace and name identify exactly one row; namespaces are environment-prefixed.
 	count, err := r.client.Approval.Delete().
 		Where(
 			entapproval.NamespaceEQ(key.Namespace),
