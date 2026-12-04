@@ -61,6 +61,7 @@ jobs:
           - rover-server
           - secret-manager
           - sftp
+          - spectre
     steps:
       - name: Mirror release images to Artifactory
         # skopeo is pre-installed on ubuntu-latest. GoReleaser's kos pipe
