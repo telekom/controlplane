@@ -1,0 +1,23 @@
+spectre/internal/handler/spectreapplication_route.go
+  s_186a949095d8ec::t_8294e2cd057832 265,385-387
+docs/docs/architecture/gateway-realm-migration.mdx
+  s_186a949095d8ec::t_e8756d45b2ae6b 128
+spectre/internal/handler/spectreapplication_handler_test.go
+  s_186a949095d8ec::t_db0e66c9f63f16 1028,1285
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.14",
+  "base_commit_sha": "5a7de8c30f2587cf711536ae36f09c2466a7496e",
+  "prompts": {},
+  "sessions": {
+    "s_186a949095d8ec": {
+      "agent_id": {
+        "tool": "github-copilot-cli",
+        "id": "2fdefeb3-7e5e-41ef-b244-449c3300d751",
+        "model": "unknown"
+      },
+      "human_author": "Ron Gummich <ron.gummich@telekom.de>"
+    }
+  }
+}
