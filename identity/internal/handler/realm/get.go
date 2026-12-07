@@ -15,10 +15,14 @@ import (
 	"github.com/telekom/controlplane/common/pkg/errors/ctrlerrors"
 	common "github.com/telekom/controlplane/common/pkg/types"
 	identityv1 "github.com/telekom/controlplane/identity/api/v1"
+	"github.com/telekom/controlplane/identity/pkg/keycloak"
 	secrets "github.com/telekom/controlplane/secret-manager/api"
 )
 
-func GetRealmByName(ctx context.Context, realmRef *common.ObjectRef, resolveSecret bool) (bool, *identityv1.Realm, error) {
+func GetRealmByName(ctx context.Context, realmRef *common.ObjectRef, requireReady bool) (bool, *identityv1.Realm, error) {
+	if realmRef == nil {
+		return false, nil, ctrlerrors.BlockedErrorf("missing realm reference")
+	}
 	clientFromContext := client.ClientFromContextOrDie(ctx)
 
 	realm := &identityv1.Realm{}
@@ -27,11 +31,20 @@ func GetRealmByName(ctx context.Context, realmRef *common.ObjectRef, resolveSecr
 		return false, nil, errors.Wrapf(err, "failed to get realm %s", realmRef.String())
 	}
 
-	if readyErr := condition.EnsureReady(realm); readyErr != nil {
+	ready := condition.EnsureReady(realm) == nil
+	if !ready && requireReady {
 		return false, nil, ctrlerrors.BlockedErrorf("realm %q is not ready", realmRef.String())
 	}
+	if !requireReady {
+		if err = keycloak.ValidateFrontendUrl(realm.Status.AdminUrl); err != nil {
+			return false, nil, ctrlerrors.BlockedErrorf("Realm %q has an invalid admin URL: %s", realmRef.String(), err)
+		}
+		if err = keycloak.ValidateFrontendUrl(realm.Status.AdminTokenUrl); err != nil {
+			return false, nil, ctrlerrors.BlockedErrorf("Realm %q has an invalid token URL: %s", realmRef.String(), err)
+		}
+	}
 
-	if resolveSecret {
+	if realm.Status.AdminPassword != "" {
 		realm.Status.AdminPassword, err = secrets.Get(ctx, realm.Status.AdminPassword)
 		if err != nil {
 			return false, nil, errors.Wrap(err, "failed to retrieve password from secret manager")
@@ -39,7 +52,12 @@ func GetRealmByName(ctx context.Context, realmRef *common.ObjectRef, resolveSecr
 
 	}
 
-	return true, realm, nil
+	if !requireReady {
+		if err := ValidateRealmManagementStatus(&realm.Status); err != nil {
+			return false, nil, ctrlerrors.BlockedErrorf("Realm %q is not valid: %s", realmRef.String(), err)
+		}
+	}
+	return ready, realm, nil
 }
 
 // ValidateRealmStatus validates a fully reconciled realm status, including

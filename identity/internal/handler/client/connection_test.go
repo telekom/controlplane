@@ -7,14 +7,18 @@ package client
 import (
 	"context"
 	"fmt"
+	"net/http"
 
 	"github.com/stretchr/testify/mock"
 
+	"github.com/telekom/controlplane/common/pkg/changeset"
 	"github.com/telekom/controlplane/common/pkg/client"
 	"github.com/telekom/controlplane/common/pkg/client/fake"
 	common "github.com/telekom/controlplane/common/pkg/types"
 	identityv1 "github.com/telekom/controlplane/identity/api/v1"
+	"github.com/telekom/controlplane/identity/pkg/api"
 	"github.com/telekom/controlplane/identity/pkg/keycloak"
+	"github.com/telekom/controlplane/identity/test/mocks/keycloakclient"
 	"github.com/telekom/controlplane/identity/test/mocks/keycloakservice"
 
 	. "github.com/onsi/ginkgo/v2"
@@ -66,11 +70,40 @@ var _ = Describe("HandlerClient connection", func() {
 		svc.EXPECT().CreateOrReplaceClient(mock.Anything, realm.Name, mock.Anything, mock.Anything).Return(fmt.Errorf("boom"))
 		factory := &recordingFactory{svc: svc}
 
-		Expect(NewHandlerClient(factory).CreateOrUpdate(ctx, newValidClient())).NotTo(Succeed())
+		Expect(NewHandlerClient(factory, testGate()).CreateOrUpdate(ctx, newValidClient())).NotTo(Succeed())
 
 		Expect(factory.realm.UID).To(BeEquivalentTo("realm-uid"))
 		Expect(factory.status.Connection).To(Equal(realm.Status.Connection))
 		Expect(factory.releases).To(Equal(1))
+	})
+
+	It("compares against an unready Realm but waits for readiness even after approval", func() {
+		realm.Status.Conditions = nil
+		realm.Status.IssuerUrl = ""
+		mockRealmGet(mockK8s, realm)
+		kc := keycloakclient.NewMockKeycloakClient(GinkgoT())
+		kc.EXPECT().GetRealmClientsWithResponse(mock.Anything, realm.Name, mock.Anything).
+			Return(&api.GetRealmClientsResponse{HTTPResponse: &http.Response{StatusCode: http.StatusOK}, JSON2XX: &[]api.ClientRepresentation{}}, nil).Twice()
+		gate, err := changeset.Load(changeset.Options{Mode: changeset.ModeOn}, "")
+		Expect(err).NotTo(HaveOccurred())
+		h := &HandlerClient{ServiceFactory: &recordingFactory{svc: keycloak.NewKeycloakService(kc, keycloak.WithGate(gate))}, Gate: gate}
+		cl := newValidClient()
+		Expect(h.CreateOrUpdate(ctx, cl)).To(MatchError(ContainSubstring("not ready")))
+		Expect(cl.Status.Migration).NotTo(BeNil())
+		hash := cl.Status.Migration.Hash
+		cl.Annotations = map[string]string{changeset.ApprovalAnnotation: hash}
+		Expect(h.CreateOrUpdate(ctx, cl)).To(MatchError(ContainSubstring("not ready")))
+		Expect(cl.Status.Migration.Hash).To(Equal(hash))
+
+		tokenURL := realm.Status.AdminTokenUrl
+		realm.Status.AdminTokenUrl = "https://admin:private@example.com/token"
+		err = h.CreateOrUpdate(ctx, cl)
+		Expect(err).To(MatchError(ContainSubstring("invalid token URL")))
+		Expect(err.Error()).NotTo(ContainSubstring("private"))
+		realm.Status.AdminTokenUrl = tokenURL
+		realm.Status.AdminPassword = ""
+		Expect(h.CreateOrUpdate(ctx, cl)).To(MatchError(ContainSubstring("AdminPassword is empty")))
+		Expect(cl.Status.Migration).To(BeNil())
 	})
 
 	It("releases the service after deletion", func() {
@@ -79,7 +112,7 @@ var _ = Describe("HandlerClient connection", func() {
 		svc.EXPECT().DeleteClient(mock.Anything, realm.Name, mock.Anything).Return(nil)
 		factory := &recordingFactory{svc: svc}
 
-		Expect(NewHandlerClient(factory).Delete(ctx, newValidClient())).To(Succeed())
+		Expect(NewHandlerClient(factory, testGate()).Delete(ctx, newValidClient())).To(Succeed())
 
 		Expect(factory.status.Connection).To(Equal(realm.Status.Connection))
 		Expect(factory.releases).To(Equal(1))

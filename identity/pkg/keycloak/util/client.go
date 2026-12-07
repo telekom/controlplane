@@ -228,3 +228,45 @@ func clearSecretRotationAttributes(c *api.ClientRepresentation) {
 		}
 	}
 }
+
+// ManagedClientFields projects the fields CompareClientRepresentation manages, so
+// migration diffs show only what the operator writes.
+func ManagedClientFields(rep, desired *api.ClientRepresentation) *api.ClientRepresentation {
+	body := &api.ClientRepresentation{
+		ClientId: rep.ClientId, Name: rep.Name, Enabled: rep.Enabled, FullScopeAllowed: rep.FullScopeAllowed,
+		ServiceAccountsEnabled: rep.ServiceAccountsEnabled, StandardFlowEnabled: rep.StandardFlowEnabled, Secret: rep.Secret,
+	}
+	if rep.WebOrigins != nil && len(*rep.WebOrigins) > 0 {
+		origins := slices.Clone(*rep.WebOrigins)
+		slices.Sort(origins)
+		body.WebOrigins = &origins
+	}
+	if rep.ProtocolMappers != nil && desired.ProtocolMappers != nil {
+		var managed []api.ProtocolMapperRepresentation
+		for _, want := range *desired.ProtocolMappers {
+			for _, m := range *rep.ProtocolMappers {
+				if m.Name != nil && ptrEqual(m.Name, want.Name) {
+					m.Id = nil
+					managed = append(managed, m)
+					break
+				}
+			}
+		}
+		if len(managed) > 0 {
+			body.ProtocolMappers = &managed
+		}
+	}
+	attrs := map[string]any{}
+	if getSecretRotationAttr(rep) == stringTrue {
+		attrs[SecretRotationClientAttribute] = stringTrue
+	}
+	if desired.Attributes == nil && rep.Attributes != nil {
+		for _, key := range secretRotationStateAttributes {
+			if isAttributeSet(*rep.Attributes, key) {
+				attrs[key] = (*rep.Attributes)[key]
+			}
+		}
+	}
+	body.Attributes = &attrs
+	return body
+}

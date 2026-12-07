@@ -17,6 +17,7 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"sigs.k8s.io/controller-runtime/pkg/log"
 
+	"github.com/telekom/controlplane/common/pkg/changeset"
 	"github.com/telekom/controlplane/common/pkg/condition"
 	"github.com/telekom/controlplane/common/pkg/errors/ctrlerrors"
 	"github.com/telekom/controlplane/common/pkg/handler"
@@ -30,11 +31,12 @@ var _ handler.Handler[*identityv1.Client] = &HandlerClient{}
 
 type HandlerClient struct {
 	ServiceFactory keycloak.ServiceFactory
+	Gate           *changeset.Gate
 }
 
 // NewHandlerClient creates a HandlerClient with the given ClientFactory.
-func NewHandlerClient(factory keycloak.ServiceFactory) *HandlerClient {
-	return &HandlerClient{ServiceFactory: factory}
+func NewHandlerClient(factory keycloak.ServiceFactory, gate *changeset.Gate) *HandlerClient {
+	return &HandlerClient{ServiceFactory: factory, Gate: gate}
 }
 
 func (h *HandlerClient) CreateOrUpdate(ctx context.Context, client *identityv1.Client) (err error) {
@@ -44,12 +46,21 @@ func (h *HandlerClient) CreateOrUpdate(ctx context.Context, client *identityv1.C
 
 	logger := logr.FromContextOrDiscard(ctx)
 
+	client.Status.Migration = nil
+	if h.Gate.Mode() != changeset.ModeOff {
+		// The controller stamps all conditions even on blocked reconciles. Do not
+		// let an old generation's rotation suppress the newly planned rotation.
+		if c := meta.FindStatusCondition(client.Status.Conditions, identityv1.SecretRotationConditionType); c != nil && c.ObservedGeneration != client.Generation {
+			meta.RemoveStatusCondition(&client.Status.Conditions, identityv1.SecretRotationConditionType)
+		}
+	}
 	resolvedSecret, err := secrets.Get(ctx, client.Spec.ClientSecret)
 	if err != nil {
 		return fmt.Errorf("failed to get client secret from secret-manager: %w", err)
 	}
 
-	_, realm, err := realmHandler.GetRealmByName(ctx, client.Spec.Realm, true)
+	// GetRealmByName resolves the reference through the environment-scoped client in ctx.
+	ready, realm, err := realmHandler.GetRealmByName(ctx, client.Spec.Realm, h.Gate.Mode() == changeset.ModeOff)
 	if err != nil {
 		if apierrors.IsNotFound(err) {
 			return ctrlerrors.BlockedErrorf("Realm %q not found", client.Spec.Realm.String())
@@ -57,8 +68,10 @@ func (h *HandlerClient) CreateOrUpdate(ctx context.Context, client *identityv1.C
 		return err
 	}
 
-	if err = realmHandler.ValidateRealmStatus(&realm.Status); err != nil {
-		return ctrlerrors.BlockedErrorf("Realm %q is not valid: %s", client.Spec.Realm.String(), err)
+	if ready {
+		if err = realmHandler.ValidateRealmStatus(&realm.Status); err != nil {
+			return ctrlerrors.BlockedErrorf("Realm %q is not valid: %s", client.Spec.Realm.String(), err)
+		}
 	}
 	mapToClientStatus(&realm.Status, realm.Spec.AllowedOrigins, &client.Status)
 
@@ -67,12 +80,6 @@ func (h *HandlerClient) CreateOrUpdate(ctx context.Context, client *identityv1.C
 		return fmt.Errorf("failed to get keycloak client: %w", err)
 	}
 	defer release()
-
-	// Use a copy of the client with the resolved secret so the original
-	// client.Spec.ClientSecret (which may be a secret-manager reference)
-	// is never overwritten with plaintext.
-	clientCopy := client.DeepCopy()
-	clientCopy.Spec.ClientSecret = resolvedSecret
 
 	supportsRotation := realm.SupportsGracefulSecretRotation() && client.SupportsSecretRotation()
 
@@ -85,32 +92,65 @@ func (h *HandlerClient) CreateOrUpdate(ctx context.Context, client *identityv1.C
 	// and to prevent evicting the original secret from Keycloak's rotated slot.
 	skipForceRotation := supportsRotation && shouldSkipForceRotation(client)
 
-	// Mark rotation as accepted before calling CreateOrReplaceClient.
-	// If the handler returns an error after forceSecretRotation, the
-	// controller persists this condition so that the next reconciliation
-	// can detect the retry and skip the destructive rotation step.
+	// The Keycloak changes of the Client are planned, decided on as one bundle and only then
+	// written. In a plan, target is a copy that is discarded unless the plan is applied.
+	build := func(ctx context.Context, target *identityv1.Client) error {
+		// Mark rotation as accepted before calling CreateOrReplaceClient.
+		// If the handler returns an error after forceSecretRotation, the
+		// controller persists this condition so that the next reconciliation
+		// can detect the retry and skip the destructive rotation step.
+		if supportsRotation && !skipForceRotation {
+			logger.Info("Marking secret rotation as accepted", "client", target.Name)
+			setSecretRotationCondition(target, identityv1.NewSecretRotationAcceptedCondition())
+		}
+		// Use a copy of the client with the resolved secret so the original
+		// client.Spec.ClientSecret (which may be a secret-manager reference)
+		// is never overwritten with plaintext.
+		withSecret := target.DeepCopy()
+		withSecret.Spec.ClientSecret = resolvedSecret
+		if writeErr := realmClient.CreateOrReplaceClient(ctx, realm.Name, withSecret, keycloak.ClientUpdateOptions{
+			SupportsGracefulRotation: supportsRotation,
+			SkipForceRotation:        skipForceRotation,
+		}); writeErr != nil {
+			return fmt.Errorf("failed to create or update client: %w", writeErr)
+		}
+		target.Status.ClientUid = withSecret.Status.ClientUid
+		return nil
+	}
+	if !ready {
+		return h.planOnly(ctx, client, build)
+	}
 	if supportsRotation && !skipForceRotation {
-		logger.Info("Marking secret rotation as accepted", "client", client.Name)
-		client.SetCondition(identityv1.NewSecretRotationAcceptedCondition())
+		setSecretRotationCondition(client, identityv1.NewSecretRotationAcceptedCondition())
+	}
+	if runErr := changeset.Run(ctx, h.Gate, client, "Client", build); runErr != nil {
+		return runErr
 	}
 
-	err = realmClient.CreateOrReplaceClient(ctx, realm.Name, clientCopy, keycloak.ClientUpdateOptions{
-		SupportsGracefulRotation: supportsRotation,
-		SkipForceRotation:        skipForceRotation,
-	})
-	if err != nil {
-		return fmt.Errorf("failed to create or update client: %w", err)
-	}
+	clientCopy := client.DeepCopy()
+	clientCopy.Spec.ClientSecret = resolvedSecret
 
 	if err := syncRotationStatus(ctx, client, realmClient, realm.Name, clientCopy, supportsRotation); err != nil {
 		return err
 	}
 
-	client.Status.ClientUid = clientCopy.Status.ClientUid
 	client.SetCondition(condition.NewDoneProcessingCondition("Created Client"))
 	client.SetCondition(condition.NewReadyCondition(condition.ReasonProvisioned, "Client is ready"))
 
 	return nil
+}
+
+// planOnly records the pending Keycloak changes of client in status.migration while its
+// Realm is usable but not ready. Nothing is written, even if the plan is approved.
+func (h *HandlerClient) planOnly(ctx context.Context, client *identityv1.Client, build func(context.Context, *identityv1.Client) error) error {
+	plan := changeset.NewPlan()
+	if err := build(changeset.WithPlan(ctx, plan), client.DeepCopy()); err != nil {
+		return fmt.Errorf("planning Client: %w", err)
+	}
+	if len(plan.Changes()) > 0 {
+		client.SetMigrationStatus(plan.Status(plan.Hash(), h.Gate.Mode()))
+	}
+	return ctrlerrors.BlockedErrorf("Realm %q is not ready", client.Spec.Realm.String())
 }
 
 // shouldSkipForceRotation reports whether the force-rotation step should be
@@ -187,9 +227,14 @@ func updateActiveRotationStatus(client *identityv1.Client, rotationInfo *keycloa
 		existing := meta.FindStatusCondition(client.Status.Conditions, identityv1.SecretRotationConditionType)
 		if existing == nil || existing.Reason != identityv1.SecretRotationReasonRotated {
 			createdAt := time.Unix(*rotationInfo.RotatedCreatedAt, 0)
-			client.SetCondition(identityv1.NewSecretRotatedCondition(createdAt))
+			setSecretRotationCondition(client, identityv1.NewSecretRotatedCondition(createdAt))
 		}
 	}
+}
+
+func setSecretRotationCondition(client *identityv1.Client, rotationCondition metav1.Condition) {
+	rotationCondition.ObservedGeneration = client.Generation
+	client.SetCondition(rotationCondition)
 }
 
 // clearRotationStatus removes the rotated-secret status fields and, when a
@@ -210,7 +255,7 @@ func clearRotationStatus(logger logr.Logger, client *identityv1.Client) {
 		return
 	}
 	if existing.Reason == identityv1.SecretRotationReasonAccepted || existing.Reason == identityv1.SecretRotationReasonRotated {
-		client.SetCondition(identityv1.NewSecretRotationCompletedCondition())
+		setSecretRotationCondition(client, identityv1.NewSecretRotationCompletedCondition())
 	}
 }
 
@@ -246,7 +291,9 @@ func (h *HandlerClient) Delete(ctx context.Context, obj *identityv1.Client) erro
 	}
 	defer release()
 
-	err = svc.DeleteClient(ctx, realm.Name, obj)
+	err = changeset.Run(ctx, h.Gate, obj, "Client", func(ctx context.Context, target *identityv1.Client) error {
+		return svc.DeleteClient(ctx, realm.Name, target)
+	})
 	if err != nil {
 		return fmt.Errorf("failed to delete client: %w", err)
 	}

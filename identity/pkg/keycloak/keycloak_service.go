@@ -13,6 +13,7 @@ import (
 
 	"github.com/go-logr/logr"
 
+	"github.com/telekom/controlplane/common/pkg/changeset"
 	identityv1 "github.com/telekom/controlplane/identity/api/v1"
 	"github.com/telekom/controlplane/identity/pkg/api"
 	"github.com/telekom/controlplane/identity/pkg/keycloak/util"
@@ -149,10 +150,20 @@ type RealmSyncResult struct {
 type keycloakService struct {
 	Client    KeycloakClient
 	discovery *issuerDiscovery
+	// gate plans every Client write and delete and decides on them (see changeset.Run).
+	// Without a gate, writes go to Keycloak directly.
+	gate *changeset.Gate
 }
 
 // ServiceOption configures a KeycloakService.
 type ServiceOption func(*keycloakService)
+
+// WithGate sets the gate of the change pipeline: every Client write and delete is checked by it.
+func WithGate(gate *changeset.Gate) ServiceOption {
+	return func(k *keycloakService) {
+		k.gate = gate
+	}
+}
 
 // WithIssuerDiscovery enables OIDC issuer discovery. The httpClient must not
 // carry admin credentials. adminUrl is the management URL used to reach the
@@ -213,18 +224,112 @@ func (k *keycloakService) getClient(ctx context.Context, realmName string, clien
 	}
 }
 
-// CreateOrReplaceClient implements [KeycloakService].
+// CreateOrReplaceClient implements [KeycloakService]. A forced secret rotation is a
+// change of its own, planned before the client update that sets the new secret.
 func (k *keycloakService) CreateOrReplaceClient(ctx context.Context, realmName string, client *identityv1.Client, opts ClientUpdateOptions) error {
 	existing, err := k.getClient(ctx, realmName, client)
 	if err != nil {
 		return fmt.Errorf("error checking for existing client: %w", err)
 	}
 
-	if existing == nil {
-		return k.createClient(ctx, realmName, client)
+	ref, err := clientRef(realmName, client, existing)
+	if err != nil {
+		return err
+	}
+	desired := util.MapToClientRepresentation(client)
+	if existing != nil && opts.forceRotation(existing, &desired) {
+		if existing, err = k.rotateSecret(ctx, realmName, ref, existing); err != nil {
+			return err
+		}
 	}
 
-	return k.updateClient(ctx, realmName, existing, client, opts)
+	entity := clientEntity{service: k, realm: realmName, target: client, current: existing, desired: &desired, ref: ref}
+	result, _, err := changeset.Reconcile(ctx, k.gate, &entity, *util.ManagedClientFields(&desired, &desired))
+	if err != nil {
+		return err
+	}
+	client.Status.ClientUid = *result.Id
+	return nil
+}
+
+// rotateSecret forces a secret rotation of the client ref as far as the gate allows and
+// returns the client as Keycloak holds it afterwards.
+func (k *keycloakService) rotateSecret(ctx context.Context, realmName string, ref changeset.Ref, existing *api.ClientRepresentation) (*api.ClientRepresentation, error) {
+	rotation := changeset.Ref{Kind: kindClientSecretRotation, Name: ref.Name, ID: ref.ID, Parents: ref.Parents}
+	refreshed := existing
+	err := k.write(ctx, rotation, map[string]bool{"rotate": true}, map[string]bool{}, true, func(ctx context.Context) error {
+		logr.FromContextOrDiscard(ctx).V(1).Info("secret change detected, forcing rotation before update",
+			"clientId", ref.Name, "keycloakId", ref.ID)
+		if err := k.forceSecretRotation(ctx, realmName, ref.ID); err != nil {
+			return fmt.Errorf("failed to force secret rotation before updating client %s: %w", ref.Name, err)
+		}
+		res, err := k.Client.GetRealmClientsIdWithResponse(ctx, realmName, ref.ID)
+		if err != nil {
+			return fmt.Errorf("failed to re-fetch client after rotation: %w", err)
+		}
+		if res.JSON2XX == nil {
+			return fmt.Errorf("re-fetching client after rotation: %w", CheckHTTPStatus(res.StatusCode(), 200))
+		}
+		refreshed = res.JSON2XX
+		return nil
+	})
+	return refreshed, err
+}
+
+// clientEntity adapts a Keycloak client to changeset.Reconcile. current is the client as
+// read in this pass of the pipeline.
+type clientEntity struct {
+	service          *keycloakService
+	realm            string
+	target           *identityv1.Client
+	current, desired *api.ClientRepresentation
+	ref              changeset.Ref
+}
+
+func (e *clientEntity) Kind() string                           { return e.ref.Kind }
+func (e *clientEntity) NameOf(api.ClientRepresentation) string { return e.ref.Name }
+func (e *clientEntity) Parents() map[string]string             { return e.ref.Parents }
+func (e *clientEntity) Masker() changeset.Masker               { return clientMask }
+
+func (e *clientEntity) Get(context.Context) (*api.ClientRepresentation, bool, error) {
+	return e.current, e.current != nil, nil
+}
+
+// Project returns only the fields CompareClientRepresentation manages, so a Keycloak
+// default is never reported as a change.
+func (e *clientEntity) Project(current *api.ClientRepresentation) (api.ClientRepresentation, error) {
+	return *util.ManagedClientFields(current, e.desired), nil
+}
+
+func (e *clientEntity) Write(ctx context.Context, _ *api.ClientRepresentation) (*api.ClientRepresentation, error) {
+	var err error
+	if e.current == nil {
+		err = e.service.createClient(ctx, e.realm, e.target)
+	} else {
+		err = e.service.updateClient(ctx, e.realm, e.current, e.target)
+	}
+	if err != nil {
+		return nil, err
+	}
+	return &api.ClientRepresentation{Id: &e.target.Status.ClientUid}, nil
+}
+
+func (opts ClientUpdateOptions) forceRotation(existing, desired *api.ClientRepresentation) bool {
+	return opts.SupportsGracefulRotation && !opts.SkipForceRotation && util.HasSecretChanged(existing, desired)
+}
+
+// clientMask masks the client secret and the client attributes, which hold the rotated secret.
+var clientMask = changeset.MaskPathsOrDie("$.secret", "$.attributes.*")
+
+func clientRef(realm string, client *identityv1.Client, existing *api.ClientRepresentation) (changeset.Ref, error) {
+	ref := changeset.Ref{Kind: kindClient, Name: client.Spec.ClientId, Parents: realmParents(realm)}
+	if existing != nil {
+		if existing.Id == nil || *existing.Id == "" {
+			return ref, fmt.Errorf("keycloak client %q has no ID", client.Spec.ClientId)
+		}
+		ref.ID = *existing.Id
+	}
+	return ref, nil
 }
 
 func (k *keycloakService) createClient(ctx context.Context, realmName string, client *identityv1.Client) error {
@@ -272,11 +377,9 @@ func resourceIDFromResponse(resp *http.Response) (string, error) {
 // updateClient compares the desired state with the existing Keycloak
 // representation. When differences are detected the existing object is merged
 // with the desired fields (preserving Keycloak-managed attributes such as Id,
-// DefaultClientScopes, Attributes, etc.) and PUT back. If the client secret
-// changed and the realm supports graceful rotation, a forced secret rotation is
-// triggered first so that Keycloak's rotation executor preserves the old secret
-// in the "rotated" slot.
-func (k *keycloakService) updateClient(ctx context.Context, realmName string, existing *api.ClientRepresentation, client *identityv1.Client, opts ClientUpdateOptions) error {
+// DefaultClientScopes, Attributes, etc.) and PUT back. A forced secret rotation
+// runs before, as a change of its own (see rotateSecret).
+func (k *keycloakService) updateClient(ctx context.Context, realmName string, existing *api.ClientRepresentation, client *identityv1.Client) error {
 	logger := logr.FromContextOrDiscard(ctx)
 	clientUUID := *existing.Id
 	client.Status.ClientUid = clientUUID
@@ -288,29 +391,6 @@ func (k *keycloakService) updateClient(ctx context.Context, realmName string, ex
 		logger.V(1).Info("no changes detected for client, skipping update",
 			"clientId", client.Spec.ClientId, "keycloakId", clientUUID)
 		return nil
-	}
-
-	// If the secret changed and the realm supports graceful rotation, force
-	// rotation before PUT so Keycloak moves the current secret into the
-	// "rotated" slot with the configured grace period.
-	// skipForceRotation is set on retries (detected by the handler via the
-	// SecretRotation condition) to avoid evicting the original secret from
-	// the rotated slot when only the PUT needs to be retried.
-	if util.HasSecretChanged(existing, &desired) && opts.SupportsGracefulRotation && !opts.SkipForceRotation {
-		logger.V(1).Info("secret change detected, forcing rotation before update",
-			"clientId", client.Spec.ClientId, "keycloakId", clientUUID)
-		if err := k.forceSecretRotation(ctx, realmName, clientUUID); err != nil {
-			return fmt.Errorf("failed to force secret rotation before updating client %s: %w",
-				client.Spec.ClientId, err)
-		}
-		refreshed, err := k.Client.GetRealmClientsIdWithResponse(ctx, realmName, clientUUID)
-		if err != nil {
-			return fmt.Errorf("failed to re-fetch client after rotation: %w", err)
-		}
-		if refreshed.JSON2XX == nil {
-			return fmt.Errorf("re-fetching client after rotation: %w", CheckHTTPStatus(refreshed.StatusCode(), 200))
-		}
-		existing = refreshed.JSON2XX
 	}
 
 	// Merge desired fields into the existing representation and PUT.
@@ -354,44 +434,72 @@ func (k *keycloakService) CreateOrReplaceRealm(ctx context.Context, realm *ident
 
 	if getRealm.StatusCode() == http.StatusOK && getRealm.JSON2XX != nil {
 		// Realm exists — compare and merge before PUT.
-		existing := getRealm.JSON2XX
-		desired := util.MapToRealmRepresentation(realm)
-		effective := util.Attributes(existing.Attributes)
-		desired.Attributes = nil
-		if attributes, managed := util.ReconcileRealmAttributes(effective, realm.Spec.Attributes, realm.Status.ManagedAttributes); managed {
-			desired.Attributes = &attributes
-			effective = attributes
+		if updateErr := k.updateRealm(ctx, realm, getRealm.JSON2XX, result); updateErr != nil {
+			return nil, updateErr
 		}
-		result.FrontendUrl = util.RealmAttribute(effective, FrontendUrlAttribute)
-		if util.CompareRealmRepresentation(existing, &desired) {
-			logger.V(1).Info("no changes detected for realm, skipping update", "realm", realm.Name)
-			return result, nil
-		}
-		merged := util.MergeRealmRepresentation(existing, &desired)
-		body := *merged
-		res, putErr := k.Client.PutRealmWithResponse(ctx, realm.Name, body)
-		if putErr != nil {
-			return nil, fmt.Errorf("error updating realm: %w", putErr)
-		}
-		if responseErr := CheckHTTPStatus(res.StatusCode(), 204); responseErr != nil {
-			return nil, fmt.Errorf("updating realm: %w", responseErr)
-		}
-		logger.V(1).Info("updated existing realm in keycloak", "realm", realm.Name, "managedAttributes", result.ManagedAttributes)
 		return result, nil
 	}
 
 	// Realm does not exist — create it.
 	body := util.MapToRealmRepresentation(realm)
-	res, err := k.Client.PostWithResponse(ctx, body)
-	if err != nil {
-		return nil, fmt.Errorf("error creating realm: %w", err)
-	}
-	if responseErr := CheckHTTPStatus(res.StatusCode(), 201); responseErr != nil {
-		return nil, fmt.Errorf("creating realm: %w", responseErr)
-	}
 	result.FrontendUrl = util.RealmAttribute(util.Attributes(body.Attributes), FrontendUrlAttribute)
-	logger.V(1).Info("created realm in keycloak", "realm", realm.Name, "managedAttributes", result.ManagedAttributes)
+	err = k.write(ctx, changeset.Ref{Kind: kindRealm, Name: realm.Name}, body, nil, false, func(ctx context.Context) error {
+		res, postErr := k.Client.PostWithResponse(ctx, body)
+		if postErr != nil {
+			return fmt.Errorf("error creating realm: %w", postErr)
+		}
+		if responseErr := CheckHTTPStatus(res.StatusCode(), 201); responseErr != nil {
+			return fmt.Errorf("creating realm: %w", responseErr)
+		}
+		logger.V(1).Info("created realm in keycloak", "realm", realm.Name, "managedAttributes", result.ManagedAttributes)
+		return nil
+	}, realmMask)
+	if err != nil {
+		return nil, err
+	}
 	return result, nil
+}
+
+// updateRealm merges the desired realm into existing and PUTs it if they differ.
+func (k *keycloakService) updateRealm(ctx context.Context, realm *identityv1.Realm, existing *api.RealmRepresentation, result *RealmSyncResult) error {
+	logger := logr.FromContextOrDiscard(ctx)
+
+	desired := util.MapToRealmRepresentation(realm)
+	effective := util.Attributes(existing.Attributes)
+	desired.Attributes = nil
+	if attributes, managed := util.ReconcileRealmAttributes(effective, realm.Spec.Attributes, realm.Status.ManagedAttributes); managed {
+		desired.Attributes = &attributes
+		effective = attributes
+	}
+	result.FrontendUrl = util.RealmAttribute(effective, FrontendUrlAttribute)
+	if util.CompareRealmRepresentation(existing, &desired) {
+		logger.V(1).Info("no changes detected for realm, skipping update", "realm", realm.Name)
+		return nil
+	}
+	ref := changeset.Ref{Kind: kindRealm, Name: realm.Name, ID: valueOrEmpty(existing.Id)}
+	return k.write(ctx, ref, util.ManagedRealmFields(&desired, &desired), util.ManagedRealmFields(existing, &desired), true, func(ctx context.Context) error {
+		merged := util.MergeRealmRepresentation(existing, &desired)
+		res, putErr := k.Client.PutRealmWithResponse(ctx, realm.Name, *merged)
+		if putErr != nil {
+			return fmt.Errorf("error updating realm: %w", putErr)
+		}
+		if responseErr := CheckHTTPStatus(res.StatusCode(), 204); responseErr != nil {
+			return fmt.Errorf("updating realm: %w", responseErr)
+		}
+		logger.V(1).Info("updated existing realm in keycloak", "realm", realm.Name, "managedAttributes", result.ManagedAttributes)
+		return nil
+	}, realmMask)
+}
+
+// realmMask masks the realm attribute values: an attribute such as frontendUrl may carry
+// credentials. The diff still names the attribute that changed.
+var realmMask = changeset.MaskPathsOrDie("$.attributes.*")
+
+func valueOrEmpty(s *string) string {
+	if s == nil {
+		return ""
+	}
+	return *s
 }
 
 // ResolveIssuerUrl implements [KeycloakService].
@@ -405,6 +513,10 @@ func (k *keycloakService) ResolveIssuerUrl(ctx context.Context, realmName, front
 		}
 		// The value itself is not logged as it may contain credentials.
 		logr.FromContextOrDiscard(ctx).Info("Realm frontendUrl is not a valid base URL, discovering issuer", "realm", realmName, "reason", err.Error())
+	}
+	if realmPlanned(ctx, realmName) {
+		// The realm exists only in the plan, so Keycloak cannot advertise its issuer yet.
+		return "", nil
 	}
 	if k.discovery == nil {
 		return "", blockedErrorf("cannot determine issuer of realm %q: no %s set and OIDC discovery is not configured", realmName, FrontendUrlAttribute)
@@ -429,28 +541,52 @@ func (k *keycloakService) DeleteClient(ctx context.Context, realmName string, cl
 		return nil
 	}
 
-	res, err := k.Client.DeleteRealmClientsIdWithResponse(ctx, realmName, *keycloakClient.Id)
+	ref, err := clientRef(realmName, client, keycloakClient)
 	if err != nil {
-		return fmt.Errorf("error deleting client: %w", err)
+		return err
 	}
-	if responseErr := CheckHTTPStatus(res.StatusCode(), 204); responseErr != nil {
-		return fmt.Errorf("deleting client: %w", responseErr)
-	}
-
-	return nil
+	// The deletion shows the whole client masked: it may carry unmanaged credentials.
+	return changeset.Delete(ctx, k.gate, ref, keycloakClient, func(ctx context.Context) error {
+		res, err := k.Client.DeleteRealmClientsIdWithResponse(ctx, realmName, ref.ID)
+		if err != nil {
+			return fmt.Errorf("error deleting client: %w", err)
+		}
+		if responseErr := CheckHTTPStatus(res.StatusCode(), 204); responseErr != nil {
+			return fmt.Errorf("deleting client: %w", responseErr)
+		}
+		return nil
+	}, changeset.MaskPathsOrDie("$"))
 }
 
-// DeleteRealm implements [KeycloakService].
+// DeleteRealm implements [KeycloakService]. A realm Keycloak does not hold is not a change.
 func (k *keycloakService) DeleteRealm(ctx context.Context, realmName string) error {
-	res, err := k.Client.DeleteRealmWithResponse(ctx, realmName)
+	getRealm, err := k.Client.GetRealmWithResponse(ctx, realmName)
 	if err != nil {
-		return fmt.Errorf("error deleting realm: %w", err)
+		return fmt.Errorf("error checking for existing realm: %w", err)
 	}
-	if responseErr := CheckHTTPStatus(res.StatusCode(), 204, 404); responseErr != nil {
-		return fmt.Errorf("deleting realm: %w", responseErr)
+	if getRealm.StatusCode() == http.StatusNotFound {
+		return nil
 	}
-
-	return nil
+	if responseErr := CheckHTTPStatus(getRealm.StatusCode(), 200); responseErr != nil {
+		return fmt.Errorf("checking for existing realm: %w", responseErr)
+	}
+	ref := changeset.Ref{Kind: kindRealm, Name: realmName}
+	var current any
+	if getRealm.JSON2XX != nil {
+		ref.ID = valueOrEmpty(getRealm.JSON2XX.Id)
+		current = getRealm.JSON2XX
+	}
+	// The deletion shows the whole realm masked: it holds credentials such as SMTP settings.
+	return changeset.Delete(ctx, k.gate, ref, current, func(ctx context.Context) error {
+		res, err := k.Client.DeleteRealmWithResponse(ctx, realmName)
+		if err != nil {
+			return fmt.Errorf("error deleting realm: %w", err)
+		}
+		if responseErr := CheckHTTPStatus(res.StatusCode(), 204, 404); responseErr != nil {
+			return fmt.Errorf("deleting realm: %w", responseErr)
+		}
+		return nil
+	}, changeset.MaskPathsOrDie("$"))
 }
 
 func NewKeycloakService(client KeycloakClient, opts ...ServiceOption) KeycloakService {

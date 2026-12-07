@@ -6,6 +6,7 @@ package keycloak_test
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"time"
@@ -14,6 +15,7 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/utils/ptr"
 
+	"github.com/telekom/controlplane/common/pkg/changeset"
 	identityv1 "github.com/telekom/controlplane/identity/api/v1"
 	"github.com/telekom/controlplane/identity/pkg/api"
 	"github.com/telekom/controlplane/identity/pkg/keycloak"
@@ -77,6 +79,70 @@ var _ = Describe("KeycloakService", func() {
 		mockClient = newMockClient()
 		svc = keycloak.NewKeycloakService(mockClient)
 		ctx = context.Background()
+	})
+
+	It("requires approval of the current secret change, including rotation, and independently gates deletion", func() {
+		client := newIdentityClient("my-app", "desired-secret")
+		existing := util.MapToClientRepresentation(client)
+		existing.Id = ptr.To("client-uid")
+		existing.Secret = ptr.To("old-secret")
+		existing.RegistrationAccessToken = ptr.To("registration-token")
+		mockClient.EXPECT().GetRealmClientsWithResponse(mock.Anything, "realm1", mock.Anything).
+			Return(&api.GetRealmClientsResponse{HTTPResponse: httpResp(200), JSON2XX: &[]api.ClientRepresentation{existing}}, nil)
+		gate, err := changeset.Load(changeset.Options{Mode: changeset.ModeStrict}, "")
+		Expect(err).NotTo(HaveOccurred())
+		svc = keycloak.NewKeycloakService(mockClient, keycloak.WithGate(gate))
+		opts := keycloak.ClientUpdateOptions{SupportsGracefulRotation: true}
+		write := func() error {
+			return changeset.Run(ctx, gate, client, "Client", func(ctx context.Context, target *identityv1.Client) error {
+				return svc.CreateOrReplaceClient(ctx, "realm1", target, opts)
+			})
+		}
+		del := func() error {
+			return changeset.Run(ctx, gate, client, "Client", func(ctx context.Context, target *identityv1.Client) error {
+				return svc.DeleteClient(ctx, "realm1", target)
+			})
+		}
+		plan := func() string {
+			Expect(write()).To(HaveOccurred())
+			Expect(client.Status.Migration).NotTo(BeNil())
+			raw, marshalErr := json.Marshal(client.Status.Migration)
+			Expect(marshalErr).NotTo(HaveOccurred())
+			Expect(string(raw)).NotTo(ContainSubstring("secret-value"))
+			Expect(string(raw)).NotTo(ContainSubstring("old-secret"))
+			Expect(string(raw)).NotTo(ContainSubstring("desired-secret"))
+			Expect(client.Status.Migration.Changes).To(HaveExactElements(
+				HaveField("Kind", "client_secret_rotation"), HaveField("Kind", "client")))
+			return client.Status.Migration.Hash
+		}
+		first := plan()
+		client.Annotations = map[string]string{changeset.ApprovalAnnotation: first}
+		client.Spec.ClientSecret = "changed-secret-value"
+		second := plan()
+		Expect(second).NotTo(Equal(first))
+		client.Annotations[changeset.ApprovalAnnotation] = second
+		mockClient.EXPECT().DeleteRealmClientsIdClientSecretRotatedWithResponse(mock.Anything, "realm1", "client-uid").
+			Return(&api.DeleteRealmClientsIdClientSecretRotatedResponse{HTTPResponse: httpResp(204)}, nil).Once()
+		mockClient.EXPECT().PostRealmClientsIdClientSecretWithResponse(mock.Anything, "realm1", "client-uid").
+			Return(&api.PostRealmClientsIdClientSecretResponse{HTTPResponse: httpResp(200)}, nil).Once()
+		mockClient.EXPECT().GetRealmClientsIdWithResponse(mock.Anything, "realm1", "client-uid").
+			Return(&api.GetRealmClientsIdResponse{HTTPResponse: httpResp(200), JSON2XX: &existing}, nil)
+		mockClient.EXPECT().PutRealmClientsIdWithResponse(mock.Anything, "realm1", "client-uid", mock.Anything).
+			Return(&api.PutRealmClientsIdResponse{HTTPResponse: httpResp(204)}, nil).Once()
+		Expect(write()).To(Succeed())
+		Expect(client.Status.LastAppliedChanges.ApprovedHash).To(Equal(second))
+		Expect(client.Status.Migration).To(BeNil())
+
+		Expect(del()).To(HaveOccurred())
+		Expect(client.Status.Migration.Changes[0].Operation).To(Equal(changeset.OperationDelete))
+		raw, err := json.Marshal(client.Status.Migration)
+		Expect(err).NotTo(HaveOccurred())
+		Expect(string(raw)).NotTo(ContainSubstring("registration-token"))
+		Expect(string(raw)).NotTo(ContainSubstring("secret-value"))
+		client.Annotations[changeset.ApprovalAnnotation] = client.Status.Migration.Hash
+		mockClient.EXPECT().DeleteRealmClientsIdWithResponse(mock.Anything, "realm1", "client-uid").
+			Return(&api.DeleteRealmClientsIdResponse{HTTPResponse: httpResp(204)}, nil).Once()
+		Expect(del()).To(Succeed())
 	})
 
 	// ── CreateOrReplaceClient ──────────────────────────────────────────
@@ -630,8 +696,21 @@ var _ = Describe("KeycloakService", func() {
 	// ── DeleteRealm ────────────────────────────────────────────────────
 
 	Describe("DeleteRealm", func() {
+		existingRealm := func() {
+			mockClient.EXPECT().GetRealmWithResponse(mock.Anything, "realm1").
+				Return(&api.GetRealmResponse{HTTPResponse: httpResp(200), JSON2XX: &api.RealmRepresentation{Id: ptr.To("r1"), Realm: ptr.To("realm1")}}, nil)
+		}
+
+		It("does not delete a realm Keycloak does not hold", func() {
+			mockClient.EXPECT().GetRealmWithResponse(mock.Anything, "realm1").
+				Return(&api.GetRealmResponse{HTTPResponse: httpResp(404)}, nil)
+
+			Expect(svc.DeleteRealm(ctx, "realm1")).To(Succeed())
+		})
+
 		DescribeTable("should handle various status codes",
 			func(statusCode int, expectErr bool) {
+				existingRealm()
 				mockClient.EXPECT().DeleteRealmWithResponse(mock.Anything, "realm1").
 					Return(&api.DeleteRealmResponse{HTTPResponse: httpResp(statusCode)}, nil)
 
@@ -648,6 +727,7 @@ var _ = Describe("KeycloakService", func() {
 		)
 
 		It("should return error when DELETE fails with network error", func() {
+			existingRealm()
 			mockClient.EXPECT().DeleteRealmWithResponse(mock.Anything, "realm1").
 				Return(nil, fmt.Errorf("connection refused"))
 

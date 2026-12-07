@@ -50,8 +50,6 @@ func emptyDefaultScopesResp() *api.GetRealmDefaultDefaultClientScopesResponse {
 
 // managedScope builds a ClientScopeRepresentation mimicking the managed scope
 // in Keycloak, with the given mappers and a Keycloak-assigned scope ID.
-//
-//nolint:unparam // Keeping the explicit scopeID parameter makes table-style tests easier to read.
 func managedScope(scopeID string, mappers []api.ProtocolMapperRepresentation) api.ClientScopeRepresentation {
 	return api.ClientScopeRepresentation{
 		Id:              ptr.To(scopeID),

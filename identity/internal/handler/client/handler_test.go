@@ -18,6 +18,7 @@ import (
 	"k8s.io/client-go/tools/record"
 	pkgclient "sigs.k8s.io/controller-runtime/pkg/client"
 
+	"github.com/telekom/controlplane/common/pkg/changeset"
 	"github.com/telekom/controlplane/common/pkg/client"
 	"github.com/telekom/controlplane/common/pkg/client/fake"
 	"github.com/telekom/controlplane/common/pkg/condition"
@@ -53,6 +54,14 @@ func overrideSecretsGet(fn func(ctx context.Context, secretRef string) (string, 
 	original := secrets.Get
 	secrets.Get = fn
 	DeferCleanup(func() { secrets.Get = original })
+}
+
+func testGate() *changeset.Gate {
+	gate, err := changeset.Load(changeset.Options{Mode: changeset.ModeOff}, "")
+	if err != nil {
+		panic(fmt.Sprintf("loading test changeset gate: %v", err))
+	}
+	return gate
 }
 
 func newValidClient() *identityv1.Client {
@@ -127,7 +136,7 @@ var _ = Describe("HandlerClient", func() {
 				factory := keycloak.ServiceFactoryFunc(func(_ context.Context, _ *identityv1.Realm, _ identityv1.RealmStatus) (keycloak.KeycloakService, func(), error) {
 					return mockSvc, func() {}, nil
 				})
-				Expect(NewHandlerClient(factory).CreateOrUpdate(ctx, cl)).To(Succeed())
+				Expect(NewHandlerClient(factory, testGate()).CreateOrUpdate(ctx, cl)).To(Succeed())
 				Expect(slices.Equal(cl.Status.AllowedOrigins, realm.Spec.AllowedOrigins)).To(BeTrue())
 				Expect(cl.Spec.ClientSecret).To(Equal("$<client-secret>"))
 			},
@@ -137,7 +146,7 @@ var _ = Describe("HandlerClient", func() {
 		)
 
 		It("should return an error when the client is nil", func() {
-			handler := NewHandlerClient(unusedFactory)
+			handler := NewHandlerClient(unusedFactory, testGate())
 			err := handler.CreateOrUpdate(context.Background(), nil)
 
 			Expect(err).To(HaveOccurred())
@@ -151,7 +160,7 @@ var _ = Describe("HandlerClient", func() {
 				return "", fmt.Errorf("secret manager unavailable")
 			})
 
-			handler := NewHandlerClient(unusedFactory)
+			handler := NewHandlerClient(unusedFactory, testGate())
 			err := handler.CreateOrUpdate(ctx, cl)
 
 			Expect(err).To(HaveOccurred())
@@ -170,7 +179,7 @@ var _ = Describe("HandlerClient", func() {
 				Get(mock.Anything, types.NamespacedName{Namespace: "default", Name: "test-realm"}, mock.AnythingOfType("*v1.Realm"), mock.Anything).
 				Return(&notFoundError{})
 
-			handler := NewHandlerClient(unusedFactory)
+			handler := NewHandlerClient(unusedFactory, testGate())
 			err := handler.CreateOrUpdate(ctx, cl)
 
 			By("expecting a BlockedError")
@@ -199,7 +208,7 @@ var _ = Describe("HandlerClient", func() {
 			}
 			mockRealmGet(mockK8s, realmNotReady)
 
-			handler := NewHandlerClient(unusedFactory)
+			handler := NewHandlerClient(unusedFactory, testGate())
 			err := handler.CreateOrUpdate(ctx, cl)
 
 			By("expecting a BlockedError")
@@ -229,7 +238,7 @@ var _ = Describe("HandlerClient", func() {
 			realmInvalid.SetCondition(condition.NewReadyCondition("Ready", "Realm is ready"))
 			mockRealmGet(mockK8s, realmInvalid)
 
-			handler := NewHandlerClient(unusedFactory)
+			handler := NewHandlerClient(unusedFactory, testGate())
 			err := handler.CreateOrUpdate(ctx, cl)
 
 			Expect(err).To(HaveOccurred())
@@ -252,7 +261,7 @@ var _ = Describe("HandlerClient", func() {
 				return nil, nil, factoryErr
 			})
 
-			handler := NewHandlerClient(factory)
+			handler := NewHandlerClient(factory, testGate())
 			err := handler.CreateOrUpdate(ctx, cl)
 
 			Expect(err).To(HaveOccurred())
@@ -278,7 +287,7 @@ var _ = Describe("HandlerClient", func() {
 				return mockSvc, func() {}, nil
 			})
 
-			handler := NewHandlerClient(factory)
+			handler := NewHandlerClient(factory, testGate())
 			err := handler.CreateOrUpdate(ctx, cl)
 
 			Expect(err).To(HaveOccurred())
@@ -308,7 +317,7 @@ var _ = Describe("HandlerClient", func() {
 				return mockSvc, func() {}, nil
 			})
 
-			handler := NewHandlerClient(factory)
+			handler := NewHandlerClient(factory, testGate())
 			err := handler.CreateOrUpdate(ctx, cl)
 
 			Expect(err).ToNot(HaveOccurred())
@@ -360,7 +369,7 @@ var _ = Describe("HandlerClient", func() {
 				return mockSvc, func() {}, nil
 			})
 
-			handler := NewHandlerClient(factory)
+			handler := NewHandlerClient(factory, testGate())
 			err := handler.CreateOrUpdate(ctx, cl)
 
 			Expect(err).To(HaveOccurred())
@@ -396,7 +405,7 @@ var _ = Describe("HandlerClient", func() {
 				return mockSvc, func() {}, nil
 			})
 
-			handler := NewHandlerClient(factory)
+			handler := NewHandlerClient(factory, testGate())
 			err := handler.CreateOrUpdate(ctx, cl)
 
 			Expect(err).ToNot(HaveOccurred())
@@ -447,7 +456,7 @@ var _ = Describe("HandlerClient", func() {
 				return mockSvc, func() {}, nil
 			})
 
-			handler := NewHandlerClient(factory)
+			handler := NewHandlerClient(factory, testGate())
 			err := handler.CreateOrUpdate(ctx, cl)
 
 			Expect(err).ToNot(HaveOccurred())
@@ -492,7 +501,7 @@ var _ = Describe("HandlerClient", func() {
 				return mockSvc, func() {}, nil
 			})
 
-			handler := NewHandlerClient(factory)
+			handler := NewHandlerClient(factory, testGate())
 			err := handler.CreateOrUpdate(ctx, cl)
 
 			Expect(err).ToNot(HaveOccurred())
@@ -532,7 +541,7 @@ var _ = Describe("HandlerClient", func() {
 				return mockSvc, func() {}, nil
 			})
 
-			handler := NewHandlerClient(factory)
+			handler := NewHandlerClient(factory, testGate())
 			err := handler.CreateOrUpdate(ctx, cl)
 
 			Expect(err).ToNot(HaveOccurred())
@@ -574,7 +583,7 @@ var _ = Describe("HandlerClient", func() {
 				return mockSvc, func() {}, nil
 			})
 
-			handler := NewHandlerClient(factory)
+			handler := NewHandlerClient(factory, testGate())
 			err := handler.CreateOrUpdate(ctx, cl)
 
 			Expect(err).ToNot(HaveOccurred())
@@ -614,7 +623,7 @@ var _ = Describe("HandlerClient", func() {
 				return mockSvc, func() {}, nil
 			})
 
-			handler := NewHandlerClient(factory)
+			handler := NewHandlerClient(factory, testGate())
 			err := handler.CreateOrUpdate(ctx, cl)
 
 			Expect(err).ToNot(HaveOccurred())
@@ -643,7 +652,7 @@ var _ = Describe("HandlerClient", func() {
 				return mockSvc, func() {}, nil
 			})
 
-			handler := NewHandlerClient(factory)
+			handler := NewHandlerClient(factory, testGate())
 			err := handler.CreateOrUpdate(ctx, cl)
 
 			Expect(err).ToNot(HaveOccurred())
@@ -684,7 +693,7 @@ var _ = Describe("HandlerClient", func() {
 				return mockSvc, func() {}, nil
 			})
 
-			handler := NewHandlerClient(factory)
+			handler := NewHandlerClient(factory, testGate())
 			err := handler.CreateOrUpdate(ctx, cl)
 
 			Expect(err).ToNot(HaveOccurred())
@@ -701,6 +710,7 @@ var _ = Describe("HandlerClient", func() {
 			// existing condition has reason Accepted, the handler transitions it to
 			// Completed (line 143-144).
 			Expect(cond.Reason).To(Equal(identityv1.SecretRotationReasonCompleted))
+			Expect(cond.ObservedGeneration).To(Equal(cl.Generation))
 		})
 
 		It("should skip force rotation when Accepted condition matches current generation", func() {
@@ -746,7 +756,7 @@ var _ = Describe("HandlerClient", func() {
 				return mockSvc, func() {}, nil
 			})
 
-			handler := NewHandlerClient(factory)
+			handler := NewHandlerClient(factory, testGate())
 			err := handler.CreateOrUpdate(ctx, cl)
 
 			Expect(err).ToNot(HaveOccurred())
@@ -799,7 +809,7 @@ var _ = Describe("HandlerClient", func() {
 				return mockSvc, func() {}, nil
 			})
 
-			handler := NewHandlerClient(factory)
+			handler := NewHandlerClient(factory, testGate())
 			err := handler.CreateOrUpdate(ctx, cl)
 
 			Expect(err).ToNot(HaveOccurred())
@@ -833,7 +843,7 @@ var _ = Describe("HandlerClient", func() {
 				return mockSvc, func() {}, nil
 			})
 
-			handler := NewHandlerClient(factory)
+			handler := NewHandlerClient(factory, testGate())
 			err := handler.CreateOrUpdate(ctx, cl)
 
 			Expect(err).To(HaveOccurred())
@@ -882,7 +892,7 @@ var _ = Describe("HandlerClient", func() {
 				return mockSvc, func() {}, nil
 			})
 
-			handler := NewHandlerClient(factory)
+			handler := NewHandlerClient(factory, testGate())
 			err := handler.CreateOrUpdate(ctx, cl)
 
 			Expect(err).ToNot(HaveOccurred())
@@ -937,7 +947,7 @@ var _ = Describe("HandlerClient", func() {
 				return mockSvc, func() {}, nil
 			})
 
-			handler := NewHandlerClient(factory)
+			handler := NewHandlerClient(factory, testGate())
 			err := handler.CreateOrUpdate(ctx, cl)
 
 			Expect(err).ToNot(HaveOccurred())
@@ -977,7 +987,7 @@ var _ = Describe("HandlerClient", func() {
 				return mockSvc, func() {}, nil
 			})
 
-			handler := NewHandlerClient(factory)
+			handler := NewHandlerClient(factory, testGate())
 			err := handler.CreateOrUpdate(ctx, cl)
 
 			Expect(err).ToNot(HaveOccurred())
@@ -1028,7 +1038,7 @@ var _ = Describe("HandlerClient", func() {
 				return mockSvc, func() {}, nil
 			})
 
-			handler := NewHandlerClient(factory)
+			handler := NewHandlerClient(factory, testGate())
 			err := handler.CreateOrUpdate(ctx, cl)
 
 			Expect(err).ToNot(HaveOccurred())
@@ -1070,7 +1080,7 @@ var _ = Describe("HandlerClient", func() {
 				return mockSvc, func() {}, nil
 			})
 
-			handler := NewHandlerClient(factory)
+			handler := NewHandlerClient(factory, testGate())
 			err := handler.CreateOrUpdate(ctx, cl)
 
 			Expect(err).To(HaveOccurred())
@@ -1079,6 +1089,7 @@ var _ = Describe("HandlerClient", func() {
 			cond := meta.FindStatusCondition(cl.GetConditions(), identityv1.SecretRotationConditionType)
 			Expect(cond).ToNot(BeNil())
 			Expect(cond.Reason).To(Equal(identityv1.SecretRotationReasonAccepted))
+			Expect(cond.ObservedGeneration).To(Equal(cl.Generation))
 		})
 
 		It("should clear stale rotation fields when SecretRotation is disabled", func() {
@@ -1107,7 +1118,7 @@ var _ = Describe("HandlerClient", func() {
 				return mockSvc, func() {}, nil
 			})
 
-			handler := NewHandlerClient(factory)
+			handler := NewHandlerClient(factory, testGate())
 			err := handler.CreateOrUpdate(ctx, cl)
 
 			Expect(err).ToNot(HaveOccurred())
@@ -1134,7 +1145,7 @@ var _ = Describe("HandlerClient", func() {
 				Get(mock.Anything, types.NamespacedName{Namespace: "default", Name: "test-realm"}, mock.AnythingOfType("*v1.Realm"), mock.Anything).
 				Return(&notFoundError{})
 
-			handler := NewHandlerClient(unusedFactory)
+			handler := NewHandlerClient(unusedFactory, testGate())
 			err := handler.Delete(ctx, cl)
 
 			Expect(err).ToNot(HaveOccurred())
@@ -1154,7 +1165,7 @@ var _ = Describe("HandlerClient", func() {
 			}
 			mockRealmGet(mockK8s, realmNotReady)
 
-			handler := NewHandlerClient(unusedFactory)
+			handler := NewHandlerClient(unusedFactory, testGate())
 			err := handler.Delete(ctx, cl)
 
 			Expect(err).ToNot(HaveOccurred())
@@ -1174,7 +1185,7 @@ var _ = Describe("HandlerClient", func() {
 				return nil, nil, nil
 			})
 
-			handler := NewHandlerClient(factory)
+			handler := NewHandlerClient(factory, testGate())
 			err := handler.Delete(ctx, cl)
 
 			Expect(err).To(HaveOccurred())
@@ -1191,7 +1202,7 @@ var _ = Describe("HandlerClient", func() {
 				return nil, nil, factoryErr
 			})
 
-			handler := NewHandlerClient(factory)
+			handler := NewHandlerClient(factory, testGate())
 			err := handler.Delete(ctx, cl)
 
 			Expect(err).To(HaveOccurred())
@@ -1213,7 +1224,7 @@ var _ = Describe("HandlerClient", func() {
 				return mockSvc, func() {}, nil
 			})
 
-			handler := NewHandlerClient(factory)
+			handler := NewHandlerClient(factory, testGate())
 			err := handler.Delete(ctx, cl)
 
 			Expect(err).To(HaveOccurred())
@@ -1234,7 +1245,7 @@ var _ = Describe("HandlerClient", func() {
 				return mockSvc, func() {}, nil
 			})
 
-			handler := NewHandlerClient(factory)
+			handler := NewHandlerClient(factory, testGate())
 			err := handler.Delete(ctx, cl)
 
 			Expect(err).ToNot(HaveOccurred())
