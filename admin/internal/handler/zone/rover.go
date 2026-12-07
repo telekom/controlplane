@@ -61,7 +61,6 @@ func ensureRoverClient(ctx context.Context, hc *HandlingContext) (*identityapi.C
 		if !cconfig.FeatureSecretManager.IsEnabled() {
 			return nil, ctrlerrors.BlockedErrorf("rover client secret reference requires secret-manager")
 		}
-		var err error
 		desiredValue, err = rovercredential.Resolve(ctx, secretsapi.API(), true, hc.Environment.Name, hc.Zone.Name, ref)
 		if err != nil {
 			return nil, err
@@ -75,19 +74,20 @@ func ensureRoverClient(ctx context.Context, hc *HandlingContext) (*identityapi.C
 	}
 
 	var clientSecret string
-	if err == nil {
+	switch {
+	case err == nil:
 		if existing.Spec.ClientSecret == "" {
 			return nil, ctrlerrors.BlockedErrorf("rover admin client %s has no client secret", key)
 		}
 		clientSecret = existing.Spec.ClientSecret
 		if desiredValue != "" {
-			if err := rovercredential.Compare(ctx, secretsapi.API(), hc.Environment.Name, clientSecret, desiredValue); err != nil {
-				return nil, err
+			if compareErr := rovercredential.Compare(ctx, secretsapi.API(), hc.Environment.Name, clientSecret, desiredValue); compareErr != nil {
+				return nil, compareErr
 			}
 		}
-	} else if desiredValue != "" {
+	case desiredValue != "":
 		clientSecret = ref
-	} else {
+	default:
 		clientSecret, err = roverClientSecret(ctx, hc)
 		if err != nil {
 			return nil, err

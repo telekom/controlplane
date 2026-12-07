@@ -142,11 +142,11 @@ var _ = Describe("Zone validation", func() {
 		sm := &validatorSecretManager{values: map[string]string{ref: "matching-password"}}
 		reader, err := client.New(cfg, client.Options{Scheme: k8sClient.Scheme()})
 		Expect(err).NotTo(HaveOccurred())
-		validator := ZoneCustomValidator{reader: reader, secretManager: sm}
+		credentialValidator := ZoneCustomValidator{reader: reader, secretManager: sm}
 		namespace := &corev1.Namespace{ObjectMeta: metav1.ObjectMeta{Name: strings.ToLower(zone.Namespace + "--" + zone.Name)}}
 		Expect(reader.Create(ctx, namespace)).To(Succeed())
 		DeferCleanup(func() { Expect(reader.Delete(ctx, namespace)).To(Succeed()) })
-		_, err = validator.ValidateCreate(ctx, zone)
+		_, err = credentialValidator.ValidateCreate(ctx, zone)
 		Expect(err).NotTo(HaveOccurred())
 
 		existing := &identityv1.Client{ObjectMeta: metav1.ObjectMeta{
@@ -157,22 +157,22 @@ var _ = Describe("Zone validation", func() {
 			ClientId: "rover", ClientSecret: "matching-password",
 		}}
 		Expect(reader.Create(ctx, existing)).To(Succeed())
-		_, err = validator.ValidateUpdate(ctx, zone.DeepCopy(), zone)
+		_, err = credentialValidator.ValidateUpdate(ctx, zone.DeepCopy(), zone)
 		Expect(err).NotTo(HaveOccurred())
 		previousRef := "$<credential-test:::previous:>"
 		sm.values[previousRef] = "matching-password"
 		existing.Spec.ClientSecret = previousRef
 		Expect(reader.Update(ctx, existing)).To(Succeed())
-		_, err = validator.ValidateUpdate(ctx, zone.DeepCopy(), zone)
+		_, err = credentialValidator.ValidateUpdate(ctx, zone.DeepCopy(), zone)
 		Expect(err).NotTo(HaveOccurred())
 		existing.Spec.ClientSecret = "$<other:::previous:>"
 		Expect(reader.Update(ctx, existing)).To(Succeed())
-		_, err = validator.ValidateUpdate(ctx, zone.DeepCopy(), zone)
+		_, err = credentialValidator.ValidateUpdate(ctx, zone.DeepCopy(), zone)
 		Expect(apierrors.IsInvalid(err)).To(BeTrue())
 		existing.Spec.ClientSecret = previousRef
 		Expect(reader.Update(ctx, existing)).To(Succeed())
 		sm.values[ref] = "different-password"
-		_, err = validator.ValidateUpdate(ctx, zone.DeepCopy(), zone)
+		_, err = credentialValidator.ValidateUpdate(ctx, zone.DeepCopy(), zone)
 		Expect(apierrors.IsInvalid(err)).To(BeTrue())
 		Expect(err.Error()).NotTo(ContainSubstring("different-password"))
 		Expect(err.Error()).NotTo(ContainSubstring("matching-password"))
@@ -186,24 +186,24 @@ var _ = Describe("Zone validation", func() {
 		zone.Labels = map[string]string{config.EnvironmentLabelKey: "env"}
 		ref := "$<env:::zones/test-zone/admin/rover/clientSecret:>"
 		sm := &validatorSecretManager{values: map[string]string{ref: ""}}
-		validator := ZoneCustomValidator{reader: k8sClient, secretManager: sm}
+		credentialValidator := ZoneCustomValidator{reader: k8sClient, secretManager: sm}
 		for _, invalidRef := range []string{"inline-secret", "$<other:::zones/test-zone/admin/rover/clientSecret:>", "$<env:team::zones/test-zone/admin/rover/clientSecret:>", "$<env:::wrong:>", ref} {
 			zone.Spec.IdentityProviders[0].RoverClientSecretRef = invalidRef
-			_, err := validator.ValidateCreate(ctx, zone)
+			_, err := credentialValidator.ValidateCreate(ctx, zone)
 			Expect(apierrors.IsInvalid(err)).To(BeTrue(), "reference %s", invalidRef)
 			Expect(err.Error()).To(ContainSubstring("spec.identityProviders[0].roverClientSecretRef"))
 		}
 		delete(sm.values, ref)
 		zone.Spec.IdentityProviders[0].RoverClientSecretRef = ref
-		_, err := validator.ValidateCreate(ctx, zone)
+		_, err := credentialValidator.ValidateCreate(ctx, zone)
 		Expect(apierrors.IsInvalid(err)).To(BeTrue())
 		sm.err = fmt.Errorf("unavailable")
-		_, err = validator.ValidateCreate(ctx, zone)
+		_, err = credentialValidator.ValidateCreate(ctx, zone)
 		Expect(err).To(HaveOccurred())
 		Expect(apierrors.IsInvalid(err)).To(BeFalse())
 		sm.err = nil
 		zone.Namespace = "other"
-		_, err = validator.ValidateCreate(ctx, zone)
+		_, err = credentialValidator.ValidateCreate(ctx, zone)
 		Expect(apierrors.IsInvalid(err)).To(BeTrue())
 	})
 
@@ -227,11 +227,11 @@ var _ = Describe("Zone validation", func() {
 		ref := "$<env:::zones/test-zone/admin/rover/clientSecret:>"
 		zone.Spec.IdentityProviders[0].RoverClientSecretRef = ref
 		readErr := errors.New("client read unavailable")
-		validator := ZoneCustomValidator{
+		credentialValidator := ZoneCustomValidator{
 			reader:        &failingZoneReader{Reader: k8sClient, err: readErr},
 			secretManager: &validatorSecretManager{values: map[string]string{ref: "password"}},
 		}
-		_, err := validator.ValidateCreate(ctx, zone)
+		_, err := credentialValidator.ValidateCreate(ctx, zone)
 		Expect(errors.Is(err, readErr)).To(BeTrue())
 		Expect(apierrors.IsInvalid(err)).To(BeFalse())
 	})
