@@ -110,6 +110,10 @@ type IdentityProviderConfig struct {
 	// +kubebuilder:validation:Pattern=`^[a-z0-9]+(-?[a-z0-9]+)*$`
 	Name  string                      `json:"name"`
 	Admin IdentityProviderAdminConfig `json:"admin"`
+	// RoverClientSecretRef references the environment-scoped secret for the shared
+	// gateway-admin rover client. When omitted, credentials are reused or generated.
+	// +kubebuilder:validation:Optional
+	RoverClientSecretRef string `json:"roverClientSecretRef,omitempty"`
 	// IssuerHostname optionally overrides the public issuer host.
 	// On World zones it sets the frontendUrl "https://<issuerHostname>/auth" on the
 	// zone's public realms. If absent, the controller leaves the realm frontendUrl unset and

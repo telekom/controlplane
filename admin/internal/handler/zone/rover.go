@@ -16,6 +16,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	"github.com/telekom/controlplane/admin/internal/handler/util/naming"
+	"github.com/telekom/controlplane/admin/internal/rovercredential"
 	cclient "github.com/telekom/controlplane/common/pkg/client"
 	cconfig "github.com/telekom/controlplane/common/pkg/config"
 	ctrlerrors "github.com/telekom/controlplane/common/pkg/errors/ctrlerrors"
@@ -26,7 +27,7 @@ import (
 
 // roverSecretManagerPath is the secret-manager path of the zone's rover client secret.
 func roverSecretManagerPath(zoneName string) string {
-	return fmt.Sprintf("zones/%s/admin/rover/clientSecret", zoneName)
+	return rovercredential.Path(zoneName)
 }
 
 // environmentSecretRef constructs the secret-manager reference of an environment secret
@@ -46,9 +47,29 @@ func environmentSecretRef(envName, path string) string {
 func ensureRoverClient(ctx context.Context, hc *HandlingContext) (*identityapi.Client, error) {
 	c := cclient.ClientFromContextOrDie(ctx)
 	key := client.ObjectKey{Namespace: hc.Namespace.Name, Name: naming.ForGatewayAdminClient(hc.IdentityProvider.Name)}
+	idp, err := hc.Zone.Spec.GetIdentityProvider()
+	if err != nil {
+		return nil, ctrlerrors.BlockedErrorf("cannot resolve identity provider for zone %q: %s", hc.Zone.Name, err)
+	}
+	ref := idp.RoverClientSecretRef
+
+	var desiredValue string
+	if ref != "" {
+		if hc.Zone.Namespace != hc.Environment.Name {
+			return nil, ctrlerrors.BlockedErrorf("zone namespace must match its environment for a rover client secret reference")
+		}
+		if !cconfig.FeatureSecretManager.IsEnabled() {
+			return nil, ctrlerrors.BlockedErrorf("rover client secret reference requires secret-manager")
+		}
+		var err error
+		desiredValue, err = rovercredential.Resolve(ctx, secretsapi.API(), true, hc.Environment.Name, hc.Zone.Name, ref)
+		if err != nil {
+			return nil, err
+		}
+	}
 
 	existing := &identityapi.Client{}
-	err := c.Get(ctx, key, existing)
+	err = c.Get(ctx, key, existing)
 	if err != nil && !apierrors.IsNotFound(err) {
 		return nil, ctrlerrors.RetryableErrorf("failed to read rover admin client %s: %s", key, err)
 	}
@@ -59,6 +80,13 @@ func ensureRoverClient(ctx context.Context, hc *HandlingContext) (*identityapi.C
 			return nil, ctrlerrors.BlockedErrorf("rover admin client %s has no client secret", key)
 		}
 		clientSecret = existing.Spec.ClientSecret
+		if desiredValue != "" {
+			if err := rovercredential.Compare(ctx, secretsapi.API(), hc.Environment.Name, clientSecret, desiredValue); err != nil {
+				return nil, err
+			}
+		}
+	} else if desiredValue != "" {
+		clientSecret = ref
 	} else {
 		clientSecret, err = roverClientSecret(ctx, hc)
 		if err != nil {
@@ -66,7 +94,7 @@ func ensureRoverClient(ctx context.Context, hc *HandlingContext) (*identityapi.C
 		}
 	}
 
-	return applyRoverClient(ctx, hc, key, clientSecret)
+	return applyRoverClient(ctx, hc, key, clientSecret, desiredValue)
 }
 
 // roverClientSecret returns the secret for a new rover Client: the reference of the value
@@ -113,13 +141,21 @@ func roverClientSecret(ctx context.Context, hc *HandlingContext) (string, error)
 // applyRoverClient creates the Client or reconciles its non-secret settings. The secret of
 // an existing Client is never replaced; if the Client appeared since it was read as missing,
 // the create fails with AlreadyExists and the reconciliation is retried.
-func applyRoverClient(ctx context.Context, hc *HandlingContext, key client.ObjectKey, clientSecret string) (*identityapi.Client, error) {
+func applyRoverClient(ctx context.Context, hc *HandlingContext, key client.ObjectKey, clientSecret, desiredValue string) (*identityapi.Client, error) {
 	c := cclient.ClientFromContextOrDie(ctx)
 	adminClient := &identityapi.Client{
 		ObjectMeta: metav1.ObjectMeta{Name: key.Name, Namespace: key.Namespace},
 	}
 
 	mutator := func() error {
+		if desiredValue != "" && adminClient.ResourceVersion != "" {
+			if adminClient.Labels[cconfig.EnvironmentLabelKey] != hc.Environment.Name {
+				return ctrlerrors.BlockedErrorf("existing rover client does not belong to the zone environment")
+			}
+			if err := rovercredential.Compare(ctx, secretsapi.API(), hc.Environment.Name, adminClient.Spec.ClientSecret, desiredValue); err != nil {
+				return err
+			}
+		}
 		if adminClient.Labels == nil {
 			adminClient.Labels = make(map[string]string)
 		}
@@ -140,6 +176,10 @@ func applyRoverClient(ctx context.Context, hc *HandlingContext, key client.Objec
 	}
 
 	if _, err := c.CreateOrUpdate(ctx, adminClient, mutator); err != nil {
+		var blocked ctrlerrors.BlockedError
+		if errors.As(err, &blocked) && blocked.IsBlocked() {
+			return nil, err
+		}
 		return nil, ctrlerrors.RetryableErrorf("failed to create or update rover admin client %s in zone %s: %s", adminClient.Name, hc.Zone.Name, err)
 	}
 	return adminClient, nil

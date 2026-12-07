@@ -229,6 +229,11 @@ spec:
                     name:
                       pattern: ^[a-z0-9]+(-?[a-z0-9]+)*$
                       type: string
+                    roverClientSecretRef:
+                      description: |-
+                        RoverClientSecretRef references the environment-scoped secret for the shared
+                        gateway-admin rover client. When omitted, credentials are reused or generated.
+                      type: string
                     secretRotation:
                       properties:
                         enabled:

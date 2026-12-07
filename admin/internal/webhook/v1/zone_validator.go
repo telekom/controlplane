@@ -6,6 +6,8 @@ package v1
 
 import (
 	"context"
+	"errors"
+	"fmt"
 	"net"
 	"net/url"
 	"slices"
@@ -17,27 +19,98 @@ import (
 	"k8s.io/apimachinery/pkg/runtime/schema"
 	utilvalidation "k8s.io/apimachinery/pkg/util/validation"
 	"k8s.io/apimachinery/pkg/util/validation/field"
+	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/webhook/admission"
 
 	adminv1 "github.com/telekom/controlplane/admin/api/v1"
+	"github.com/telekom/controlplane/admin/internal/handler/util/naming"
 	"github.com/telekom/controlplane/admin/internal/routeinputs"
+	"github.com/telekom/controlplane/admin/internal/rovercredential"
+	"github.com/telekom/controlplane/common/pkg/config"
+	"github.com/telekom/controlplane/common/pkg/controller"
+	ctrlerrors "github.com/telekom/controlplane/common/pkg/errors/ctrlerrors"
 	ctypes "github.com/telekom/controlplane/common/pkg/types"
+	identityapi "github.com/telekom/controlplane/identity/api/v1"
+	secretsapi "github.com/telekom/controlplane/secret-manager/api"
 )
 
 // +kubebuilder:webhook:path=/validate-admin-cp-ei-telekom-de-v1-zone,mutating=false,failurePolicy=fail,sideEffects=None,groups=admin.cp.ei.telekom.de,resources=zones,verbs=create;update,versions=v1,name=vzone-v1.kb.io,admissionReviewVersions=v1
 
-type ZoneCustomValidator struct{}
+type ZoneCustomValidator struct {
+	reader        client.Reader
+	secretManager secretsapi.SecretManager
+}
 
 var _ admission.Validator[*adminv1.Zone] = &ZoneCustomValidator{}
 
-func (v *ZoneCustomValidator) ValidateCreate(_ context.Context, zone *adminv1.Zone) (admission.Warnings, error) {
-	return failoverWarnings(zone), validateZone(zone)
+func (v *ZoneCustomValidator) ValidateCreate(ctx context.Context, zone *adminv1.Zone) (admission.Warnings, error) {
+	if err := validateZone(zone); err != nil {
+		return failoverWarnings(zone), err
+	}
+	return failoverWarnings(zone), v.validateRoverCredential(ctx, zone)
 }
 
-func (v *ZoneCustomValidator) ValidateUpdate(_ context.Context, oldZone, newZone *adminv1.Zone) (admission.Warnings, error) {
+func (v *ZoneCustomValidator) ValidateUpdate(ctx context.Context, oldZone, newZone *adminv1.Zone) (admission.Warnings, error) {
 	errs := validateRetainedNames(oldZone, newZone)
 	errs = append(errs, validateZoneFields(newZone)...)
-	return failoverWarnings(newZone), invalidZone(newZone.Name, errs)
+	if err := invalidZone(newZone.Name, errs); err != nil {
+		return failoverWarnings(newZone), err
+	}
+	return failoverWarnings(newZone), v.validateRoverCredential(ctx, newZone)
+}
+
+func (v *ZoneCustomValidator) validateRoverCredential(ctx context.Context, zone *adminv1.Zone) error {
+	idp, err := zone.Spec.GetIdentityProvider()
+	if err != nil {
+		return invalidZone(zone.Name, field.ErrorList{field.Invalid(field.NewPath("spec", "identityProviders"), len(zone.Spec.IdentityProviders), err.Error())})
+	}
+	ref := idp.RoverClientSecretRef
+	if ref == "" {
+		return nil
+	}
+	invalid := func(message string) error {
+		return invalidZone(zone.Name, field.ErrorList{field.Invalid(field.NewPath("spec", "identityProviders").Index(0).Child("roverClientSecretRef"), "<redacted>", message)})
+	}
+	env, ok := controller.GetEnvironment(zone)
+	if !ok || env == "" {
+		return invalid("environment label is required")
+	}
+	if zone.Namespace != env {
+		return invalid("zone namespace must match its environment")
+	}
+	value, err := rovercredential.Resolve(ctx, v.secretManager, config.FeatureSecretManager.IsEnabled(), env, zone.Name, ref)
+	if err != nil {
+		var blocked ctrlerrors.BlockedError
+		if errors.As(err, &blocked) && blocked.IsBlocked() {
+			return invalid(err.Error())
+		}
+		return fmt.Errorf("validating rover client secret: %w", err)
+	}
+	if v.reader == nil {
+		return fmt.Errorf("validating rover client secret: Kubernetes reader is not configured")
+	}
+	key := client.ObjectKey{
+		Namespace: strings.ToLower(env + "--" + zone.Name),
+		Name:      naming.ForGatewayAdminClient(naming.ForIdentityProvider(zone, idp.Name)),
+	}
+	existing := &identityapi.Client{}
+	if err := v.reader.Get(ctx, key, existing); err != nil {
+		if apierrors.IsNotFound(err) {
+			return nil
+		}
+		return fmt.Errorf("reading existing rover client: %w", err)
+	}
+	if existing.Labels[config.EnvironmentLabelKey] != env {
+		return invalid("existing rover client does not belong to the zone environment")
+	}
+	if err := rovercredential.Compare(ctx, v.secretManager, env, existing.Spec.ClientSecret, value); err != nil {
+		var blocked ctrlerrors.BlockedError
+		if errors.As(err, &blocked) && blocked.IsBlocked() {
+			return invalid(err.Error())
+		}
+		return fmt.Errorf("validating existing rover client secret: %w", err)
+	}
+	return nil
 }
 
 func (v *ZoneCustomValidator) ValidateDelete(_ context.Context, _ *adminv1.Zone) (admission.Warnings, error) {

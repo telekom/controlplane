@@ -171,10 +171,79 @@ var _ = Describe("Zone rover admin client", func() {
 			To(Equal("$<env-1:::zones/zone-a/admin/rover/clientSecret:>"))
 	})
 
+	It("persists the rover secret reference on the identity provider", func() {
+		zone := newTestZone("rover-reference-persisted")
+		ref := environmentSecretRef(testEnvironment, roverSecretManagerPath(zone.Name))
+		zone.Spec.IdentityProviders[0].RoverClientSecretRef = ref
+		Expect(k8sClient.Create(ctx, zone)).To(Succeed())
+		stored := &adminv1.Zone{}
+		Expect(k8sClient.Get(ctx, client.ObjectKeyFromObject(zone), stored)).To(Succeed())
+		Expect(stored.Spec.IdentityProviders[0].RoverClientSecretRef).To(Equal(ref))
+	})
+
 	Context("with the secret-manager enabled", func() {
 		BeforeEach(func() {
 			DeferCleanup(setSecretManagerFeature(true))
 			sm = useSecretManager()
+		})
+
+		It("uses the configured reference for every gateway without writing the secret", func() {
+			zone := uniqueZone("rover-configured")
+			zone.Namespace = testEnvironment
+			withAIGateway(zone)
+			path := roverSecretManagerPath(zone.Name)
+			_, err := sm.UpsertEnvironment(ctx, testEnvironment, secretsapi.WithSecretValue(path, "configured-password"))
+			Expect(err).NotTo(HaveOccurred())
+			zone.Spec.IdentityProviders[0].RoverClientSecretRef = environmentSecretRef(testEnvironment, path)
+
+			provision(h, zone)
+			roverClient := getRoverClient(zone)
+			Expect(roverClient.Spec.ClientSecret).To(Equal(zone.Spec.IdentityProviders[0].RoverClientSecretRef))
+			Expect(sm.publishedValues()).To(Equal([]string{"configured-password"}))
+			Expect(gatewaysOf(zone)).To(HaveLen(2))
+			expectGatewaysUse(zone, roverClient)
+		})
+
+		It("preserves matching inline credentials and blocks a conflict even when the client appears after the first read", func() {
+			zone := uniqueZone("rover-configured-race")
+			zone.Namespace = testEnvironment
+			provision(h, zone)
+			existing := getRoverClient(zone)
+			existing.Spec.ClientSecret = "matching-password"
+			Expect(k8sClient.Update(ctx, existing)).To(Succeed())
+			path := roverSecretManagerPath(zone.Name)
+			_, err := sm.UpsertEnvironment(ctx, testEnvironment, secretsapi.WithSecretValue(path, "matching-password"))
+			Expect(err).NotTo(HaveOccurred())
+			zone.Spec.IdentityProviders[0].RoverClientSecretRef = environmentSecretRef(testEnvironment, path)
+			Expect(h.CreateOrUpdate(newTestContext(zone), zone)).To(Succeed())
+			Expect(getRoverClient(zone).Spec.ClientSecret).To(Equal("matching-password"))
+
+			_, err = sm.UpsertEnvironment(ctx, testEnvironment, secretsapi.WithSecretValue(path, "different-password"))
+			Expect(err).NotTo(HaveOccurred())
+			stale := newFaultyClient(zone)
+			stale.staleGets = 1
+			err = h.CreateOrUpdate(newTestContextWithClient(zone, stale), zone)
+			Expect(err).To(HaveOccurred())
+			Expect(err.Error()).NotTo(ContainSubstring("different-password"))
+			Expect(getRoverClient(zone).Spec.ClientSecret).To(Equal("matching-password"))
+			expectGatewaysUse(zone, getRoverClient(zone))
+		})
+
+		It("does not create a client or generate a secret for missing and empty configured values", func() {
+			zone := uniqueZone("rover-configured-missing")
+			zone.Namespace = testEnvironment
+			zone.Spec.IdentityProviders[0].RoverClientSecretRef = environmentSecretRef(testEnvironment, roverSecretManagerPath(zone.Name))
+			Expect(h.CreateOrUpdate(newTestContext(zone), zone)).To(Succeed())
+			markSubResourcesReady(zone)
+			Expect(h.CreateOrUpdate(newTestContext(zone), zone)).NotTo(Succeed())
+			Expect(sm.publishedValues()).To(BeEmpty())
+			expectNoRoverClient(zone)
+
+			_, err := sm.UpsertEnvironment(ctx, testEnvironment, secretsapi.WithSecretValue(roverSecretManagerPath(zone.Name), ""))
+			Expect(err).NotTo(HaveOccurred())
+			Expect(h.CreateOrUpdate(newTestContext(zone), zone)).NotTo(Succeed())
+			Expect(sm.publishedValues()).To(Equal([]string{""}))
+			expectNoRoverClient(zone)
 		})
 
 		It("shares one client and one secret-manager reference between all gateways of a zone", func() {
@@ -426,6 +495,17 @@ var _ = Describe("Zone rover admin client", func() {
 		BeforeEach(func() {
 			DeferCleanup(setSecretManagerFeature(false))
 			sm = useSecretManager()
+		})
+
+		It("blocks a configured reference without generating a client secret", func() {
+			zone := uniqueZone("rover-configured-disabled")
+			zone.Namespace = testEnvironment
+			zone.Spec.IdentityProviders[0].RoverClientSecretRef = environmentSecretRef(testEnvironment, roverSecretManagerPath(zone.Name))
+			Expect(h.CreateOrUpdate(newTestContext(zone), zone)).To(Succeed())
+			markSubResourcesReady(zone)
+			Expect(h.CreateOrUpdate(newTestContext(zone), zone)).NotTo(Succeed())
+			expectNoRoverClient(zone)
+			Expect(sm.publishedValues()).To(BeEmpty())
 		})
 
 		It("keeps a generated secret inline and stable without using the secret-manager", func() {
