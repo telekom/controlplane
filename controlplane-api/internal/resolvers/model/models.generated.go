@@ -220,6 +220,70 @@ func (e ErrorCode) MarshalJSON() ([]byte, error) {
 	return buf.Bytes(), nil
 }
 
+// Reason why a Listener is blocked, derived from its projected relationships and approval gates.
+type ListenerBlockReason string
+
+const (
+	ListenerBlockReasonConsumerAppMissing      ListenerBlockReason = "CONSUMER_APP_MISSING"
+	ListenerBlockReasonProviderAppMissing      ListenerBlockReason = "PROVIDER_APP_MISSING"
+	ListenerBlockReasonSubscriptionMissing     ListenerBlockReason = "SUBSCRIPTION_MISSING"
+	ListenerBlockReasonExposureMissing         ListenerBlockReason = "EXPOSURE_MISSING"
+	ListenerBlockReasonProviderApprovalPending ListenerBlockReason = "PROVIDER_APPROVAL_PENDING"
+	ListenerBlockReasonConsumerApprovalPending ListenerBlockReason = "CONSUMER_APPROVAL_PENDING"
+)
+
+var AllListenerBlockReason = []ListenerBlockReason{
+	ListenerBlockReasonConsumerAppMissing,
+	ListenerBlockReasonProviderAppMissing,
+	ListenerBlockReasonSubscriptionMissing,
+	ListenerBlockReasonExposureMissing,
+	ListenerBlockReasonProviderApprovalPending,
+	ListenerBlockReasonConsumerApprovalPending,
+}
+
+func (e ListenerBlockReason) IsValid() bool {
+	switch e {
+	case ListenerBlockReasonConsumerAppMissing, ListenerBlockReasonProviderAppMissing, ListenerBlockReasonSubscriptionMissing, ListenerBlockReasonExposureMissing, ListenerBlockReasonProviderApprovalPending, ListenerBlockReasonConsumerApprovalPending:
+		return true
+	}
+	return false
+}
+
+func (e ListenerBlockReason) String() string {
+	return string(e)
+}
+
+func (e *ListenerBlockReason) UnmarshalGQL(v any) error {
+	str, ok := v.(string)
+	if !ok {
+		return fmt.Errorf("enums must be strings")
+	}
+
+	*e = ListenerBlockReason(str)
+	if !e.IsValid() {
+		return fmt.Errorf("%s is not a valid ListenerBlockReason", str)
+	}
+	return nil
+}
+
+func (e ListenerBlockReason) MarshalGQL(w io.Writer) {
+	fmt.Fprint(w, strconv.Quote(e.String()))
+}
+
+func (e *ListenerBlockReason) UnmarshalJSON(b []byte) error {
+	s, err := strconv.Unquote(string(b))
+	if err != nil {
+		return err
+	}
+	return e.UnmarshalGQL(s)
+}
+
+func (e ListenerBlockReason) MarshalJSON() ([]byte, error) {
+	var buf bytes.Buffer
+	e.MarshalGQL(&buf)
+	return buf.Bytes(), nil
+}
+
 type PayloadType string
 
 const (

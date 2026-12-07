@@ -8744,6 +8744,46 @@ func (ec *executionContext) marshalNLimits2githubᚗcomᚋtelekomᚋcontrolplane
 	return ec._Limits(ctx, sel, &v)
 }
 
+func (ec *executionContext) unmarshalNListenerBlockReason2githubᚗcomᚋtelekomᚋcontrolplaneᚋcontrolplaneᚑapiᚋinternalᚋresolversᚋmodelᚐListenerBlockReason(ctx context.Context, v any) (model.ListenerBlockReason, error) {
+	var res model.ListenerBlockReason
+	err := res.UnmarshalGQL(v)
+	return res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) marshalNListenerBlockReason2githubᚗcomᚋtelekomᚋcontrolplaneᚋcontrolplaneᚑapiᚋinternalᚋresolversᚋmodelᚐListenerBlockReason(ctx context.Context, sel ast.SelectionSet, v model.ListenerBlockReason) graphql.Marshaler {
+	return v
+}
+
+func (ec *executionContext) unmarshalNListenerBlockReason2ᚕgithubᚗcomᚋtelekomᚋcontrolplaneᚋcontrolplaneᚑapiᚋinternalᚋresolversᚋmodelᚐListenerBlockReasonᚄ(ctx context.Context, v any) ([]model.ListenerBlockReason, error) {
+	vSlice := graphql.CoerceList(v)
+	var err error
+	res := make([]model.ListenerBlockReason, len(vSlice))
+	for i := range vSlice {
+		ctx := graphql.WithPathContext(ctx, graphql.NewPathWithIndex(i))
+		res[i], err = ec.unmarshalNListenerBlockReason2githubᚗcomᚋtelekomᚋcontrolplaneᚋcontrolplaneᚑapiᚋinternalᚋresolversᚋmodelᚐListenerBlockReason(ctx, vSlice[i])
+		if err != nil {
+			return nil, err
+		}
+	}
+	return res, nil
+}
+
+func (ec *executionContext) marshalNListenerBlockReason2ᚕgithubᚗcomᚋtelekomᚋcontrolplaneᚋcontrolplaneᚑapiᚋinternalᚋresolversᚋmodelᚐListenerBlockReasonᚄ(ctx context.Context, sel ast.SelectionSet, v []model.ListenerBlockReason) graphql.Marshaler {
+	ret := graphql.MarshalSliceConcurrently(ctx, len(v), 0, false, func(ctx context.Context, i int) graphql.Marshaler {
+		fc := graphql.GetFieldContext(ctx)
+		fc.Result = &v[i]
+		return ec.marshalNListenerBlockReason2githubᚗcomᚋtelekomᚋcontrolplaneᚋcontrolplaneᚑapiᚋinternalᚋresolversᚋmodelᚐListenerBlockReason(ctx, sel, v[i])
+	})
+
+	for _, e := range ret {
+		if e == graphql.Null {
+			return graphql.Null
+		}
+	}
+
+	return ret
+}
+
 func (ec *executionContext) marshalNListenerInfo2ᚕᚖgithubᚗcomᚋtelekomᚋcontrolplaneᚋcontrolplaneᚑapiᚋinternalᚋresolversᚋmodelᚐListenerInfoᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.ListenerInfo) graphql.Marshaler {
 	ret := graphql.MarshalSliceConcurrently(ctx, len(v), 0, false, func(ctx context.Context, i int) graphql.Marshaler {
 		fc := graphql.GetFieldContext(ctx)

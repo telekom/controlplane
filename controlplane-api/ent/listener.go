@@ -29,16 +29,16 @@ type Listener struct {
 	CreatedAt time.Time `json:"created_at,omitempty"`
 	// LastModifiedAt holds the value of the "last_modified_at" field.
 	LastModifiedAt time.Time `json:"last_modified_at,omitempty"`
-	// StatusPhase holds the value of the "status_phase" field.
-	StatusPhase *listener.StatusPhase `json:"status_phase,omitempty"`
-	// StatusMessage holds the value of the "status_message" field.
-	StatusMessage *string `json:"status_message,omitempty"`
 	// Environment holds the value of the "environment" field.
 	Environment *string `json:"environment,omitempty"`
 	// Namespace holds the value of the "namespace" field.
 	Namespace string `json:"namespace,omitempty"`
 	// Name holds the value of the "name" field.
 	Name string `json:"name,omitempty"`
+	// StatusPhase holds the value of the "status_phase" field.
+	StatusPhase *listener.StatusPhase `json:"status_phase,omitempty"`
+	// StatusMessage holds the value of the "status_message" field.
+	StatusMessage *string `json:"status_message,omitempty"`
 	// APIBasePath holds the value of the "api_base_path" field.
 	APIBasePath string `json:"api_base_path,omitempty"`
 	// ConsumerApplicationName holds the value of the "consumer_application_name" field.
@@ -142,7 +142,7 @@ func (*Listener) scanValues(columns []string) ([]any, error) {
 			values[i] = new([]byte)
 		case listener.FieldID:
 			values[i] = new(sql.NullInt64)
-		case listener.FieldStatusPhase, listener.FieldStatusMessage, listener.FieldEnvironment, listener.FieldNamespace, listener.FieldName, listener.FieldAPIBasePath, listener.FieldConsumerApplicationName, listener.FieldConsumerTeamName, listener.FieldProviderApplicationName, listener.FieldProviderTeamName:
+		case listener.FieldEnvironment, listener.FieldNamespace, listener.FieldName, listener.FieldStatusPhase, listener.FieldStatusMessage, listener.FieldAPIBasePath, listener.FieldConsumerApplicationName, listener.FieldConsumerTeamName, listener.FieldProviderApplicationName, listener.FieldProviderTeamName:
 			values[i] = new(sql.NullString)
 		case listener.FieldCreatedAt, listener.FieldLastModifiedAt:
 			values[i] = new(sql.NullTime)
@@ -185,20 +185,6 @@ func (_m *Listener) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.LastModifiedAt = value.Time
 			}
-		case listener.FieldStatusPhase:
-			if value, ok := values[i].(*sql.NullString); !ok {
-				return fmt.Errorf("unexpected type %T for field status_phase", values[i])
-			} else if value.Valid {
-				_m.StatusPhase = new(listener.StatusPhase)
-				*_m.StatusPhase = listener.StatusPhase(value.String)
-			}
-		case listener.FieldStatusMessage:
-			if value, ok := values[i].(*sql.NullString); !ok {
-				return fmt.Errorf("unexpected type %T for field status_message", values[i])
-			} else if value.Valid {
-				_m.StatusMessage = new(string)
-				*_m.StatusMessage = value.String
-			}
 		case listener.FieldEnvironment:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field environment", values[i])
@@ -217,6 +203,20 @@ func (_m *Listener) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field name", values[i])
 			} else if value.Valid {
 				_m.Name = value.String
+			}
+		case listener.FieldStatusPhase:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field status_phase", values[i])
+			} else if value.Valid {
+				_m.StatusPhase = new(listener.StatusPhase)
+				*_m.StatusPhase = listener.StatusPhase(value.String)
+			}
+		case listener.FieldStatusMessage:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field status_message", values[i])
+			} else if value.Valid {
+				_m.StatusMessage = new(string)
+				*_m.StatusMessage = value.String
 			}
 		case listener.FieldAPIBasePath:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -352,16 +352,6 @@ func (_m *Listener) String() string {
 	builder.WriteString("last_modified_at=")
 	builder.WriteString(_m.LastModifiedAt.Format(time.ANSIC))
 	builder.WriteString(", ")
-	if v := _m.StatusPhase; v != nil {
-		builder.WriteString("status_phase=")
-		builder.WriteString(fmt.Sprintf("%v", *v))
-	}
-	builder.WriteString(", ")
-	if v := _m.StatusMessage; v != nil {
-		builder.WriteString("status_message=")
-		builder.WriteString(*v)
-	}
-	builder.WriteString(", ")
 	if v := _m.Environment; v != nil {
 		builder.WriteString("environment=")
 		builder.WriteString(*v)
@@ -372,6 +362,16 @@ func (_m *Listener) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("name=")
 	builder.WriteString(_m.Name)
+	builder.WriteString(", ")
+	if v := _m.StatusPhase; v != nil {
+		builder.WriteString("status_phase=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
+	builder.WriteString(", ")
+	if v := _m.StatusMessage; v != nil {
+		builder.WriteString("status_message=")
+		builder.WriteString(*v)
+	}
 	builder.WriteString(", ")
 	builder.WriteString("api_base_path=")
 	builder.WriteString(_m.APIBasePath)

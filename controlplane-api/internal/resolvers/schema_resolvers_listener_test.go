@@ -16,6 +16,7 @@ import (
 	"github.com/telekom/controlplane/controlplane-api/ent"
 	"github.com/telekom/controlplane/controlplane-api/ent/approval"
 	"github.com/telekom/controlplane/controlplane-api/ent/approvalrequest"
+	"github.com/telekom/controlplane/controlplane-api/ent/listener"
 	"github.com/telekom/controlplane/controlplane-api/internal/resolvers"
 	gqlmodel "github.com/telekom/controlplane/controlplane-api/internal/resolvers/model"
 	"github.com/telekom/controlplane/controlplane-api/internal/service"
@@ -152,15 +153,24 @@ var _ = Describe("Listener resolvers", func() {
 			consumerState, err := r.Listener().ConsumerApprovalState(ctx, s.ListenerPending)
 			Expect(err).NotTo(HaveOccurred())
 			Expect(consumerState).To(BeNil())
+
+			reasons, err := r.Listener().BlockedReasons(ctx, s.ListenerPending)
+			Expect(err).NotTo(HaveOccurred())
+			Expect(reasons).To(ConsistOf(gqlmodel.ListenerBlockReasonProviderApprovalPending))
 		})
 
 		It("prefers the Approval state over a newer ApprovalRequest", func() {
 			ctx := testutil.AllowContext()
 			client.ApprovalRequest.UpdateOne(s.ListenerApprovalRequest).SetState(approvalrequest.StateRejected).ExecX(ctx)
+			client.Approval.UpdateOne(s.ListenerConsumerApproval).SetState(approval.StatePending).ExecX(ctx)
 
 			providerState, err := r.Listener().ProviderApprovalState(ctx, s.ListenerReady)
 			Expect(err).NotTo(HaveOccurred())
 			Expect(providerState).To(HaveValue(Equal(approval.StateGranted)))
+
+			reasons, err := r.Listener().BlockedReasons(ctx, s.ListenerReady)
+			Expect(err).NotTo(HaveOccurred())
+			Expect(reasons).To(ConsistOf(gqlmodel.ListenerBlockReasonConsumerApprovalPending))
 		})
 
 		It("exposes gate states on ListenerInfo", func() {
@@ -176,6 +186,42 @@ var _ = Describe("Listener resolvers", func() {
 				Expect(i.ProviderApprovalState).To(BeNil())
 				Expect(i.ConsumerApprovalState).To(HaveValue(Equal(approval.StatePending)))
 			}
+		})
+	})
+
+	Describe("blocked Listeners", func() {
+		BeforeEach(func() {
+			ctx := testutil.AllowContext()
+			client.Listener.UpdateOne(s.ListenerPending).
+				SetStatusPhase(listener.StatusPhaseBlocked).
+				ClearSubscription().ClearExposure().
+				ExecX(ctx)
+			s.ListenerPending = client.Listener.GetX(ctx, s.ListenerPending.ID)
+		})
+
+		It("reports a missing subscription and exposure when both applications exist", func() {
+			reasons, err := r.Listener().BlockedReasons(testutil.AllowContext(), s.ListenerPending)
+			Expect(err).NotTo(HaveOccurred())
+			Expect(reasons).To(ConsistOf(
+				gqlmodel.ListenerBlockReasonSubscriptionMissing,
+				gqlmodel.ListenerBlockReasonExposureMissing,
+			))
+		})
+
+		It("reports a missing application instead of its subscription or exposure", func() {
+			ctx := testutil.AllowContext()
+			client.Listener.UpdateOne(s.ListenerPending).
+				SetConsumerApplicationName("app-deleted").
+				SetProviderTeamName("team-deleted").
+				ExecX(ctx)
+			s.ListenerPending = client.Listener.GetX(ctx, s.ListenerPending.ID)
+
+			reasons, err := r.Listener().BlockedReasons(ctx, s.ListenerPending)
+			Expect(err).NotTo(HaveOccurred())
+			Expect(reasons).To(ConsistOf(
+				gqlmodel.ListenerBlockReasonConsumerAppMissing,
+				gqlmodel.ListenerBlockReasonProviderAppMissing,
+			))
 		})
 	})
 
@@ -456,10 +502,10 @@ var _ = Describe("Listener resolvers", func() {
 				Listeners struct {
 					Edges []struct {
 						Node struct {
-							Name             string
-							APIBasePath      string
-							RequestFilter    *model.ListenerFilter
-							ResponseFilter   *model.ListenerFilter
+							Name                  string
+							APIBasePath           string
+							RequestFilter         *model.ListenerFilter
+							ResponseFilter        *model.ListenerFilter
 							ProviderApprovalState *string
 							ConsumerApprovalState *string
 						}

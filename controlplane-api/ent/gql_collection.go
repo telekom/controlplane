@@ -3505,16 +3505,6 @@ func (_q *ListenerQuery) collectField(ctx context.Context, oneNode bool, opCtx *
 				selectedFields = append(selectedFields, listener.FieldLastModifiedAt)
 				fieldSeen[listener.FieldLastModifiedAt] = struct{}{}
 			}
-		case "statusPhase":
-			if _, ok := fieldSeen[listener.FieldStatusPhase]; !ok {
-				selectedFields = append(selectedFields, listener.FieldStatusPhase)
-				fieldSeen[listener.FieldStatusPhase] = struct{}{}
-			}
-		case "statusMessage":
-			if _, ok := fieldSeen[listener.FieldStatusMessage]; !ok {
-				selectedFields = append(selectedFields, listener.FieldStatusMessage)
-				fieldSeen[listener.FieldStatusMessage] = struct{}{}
-			}
 		case "environment":
 			if _, ok := fieldSeen[listener.FieldEnvironment]; !ok {
 				selectedFields = append(selectedFields, listener.FieldEnvironment)
@@ -3529,6 +3519,16 @@ func (_q *ListenerQuery) collectField(ctx context.Context, oneNode bool, opCtx *
 			if _, ok := fieldSeen[listener.FieldName]; !ok {
 				selectedFields = append(selectedFields, listener.FieldName)
 				fieldSeen[listener.FieldName] = struct{}{}
+			}
+		case "statusPhase":
+			if _, ok := fieldSeen[listener.FieldStatusPhase]; !ok {
+				selectedFields = append(selectedFields, listener.FieldStatusPhase)
+				fieldSeen[listener.FieldStatusPhase] = struct{}{}
+			}
+		case "statusMessage":
+			if _, ok := fieldSeen[listener.FieldStatusMessage]; !ok {
+				selectedFields = append(selectedFields, listener.FieldStatusMessage)
+				fieldSeen[listener.FieldStatusMessage] = struct{}{}
 			}
 		case "apiBasePath":
 			if _, ok := fieldSeen[listener.FieldAPIBasePath]; !ok {

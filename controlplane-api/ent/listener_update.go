@@ -43,46 +43,6 @@ func (_u *ListenerUpdate) SetLastModifiedAt(v time.Time) *ListenerUpdate {
 	return _u
 }
 
-// SetStatusPhase sets the "status_phase" field.
-func (_u *ListenerUpdate) SetStatusPhase(v listener.StatusPhase) *ListenerUpdate {
-	_u.mutation.SetStatusPhase(v)
-	return _u
-}
-
-// SetNillableStatusPhase sets the "status_phase" field if the given value is not nil.
-func (_u *ListenerUpdate) SetNillableStatusPhase(v *listener.StatusPhase) *ListenerUpdate {
-	if v != nil {
-		_u.SetStatusPhase(*v)
-	}
-	return _u
-}
-
-// ClearStatusPhase clears the value of the "status_phase" field.
-func (_u *ListenerUpdate) ClearStatusPhase() *ListenerUpdate {
-	_u.mutation.ClearStatusPhase()
-	return _u
-}
-
-// SetStatusMessage sets the "status_message" field.
-func (_u *ListenerUpdate) SetStatusMessage(v string) *ListenerUpdate {
-	_u.mutation.SetStatusMessage(v)
-	return _u
-}
-
-// SetNillableStatusMessage sets the "status_message" field if the given value is not nil.
-func (_u *ListenerUpdate) SetNillableStatusMessage(v *string) *ListenerUpdate {
-	if v != nil {
-		_u.SetStatusMessage(*v)
-	}
-	return _u
-}
-
-// ClearStatusMessage clears the value of the "status_message" field.
-func (_u *ListenerUpdate) ClearStatusMessage() *ListenerUpdate {
-	_u.mutation.ClearStatusMessage()
-	return _u
-}
-
 // SetEnvironment sets the "environment" field.
 func (_u *ListenerUpdate) SetEnvironment(v string) *ListenerUpdate {
 	_u.mutation.SetEnvironment(v)
@@ -128,6 +88,46 @@ func (_u *ListenerUpdate) SetNillableName(v *string) *ListenerUpdate {
 	if v != nil {
 		_u.SetName(*v)
 	}
+	return _u
+}
+
+// SetStatusPhase sets the "status_phase" field.
+func (_u *ListenerUpdate) SetStatusPhase(v listener.StatusPhase) *ListenerUpdate {
+	_u.mutation.SetStatusPhase(v)
+	return _u
+}
+
+// SetNillableStatusPhase sets the "status_phase" field if the given value is not nil.
+func (_u *ListenerUpdate) SetNillableStatusPhase(v *listener.StatusPhase) *ListenerUpdate {
+	if v != nil {
+		_u.SetStatusPhase(*v)
+	}
+	return _u
+}
+
+// ClearStatusPhase clears the value of the "status_phase" field.
+func (_u *ListenerUpdate) ClearStatusPhase() *ListenerUpdate {
+	_u.mutation.ClearStatusPhase()
+	return _u
+}
+
+// SetStatusMessage sets the "status_message" field.
+func (_u *ListenerUpdate) SetStatusMessage(v string) *ListenerUpdate {
+	_u.mutation.SetStatusMessage(v)
+	return _u
+}
+
+// SetNillableStatusMessage sets the "status_message" field if the given value is not nil.
+func (_u *ListenerUpdate) SetNillableStatusMessage(v *string) *ListenerUpdate {
+	if v != nil {
+		_u.SetStatusMessage(*v)
+	}
+	return _u
+}
+
+// ClearStatusMessage clears the value of the "status_message" field.
+func (_u *ListenerUpdate) ClearStatusMessage() *ListenerUpdate {
+	_u.mutation.ClearStatusMessage()
 	return _u
 }
 
@@ -413,11 +413,6 @@ func (_u *ListenerUpdate) defaults() error {
 
 // check runs all checks and user-defined validators on the builder.
 func (_u *ListenerUpdate) check() error {
-	if v, ok := _u.mutation.StatusPhase(); ok {
-		if err := listener.StatusPhaseValidator(v); err != nil {
-			return &ValidationError{Name: "status_phase", err: fmt.Errorf(`ent: validator failed for field "Listener.status_phase": %w`, err)}
-		}
-	}
 	if v, ok := _u.mutation.Namespace(); ok {
 		if err := listener.NamespaceValidator(v); err != nil {
 			return &ValidationError{Name: "namespace", err: fmt.Errorf(`ent: validator failed for field "Listener.namespace": %w`, err)}
@@ -426,6 +421,11 @@ func (_u *ListenerUpdate) check() error {
 	if v, ok := _u.mutation.Name(); ok {
 		if err := listener.NameValidator(v); err != nil {
 			return &ValidationError{Name: "name", err: fmt.Errorf(`ent: validator failed for field "Listener.name": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.StatusPhase(); ok {
+		if err := listener.StatusPhaseValidator(v); err != nil {
+			return &ValidationError{Name: "status_phase", err: fmt.Errorf(`ent: validator failed for field "Listener.status_phase": %w`, err)}
 		}
 	}
 	if v, ok := _u.mutation.APIBasePath(); ok {
@@ -474,18 +474,6 @@ func (_u *ListenerUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if value, ok := _u.mutation.LastModifiedAt(); ok {
 		_spec.SetField(listener.FieldLastModifiedAt, field.TypeTime, value)
 	}
-	if value, ok := _u.mutation.StatusPhase(); ok {
-		_spec.SetField(listener.FieldStatusPhase, field.TypeEnum, value)
-	}
-	if _u.mutation.StatusPhaseCleared() {
-		_spec.ClearField(listener.FieldStatusPhase, field.TypeEnum)
-	}
-	if value, ok := _u.mutation.StatusMessage(); ok {
-		_spec.SetField(listener.FieldStatusMessage, field.TypeString, value)
-	}
-	if _u.mutation.StatusMessageCleared() {
-		_spec.ClearField(listener.FieldStatusMessage, field.TypeString)
-	}
 	if value, ok := _u.mutation.Environment(); ok {
 		_spec.SetField(listener.FieldEnvironment, field.TypeString, value)
 	}
@@ -497,6 +485,18 @@ func (_u *ListenerUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if value, ok := _u.mutation.Name(); ok {
 		_spec.SetField(listener.FieldName, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.StatusPhase(); ok {
+		_spec.SetField(listener.FieldStatusPhase, field.TypeEnum, value)
+	}
+	if _u.mutation.StatusPhaseCleared() {
+		_spec.ClearField(listener.FieldStatusPhase, field.TypeEnum)
+	}
+	if value, ok := _u.mutation.StatusMessage(); ok {
+		_spec.SetField(listener.FieldStatusMessage, field.TypeString, value)
+	}
+	if _u.mutation.StatusMessageCleared() {
+		_spec.ClearField(listener.FieldStatusMessage, field.TypeString)
 	}
 	if value, ok := _u.mutation.APIBasePath(); ok {
 		_spec.SetField(listener.FieldAPIBasePath, field.TypeString, value)
@@ -728,46 +728,6 @@ func (_u *ListenerUpdateOne) SetLastModifiedAt(v time.Time) *ListenerUpdateOne {
 	return _u
 }
 
-// SetStatusPhase sets the "status_phase" field.
-func (_u *ListenerUpdateOne) SetStatusPhase(v listener.StatusPhase) *ListenerUpdateOne {
-	_u.mutation.SetStatusPhase(v)
-	return _u
-}
-
-// SetNillableStatusPhase sets the "status_phase" field if the given value is not nil.
-func (_u *ListenerUpdateOne) SetNillableStatusPhase(v *listener.StatusPhase) *ListenerUpdateOne {
-	if v != nil {
-		_u.SetStatusPhase(*v)
-	}
-	return _u
-}
-
-// ClearStatusPhase clears the value of the "status_phase" field.
-func (_u *ListenerUpdateOne) ClearStatusPhase() *ListenerUpdateOne {
-	_u.mutation.ClearStatusPhase()
-	return _u
-}
-
-// SetStatusMessage sets the "status_message" field.
-func (_u *ListenerUpdateOne) SetStatusMessage(v string) *ListenerUpdateOne {
-	_u.mutation.SetStatusMessage(v)
-	return _u
-}
-
-// SetNillableStatusMessage sets the "status_message" field if the given value is not nil.
-func (_u *ListenerUpdateOne) SetNillableStatusMessage(v *string) *ListenerUpdateOne {
-	if v != nil {
-		_u.SetStatusMessage(*v)
-	}
-	return _u
-}
-
-// ClearStatusMessage clears the value of the "status_message" field.
-func (_u *ListenerUpdateOne) ClearStatusMessage() *ListenerUpdateOne {
-	_u.mutation.ClearStatusMessage()
-	return _u
-}
-
 // SetEnvironment sets the "environment" field.
 func (_u *ListenerUpdateOne) SetEnvironment(v string) *ListenerUpdateOne {
 	_u.mutation.SetEnvironment(v)
@@ -813,6 +773,46 @@ func (_u *ListenerUpdateOne) SetNillableName(v *string) *ListenerUpdateOne {
 	if v != nil {
 		_u.SetName(*v)
 	}
+	return _u
+}
+
+// SetStatusPhase sets the "status_phase" field.
+func (_u *ListenerUpdateOne) SetStatusPhase(v listener.StatusPhase) *ListenerUpdateOne {
+	_u.mutation.SetStatusPhase(v)
+	return _u
+}
+
+// SetNillableStatusPhase sets the "status_phase" field if the given value is not nil.
+func (_u *ListenerUpdateOne) SetNillableStatusPhase(v *listener.StatusPhase) *ListenerUpdateOne {
+	if v != nil {
+		_u.SetStatusPhase(*v)
+	}
+	return _u
+}
+
+// ClearStatusPhase clears the value of the "status_phase" field.
+func (_u *ListenerUpdateOne) ClearStatusPhase() *ListenerUpdateOne {
+	_u.mutation.ClearStatusPhase()
+	return _u
+}
+
+// SetStatusMessage sets the "status_message" field.
+func (_u *ListenerUpdateOne) SetStatusMessage(v string) *ListenerUpdateOne {
+	_u.mutation.SetStatusMessage(v)
+	return _u
+}
+
+// SetNillableStatusMessage sets the "status_message" field if the given value is not nil.
+func (_u *ListenerUpdateOne) SetNillableStatusMessage(v *string) *ListenerUpdateOne {
+	if v != nil {
+		_u.SetStatusMessage(*v)
+	}
+	return _u
+}
+
+// ClearStatusMessage clears the value of the "status_message" field.
+func (_u *ListenerUpdateOne) ClearStatusMessage() *ListenerUpdateOne {
+	_u.mutation.ClearStatusMessage()
 	return _u
 }
 
@@ -1111,11 +1111,6 @@ func (_u *ListenerUpdateOne) defaults() error {
 
 // check runs all checks and user-defined validators on the builder.
 func (_u *ListenerUpdateOne) check() error {
-	if v, ok := _u.mutation.StatusPhase(); ok {
-		if err := listener.StatusPhaseValidator(v); err != nil {
-			return &ValidationError{Name: "status_phase", err: fmt.Errorf(`ent: validator failed for field "Listener.status_phase": %w`, err)}
-		}
-	}
 	if v, ok := _u.mutation.Namespace(); ok {
 		if err := listener.NamespaceValidator(v); err != nil {
 			return &ValidationError{Name: "namespace", err: fmt.Errorf(`ent: validator failed for field "Listener.namespace": %w`, err)}
@@ -1124,6 +1119,11 @@ func (_u *ListenerUpdateOne) check() error {
 	if v, ok := _u.mutation.Name(); ok {
 		if err := listener.NameValidator(v); err != nil {
 			return &ValidationError{Name: "name", err: fmt.Errorf(`ent: validator failed for field "Listener.name": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.StatusPhase(); ok {
+		if err := listener.StatusPhaseValidator(v); err != nil {
+			return &ValidationError{Name: "status_phase", err: fmt.Errorf(`ent: validator failed for field "Listener.status_phase": %w`, err)}
 		}
 	}
 	if v, ok := _u.mutation.APIBasePath(); ok {
@@ -1189,18 +1189,6 @@ func (_u *ListenerUpdateOne) sqlSave(ctx context.Context) (_node *Listener, err 
 	if value, ok := _u.mutation.LastModifiedAt(); ok {
 		_spec.SetField(listener.FieldLastModifiedAt, field.TypeTime, value)
 	}
-	if value, ok := _u.mutation.StatusPhase(); ok {
-		_spec.SetField(listener.FieldStatusPhase, field.TypeEnum, value)
-	}
-	if _u.mutation.StatusPhaseCleared() {
-		_spec.ClearField(listener.FieldStatusPhase, field.TypeEnum)
-	}
-	if value, ok := _u.mutation.StatusMessage(); ok {
-		_spec.SetField(listener.FieldStatusMessage, field.TypeString, value)
-	}
-	if _u.mutation.StatusMessageCleared() {
-		_spec.ClearField(listener.FieldStatusMessage, field.TypeString)
-	}
 	if value, ok := _u.mutation.Environment(); ok {
 		_spec.SetField(listener.FieldEnvironment, field.TypeString, value)
 	}
@@ -1212,6 +1200,18 @@ func (_u *ListenerUpdateOne) sqlSave(ctx context.Context) (_node *Listener, err 
 	}
 	if value, ok := _u.mutation.Name(); ok {
 		_spec.SetField(listener.FieldName, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.StatusPhase(); ok {
+		_spec.SetField(listener.FieldStatusPhase, field.TypeEnum, value)
+	}
+	if _u.mutation.StatusPhaseCleared() {
+		_spec.ClearField(listener.FieldStatusPhase, field.TypeEnum)
+	}
+	if value, ok := _u.mutation.StatusMessage(); ok {
+		_spec.SetField(listener.FieldStatusMessage, field.TypeString, value)
+	}
+	if _u.mutation.StatusMessageCleared() {
+		_spec.ClearField(listener.FieldStatusMessage, field.TypeString)
 	}
 	if value, ok := _u.mutation.APIBasePath(); ok {
 		_spec.SetField(listener.FieldAPIBasePath, field.TypeString, value)

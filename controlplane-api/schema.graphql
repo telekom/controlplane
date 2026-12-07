@@ -331,6 +331,16 @@ type ApplicationRef {
   teamName: String!
 }
 
+"Reason why a Listener is blocked, derived from its projected relationships and approval gates."
+enum ListenerBlockReason {
+  CONSUMER_APP_MISSING
+  PROVIDER_APP_MISSING
+  SUBSCRIPTION_MISSING
+  EXPOSURE_MISSING
+  PROVIDER_APPROVAL_PENDING
+  CONSUMER_APPROVAL_PENDING
+}
+
 "Reduced Listener information used by exposure, subscription, and approval relationships."
 type ListenerInfo implements SubscriptionInfo {
   id: ID!
@@ -501,6 +511,8 @@ extend type Listener {
   providerApprovalState: ApprovalState @goField(forceResolver: true)
   "State of the consumer gate: the Approval state, else the ApprovalRequest state, or null when no approval has been requested."
   consumerApprovalState: ApprovalState @goField(forceResolver: true)
+  "Missing dependencies and pending approval gates. Empty when the Listener is blocked for another reason; statusMessage then carries it."
+  blockedReasons: [ListenerBlockReason!]! @goField(forceResolver: true)
   application: ApplicationInfo! @goField(forceResolver: true)
   "Owner of the consumer's API subscription, or null when the consumer has no subscription."
   consumer: ApplicationInfo @goField(forceResolver: true)

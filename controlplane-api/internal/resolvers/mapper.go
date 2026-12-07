@@ -10,8 +10,10 @@ import (
 
 	approvalv1 "github.com/telekom/controlplane/approval/api/v1"
 	"github.com/telekom/controlplane/controlplane-api/ent"
+	entapplication "github.com/telekom/controlplane/controlplane-api/ent/application"
 	"github.com/telekom/controlplane/controlplane-api/ent/approval"
 	entlistener "github.com/telekom/controlplane/controlplane-api/ent/listener"
+	entteam "github.com/telekom/controlplane/controlplane-api/ent/team"
 	gqlmodel "github.com/telekom/controlplane/controlplane-api/internal/resolvers/model"
 	"github.com/telekom/controlplane/controlplane-api/internal/viewer"
 	"github.com/telekom/controlplane/controlplane-api/pkg/model"
@@ -268,6 +270,66 @@ func (g listenerGates) approved() bool {
 	provider, consumer := g.approval(listenerProviderAction), g.approval(listenerConsumerAction)
 	return provider != nil && provider.State == approval.StateGranted &&
 		consumer != nil && consumer.State == approval.StateGranted
+}
+
+func isPendingGate(state *approval.State) bool {
+	return state != nil && (*state == approval.StatePending || *state == approval.StateSemigranted)
+}
+
+// listenerBlockReasons derives the missing dependencies and pending approval
+// gates of a Listener. A missing application is reported instead of the
+// subscription or exposure that it would own.
+func listenerBlockReasons(ctx context.Context, client *ent.Client, l *ent.Listener, gates listenerGates) ([]gqlmodel.ListenerBlockReason, error) {
+	reasons := []gqlmodel.ListenerBlockReason{}
+	consumer, err := listenerConsumer(ctx, l)
+	if err != nil {
+		return nil, err
+	}
+	if consumer == nil {
+		reason, reasonErr := missingDependencyReason(ctx, client, l.ConsumerApplicationName, l.ConsumerTeamName,
+			gqlmodel.ListenerBlockReasonConsumerAppMissing, gqlmodel.ListenerBlockReasonSubscriptionMissing)
+		if reasonErr != nil {
+			return nil, fmt.Errorf("checking consumer application for listener %d: %w", l.ID, reasonErr)
+		}
+		reasons = append(reasons, reason)
+	}
+	provider, err := listenerProvider(ctx, l)
+	if err != nil {
+		return nil, err
+	}
+	if provider == nil {
+		reason, reasonErr := missingDependencyReason(ctx, client, l.ProviderApplicationName, l.ProviderTeamName,
+			gqlmodel.ListenerBlockReasonProviderAppMissing, gqlmodel.ListenerBlockReasonExposureMissing)
+		if reasonErr != nil {
+			return nil, fmt.Errorf("checking provider application for listener %d: %w", l.ID, reasonErr)
+		}
+		reasons = append(reasons, reason)
+	}
+	if isPendingGate(gates.state(listenerProviderAction)) {
+		reasons = append(reasons, gqlmodel.ListenerBlockReasonProviderApprovalPending)
+	}
+	if isPendingGate(gates.state(listenerConsumerAction)) {
+		reasons = append(reasons, gqlmodel.ListenerBlockReasonConsumerApprovalPending)
+	}
+	return reasons, nil
+}
+
+func missingDependencyReason(
+	ctx context.Context,
+	client *ent.Client,
+	appName, teamName string,
+	appMissing, dependencyMissing gqlmodel.ListenerBlockReason,
+) (gqlmodel.ListenerBlockReason, error) {
+	exists, err := client.Application.Query().
+		Where(entapplication.NameEQ(appName), entapplication.HasOwnerTeamWith(entteam.NameEQ(teamName))).
+		Exist(ctx)
+	if err != nil {
+		return "", err
+	}
+	if !exists {
+		return appMissing, nil
+	}
+	return dependencyMissing, nil
 }
 
 // listenerConsumer returns the owner of the Listener's API subscription, or nil without one.

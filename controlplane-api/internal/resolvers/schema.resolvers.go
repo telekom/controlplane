@@ -957,6 +957,16 @@ func (r *listenerResolver) ConsumerApprovalState(ctx context.Context, obj *ent.L
 	return gates.state(listenerConsumerAction), nil
 }
 
+// BlockedReasons is the resolver for the blockedReasons field.
+func (r *listenerResolver) BlockedReasons(ctx context.Context, obj *ent.Listener) ([]gqlmodel.ListenerBlockReason, error) {
+	sysCtx := viewer.SystemContext(ctx)
+	gates, err := loadListenerGates(sysCtx, obj)
+	if err != nil {
+		return nil, err
+	}
+	return listenerBlockReasons(sysCtx, r.client, obj, gates)
+}
+
 // Application is the resolver for the application field.
 func (r *listenerResolver) Application(ctx context.Context, obj *ent.Listener) (*gqlmodel.ApplicationInfo, error) {
 	sysCtx := viewer.SystemContext(ctx)

@@ -9,11 +9,14 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/telekom/controlplane/common/pkg/condition"
 	"github.com/telekom/controlplane/controlplane-api/pkg/model"
 	"github.com/telekom/controlplane/projector/internal/domain/shared"
 	"github.com/telekom/controlplane/projector/internal/runtime"
 	spectrev1 "github.com/telekom/controlplane/spectre/api/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
+	"k8s.io/apimachinery/pkg/api/meta"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/types"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 )
@@ -74,7 +77,7 @@ func (t *Translator) Translate(ctx context.Context, obj *spectrev1.Listener) (*D
 	if observer.Name == "" || observer.Namespace == "" || !sameEnvironmentNamespace(env, obj.Namespace, observer.Namespace) {
 		return nil, runtime.WrapDependencyMissing("application", ref.String())
 	}
-	phase, message := shared.StatusFromConditions(obj.Status.Conditions)
+	phase, message := listenerStatus(obj.Status.Conditions)
 	data := &Data{
 		Meta:          shared.NewMetadata(obj.Namespace, obj.Name, obj.Labels),
 		StatusPhase:   phase,
@@ -91,6 +94,21 @@ func (t *Translator) Translate(ctx context.Context, obj *spectrev1.Listener) (*D
 		data.ResponseFilter = mapListenerFilter(f)
 	}
 	return data, nil
+}
+
+// listenerStatus maps conditions like shared.StatusFromConditions, but reports
+// BLOCKED instead of PENDING while Spectre marks processing as blocked: a missing
+// subscription or application, a pending approval, or another blocked dependency.
+func listenerStatus(conditions []metav1.Condition) (phase, message string) {
+	phase, message = shared.StatusFromConditions(conditions)
+	if phase != "PENDING" {
+		return phase, message
+	}
+	processing := meta.FindStatusCondition(conditions, condition.ConditionTypeProcessing)
+	if processing != nil && processing.Reason == condition.ReasonBlocked {
+		return "BLOCKED", message
+	}
+	return phase, message
 }
 
 func mapListenerFilter(f *spectrev1.ListenerFilter) *model.ListenerFilter {

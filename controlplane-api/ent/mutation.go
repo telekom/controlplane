@@ -23258,11 +23258,11 @@ type ListenerMutation struct {
 	id                        *int
 	created_at                *time.Time
 	last_modified_at          *time.Time
-	status_phase              *listener.StatusPhase
-	status_message            *string
 	environment               *string
 	namespace                 *string
 	name                      *string
+	status_phase              *listener.StatusPhase
+	status_message            *string
 	api_base_path             *string
 	consumer_application_name *string
 	consumer_team_name        *string
@@ -23458,104 +23458,6 @@ func (m *ListenerMutation) ResetLastModifiedAt() {
 	m.last_modified_at = nil
 }
 
-// SetStatusPhase sets the "status_phase" field.
-func (m *ListenerMutation) SetStatusPhase(lp listener.StatusPhase) {
-	m.status_phase = &lp
-}
-
-// StatusPhase returns the value of the "status_phase" field in the mutation.
-func (m *ListenerMutation) StatusPhase() (r listener.StatusPhase, exists bool) {
-	v := m.status_phase
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldStatusPhase returns the old "status_phase" field's value of the Listener entity.
-// If the Listener object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *ListenerMutation) OldStatusPhase(ctx context.Context) (v *listener.StatusPhase, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldStatusPhase is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldStatusPhase requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldStatusPhase: %w", err)
-	}
-	return oldValue.StatusPhase, nil
-}
-
-// ClearStatusPhase clears the value of the "status_phase" field.
-func (m *ListenerMutation) ClearStatusPhase() {
-	m.status_phase = nil
-	m.clearedFields[listener.FieldStatusPhase] = struct{}{}
-}
-
-// StatusPhaseCleared returns if the "status_phase" field was cleared in this mutation.
-func (m *ListenerMutation) StatusPhaseCleared() bool {
-	_, ok := m.clearedFields[listener.FieldStatusPhase]
-	return ok
-}
-
-// ResetStatusPhase resets all changes to the "status_phase" field.
-func (m *ListenerMutation) ResetStatusPhase() {
-	m.status_phase = nil
-	delete(m.clearedFields, listener.FieldStatusPhase)
-}
-
-// SetStatusMessage sets the "status_message" field.
-func (m *ListenerMutation) SetStatusMessage(s string) {
-	m.status_message = &s
-}
-
-// StatusMessage returns the value of the "status_message" field in the mutation.
-func (m *ListenerMutation) StatusMessage() (r string, exists bool) {
-	v := m.status_message
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldStatusMessage returns the old "status_message" field's value of the Listener entity.
-// If the Listener object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *ListenerMutation) OldStatusMessage(ctx context.Context) (v *string, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldStatusMessage is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldStatusMessage requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldStatusMessage: %w", err)
-	}
-	return oldValue.StatusMessage, nil
-}
-
-// ClearStatusMessage clears the value of the "status_message" field.
-func (m *ListenerMutation) ClearStatusMessage() {
-	m.status_message = nil
-	m.clearedFields[listener.FieldStatusMessage] = struct{}{}
-}
-
-// StatusMessageCleared returns if the "status_message" field was cleared in this mutation.
-func (m *ListenerMutation) StatusMessageCleared() bool {
-	_, ok := m.clearedFields[listener.FieldStatusMessage]
-	return ok
-}
-
-// ResetStatusMessage resets all changes to the "status_message" field.
-func (m *ListenerMutation) ResetStatusMessage() {
-	m.status_message = nil
-	delete(m.clearedFields, listener.FieldStatusMessage)
-}
-
 // SetEnvironment sets the "environment" field.
 func (m *ListenerMutation) SetEnvironment(s string) {
 	m.environment = &s
@@ -23675,6 +23577,104 @@ func (m *ListenerMutation) OldName(ctx context.Context) (v string, err error) {
 // ResetName resets all changes to the "name" field.
 func (m *ListenerMutation) ResetName() {
 	m.name = nil
+}
+
+// SetStatusPhase sets the "status_phase" field.
+func (m *ListenerMutation) SetStatusPhase(lp listener.StatusPhase) {
+	m.status_phase = &lp
+}
+
+// StatusPhase returns the value of the "status_phase" field in the mutation.
+func (m *ListenerMutation) StatusPhase() (r listener.StatusPhase, exists bool) {
+	v := m.status_phase
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldStatusPhase returns the old "status_phase" field's value of the Listener entity.
+// If the Listener object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ListenerMutation) OldStatusPhase(ctx context.Context) (v *listener.StatusPhase, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldStatusPhase is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldStatusPhase requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldStatusPhase: %w", err)
+	}
+	return oldValue.StatusPhase, nil
+}
+
+// ClearStatusPhase clears the value of the "status_phase" field.
+func (m *ListenerMutation) ClearStatusPhase() {
+	m.status_phase = nil
+	m.clearedFields[listener.FieldStatusPhase] = struct{}{}
+}
+
+// StatusPhaseCleared returns if the "status_phase" field was cleared in this mutation.
+func (m *ListenerMutation) StatusPhaseCleared() bool {
+	_, ok := m.clearedFields[listener.FieldStatusPhase]
+	return ok
+}
+
+// ResetStatusPhase resets all changes to the "status_phase" field.
+func (m *ListenerMutation) ResetStatusPhase() {
+	m.status_phase = nil
+	delete(m.clearedFields, listener.FieldStatusPhase)
+}
+
+// SetStatusMessage sets the "status_message" field.
+func (m *ListenerMutation) SetStatusMessage(s string) {
+	m.status_message = &s
+}
+
+// StatusMessage returns the value of the "status_message" field in the mutation.
+func (m *ListenerMutation) StatusMessage() (r string, exists bool) {
+	v := m.status_message
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldStatusMessage returns the old "status_message" field's value of the Listener entity.
+// If the Listener object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ListenerMutation) OldStatusMessage(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldStatusMessage is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldStatusMessage requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldStatusMessage: %w", err)
+	}
+	return oldValue.StatusMessage, nil
+}
+
+// ClearStatusMessage clears the value of the "status_message" field.
+func (m *ListenerMutation) ClearStatusMessage() {
+	m.status_message = nil
+	m.clearedFields[listener.FieldStatusMessage] = struct{}{}
+}
+
+// StatusMessageCleared returns if the "status_message" field was cleared in this mutation.
+func (m *ListenerMutation) StatusMessageCleared() bool {
+	_, ok := m.clearedFields[listener.FieldStatusMessage]
+	return ok
+}
+
+// ResetStatusMessage resets all changes to the "status_message" field.
+func (m *ListenerMutation) ResetStatusMessage() {
+	m.status_message = nil
+	delete(m.clearedFields, listener.FieldStatusMessage)
 }
 
 // SetAPIBasePath sets the "api_base_path" field.
@@ -24221,12 +24221,6 @@ func (m *ListenerMutation) Fields() []string {
 	if m.last_modified_at != nil {
 		fields = append(fields, listener.FieldLastModifiedAt)
 	}
-	if m.status_phase != nil {
-		fields = append(fields, listener.FieldStatusPhase)
-	}
-	if m.status_message != nil {
-		fields = append(fields, listener.FieldStatusMessage)
-	}
 	if m.environment != nil {
 		fields = append(fields, listener.FieldEnvironment)
 	}
@@ -24235,6 +24229,12 @@ func (m *ListenerMutation) Fields() []string {
 	}
 	if m.name != nil {
 		fields = append(fields, listener.FieldName)
+	}
+	if m.status_phase != nil {
+		fields = append(fields, listener.FieldStatusPhase)
+	}
+	if m.status_message != nil {
+		fields = append(fields, listener.FieldStatusMessage)
 	}
 	if m.api_base_path != nil {
 		fields = append(fields, listener.FieldAPIBasePath)
@@ -24269,16 +24269,16 @@ func (m *ListenerMutation) Field(name string) (ent.Value, bool) {
 		return m.CreatedAt()
 	case listener.FieldLastModifiedAt:
 		return m.LastModifiedAt()
-	case listener.FieldStatusPhase:
-		return m.StatusPhase()
-	case listener.FieldStatusMessage:
-		return m.StatusMessage()
 	case listener.FieldEnvironment:
 		return m.Environment()
 	case listener.FieldNamespace:
 		return m.Namespace()
 	case listener.FieldName:
 		return m.Name()
+	case listener.FieldStatusPhase:
+		return m.StatusPhase()
+	case listener.FieldStatusMessage:
+		return m.StatusMessage()
 	case listener.FieldAPIBasePath:
 		return m.APIBasePath()
 	case listener.FieldConsumerApplicationName:
@@ -24306,16 +24306,16 @@ func (m *ListenerMutation) OldField(ctx context.Context, name string) (ent.Value
 		return m.OldCreatedAt(ctx)
 	case listener.FieldLastModifiedAt:
 		return m.OldLastModifiedAt(ctx)
-	case listener.FieldStatusPhase:
-		return m.OldStatusPhase(ctx)
-	case listener.FieldStatusMessage:
-		return m.OldStatusMessage(ctx)
 	case listener.FieldEnvironment:
 		return m.OldEnvironment(ctx)
 	case listener.FieldNamespace:
 		return m.OldNamespace(ctx)
 	case listener.FieldName:
 		return m.OldName(ctx)
+	case listener.FieldStatusPhase:
+		return m.OldStatusPhase(ctx)
+	case listener.FieldStatusMessage:
+		return m.OldStatusMessage(ctx)
 	case listener.FieldAPIBasePath:
 		return m.OldAPIBasePath(ctx)
 	case listener.FieldConsumerApplicationName:
@@ -24353,20 +24353,6 @@ func (m *ListenerMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetLastModifiedAt(v)
 		return nil
-	case listener.FieldStatusPhase:
-		v, ok := value.(listener.StatusPhase)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetStatusPhase(v)
-		return nil
-	case listener.FieldStatusMessage:
-		v, ok := value.(string)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetStatusMessage(v)
-		return nil
 	case listener.FieldEnvironment:
 		v, ok := value.(string)
 		if !ok {
@@ -24387,6 +24373,20 @@ func (m *ListenerMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetName(v)
+		return nil
+	case listener.FieldStatusPhase:
+		v, ok := value.(listener.StatusPhase)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetStatusPhase(v)
+		return nil
+	case listener.FieldStatusMessage:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetStatusMessage(v)
 		return nil
 	case listener.FieldAPIBasePath:
 		v, ok := value.(string)
@@ -24467,14 +24467,14 @@ func (m *ListenerMutation) AddField(name string, value ent.Value) error {
 // mutation.
 func (m *ListenerMutation) ClearedFields() []string {
 	var fields []string
+	if m.FieldCleared(listener.FieldEnvironment) {
+		fields = append(fields, listener.FieldEnvironment)
+	}
 	if m.FieldCleared(listener.FieldStatusPhase) {
 		fields = append(fields, listener.FieldStatusPhase)
 	}
 	if m.FieldCleared(listener.FieldStatusMessage) {
 		fields = append(fields, listener.FieldStatusMessage)
-	}
-	if m.FieldCleared(listener.FieldEnvironment) {
-		fields = append(fields, listener.FieldEnvironment)
 	}
 	if m.FieldCleared(listener.FieldRequestFilter) {
 		fields = append(fields, listener.FieldRequestFilter)
@@ -24496,14 +24496,14 @@ func (m *ListenerMutation) FieldCleared(name string) bool {
 // error if the field is not defined in the schema.
 func (m *ListenerMutation) ClearField(name string) error {
 	switch name {
+	case listener.FieldEnvironment:
+		m.ClearEnvironment()
+		return nil
 	case listener.FieldStatusPhase:
 		m.ClearStatusPhase()
 		return nil
 	case listener.FieldStatusMessage:
 		m.ClearStatusMessage()
-		return nil
-	case listener.FieldEnvironment:
-		m.ClearEnvironment()
 		return nil
 	case listener.FieldRequestFilter:
 		m.ClearRequestFilter()
@@ -24525,12 +24525,6 @@ func (m *ListenerMutation) ResetField(name string) error {
 	case listener.FieldLastModifiedAt:
 		m.ResetLastModifiedAt()
 		return nil
-	case listener.FieldStatusPhase:
-		m.ResetStatusPhase()
-		return nil
-	case listener.FieldStatusMessage:
-		m.ResetStatusMessage()
-		return nil
 	case listener.FieldEnvironment:
 		m.ResetEnvironment()
 		return nil
@@ -24539,6 +24533,12 @@ func (m *ListenerMutation) ResetField(name string) error {
 		return nil
 	case listener.FieldName:
 		m.ResetName()
+		return nil
+	case listener.FieldStatusPhase:
+		m.ResetStatusPhase()
+		return nil
+	case listener.FieldStatusMessage:
+		m.ResetStatusMessage()
 		return nil
 	case listener.FieldAPIBasePath:
 		m.ResetAPIBasePath()

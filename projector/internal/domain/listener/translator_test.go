@@ -59,6 +59,27 @@ var _ = Describe("Listener translator", func() {
 		Expect(data.ResponseFilter).To(BeNil())
 	})
 
+	DescribeTable("maps Spectre's Ready and Processing conditions to the Listener phase",
+		func(readyStatus metav1.ConditionStatus, readyReason, processingReason, expectedPhase string) {
+			obj.Status.Conditions = []metav1.Condition{
+				{Type: "Ready", Status: readyStatus, Reason: readyReason, Message: "msg"},
+				{Type: "Processing", Status: metav1.ConditionFalse, Reason: processingReason, Message: "msg"},
+			}
+			data, err := translator.Translate(context.Background(), obj)
+			Expect(err).NotTo(HaveOccurred())
+			Expect(data.StatusPhase).To(Equal(expectedPhase))
+			Expect(data.StatusMessage).To(Equal("msg"))
+		},
+		Entry("ready", metav1.ConditionTrue, "Ready", "Done", "READY"),
+		Entry("missing subscription", metav1.ConditionFalse, "PreconditionNotMet", "Blocked", "BLOCKED"),
+		Entry("deleted application", metav1.ConditionFalse, "ApplicationDeleted", "Blocked", "BLOCKED"),
+		Entry("pending approval", metav1.ConditionFalse, "ApprovalPending", "Blocked", "BLOCKED"),
+		Entry("generic blocked error", metav1.ConditionFalse, "Blocked", "Blocked", "BLOCKED"),
+		Entry("rejected approval", metav1.ConditionFalse, "AccessDenied", "Done", "PENDING"),
+		Entry("sub-resources not ready", metav1.ConditionFalse, "SubResourceNotReady", "SubResourceNotReady", "PENDING"),
+		Entry("error", metav1.ConditionFalse, "Error", "Blocked", "ERROR"),
+	)
+
 	It("retries when SpectreApplication is absent", func() {
 		obj.Spec.Application.Name = "missing"
 		_, err := translator.Translate(context.Background(), obj)

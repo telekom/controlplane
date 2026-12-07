@@ -117,12 +117,12 @@ var _ = Describe("Listener repository", func() {
 		// Remove subscription first — Listener should still persist with nil subscription and requeue.
 		client.ApiSubscription.DeleteOne(sub).ExecX(ctx)
 		resolver.EvictAPISubscriptionID(data.BasePath, consumer.Name, "consumer-team")
-		data.StatusPhase = "PENDING"
+		data.StatusPhase = "BLOCKED"
 		data.StatusMessage = "blocked: no ApiSubscription for consumer"
 		Expect(projectorruntime.IsDependencyMissing(repo.Upsert(ctx, data))).To(BeTrue())
 
 		row := client.Listener.Query().OnlyX(ctx)
-		Expect(row.StatusPhase).To(HaveValue(Equal(entlistener.StatusPhasePending)))
+		Expect(row.StatusPhase).To(HaveValue(Equal(entlistener.StatusPhaseBlocked)))
 		Expect(row.StatusMessage).To(HaveValue(Equal("blocked: no ApiSubscription for consumer")))
 		Expect(row.QueryApplication().OnlyX(ctx).ID).To(Equal(observer.ID))
 		Expect(row.ConsumerApplicationName).To(Equal(consumer.Name))

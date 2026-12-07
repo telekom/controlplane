@@ -26,7 +26,6 @@ func (Listener) Mixin() []ent.Mixin {
 	return []ent.Mixin{
 		schemamixin.PrivacyMixin{},
 		schemamixin.TimestampsMixin{},
-		schemamixin.StatusMixin{},
 		schemamixin.EnvironmentMixin{},
 		schemamixin.MetadataMixin{},
 	}
@@ -34,6 +33,21 @@ func (Listener) Mixin() []ent.Mixin {
 
 func (Listener) Fields() []ent.Field {
 	return []ent.Field{
+		// Listener defines its own status fields instead of StatusMixin so that
+		// only the Listener phase enum carries BLOCKED.
+		field.Enum("status_phase").
+			NamedValues(
+				"Ready", "READY",
+				"Pending", "PENDING",
+				"Blocked", "BLOCKED",
+				"Error", "ERROR",
+				"Unknown", "UNKNOWN",
+			).
+			Optional().
+			Nillable(),
+		field.Text("status_message").
+			Optional().
+			Nillable(),
 		field.Text("api_base_path").
 			NotEmpty(),
 		field.Text("consumer_application_name").

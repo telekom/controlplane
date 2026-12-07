@@ -854,6 +854,7 @@ type ComplexityRoot struct {
 		APIBasePath           func(childComplexity int) int
 		Application           func(childComplexity int) int
 		Approved              func(childComplexity int) int
+		BlockedReasons        func(childComplexity int) int
 		Consumer              func(childComplexity int) int
 		ConsumerApprovalState func(childComplexity int) int
 		ConsumerRef           func(childComplexity int) int
@@ -4430,6 +4431,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Listener.Approved(childComplexity), true
+	case "Listener.blockedReasons":
+		if e.ComplexityRoot.Listener.BlockedReasons == nil {
+			break
+		}
+
+		return e.ComplexityRoot.Listener.BlockedReasons(childComplexity), true
 	case "Listener.consumer":
 		if e.ComplexityRoot.Listener.Consumer == nil {
 			break
@@ -10628,11 +10635,11 @@ type Listener implements Node {
   id: ID!
   createdAt: Time!
   lastModifiedAt: Time!
-  statusPhase: ListenerStatusPhase
-  statusMessage: String
   environment: String
   namespace: String!
   name: String!
+  statusPhase: ListenerStatusPhase
+  statusMessage: String
   apiBasePath: String!
   requestFilter: ListenerFilter
   responseFilter: ListenerFilter
@@ -10693,6 +10700,7 @@ ListenerStatusPhase is enum for the field status_phase
 enum ListenerStatusPhase @goModel(model: "github.com/telekom/controlplane/controlplane-api/ent/listener.StatusPhase") {
   READY
   PENDING
+  BLOCKED
   ERROR
   UNKNOWN
 }
@@ -10737,33 +10745,6 @@ input ListenerWhereInput {
   lastModifiedAtGTE: Time
   lastModifiedAtLT: Time
   lastModifiedAtLTE: Time
-  """
-  status_phase field predicates
-  """
-  statusPhase: ListenerStatusPhase
-  statusPhaseNEQ: ListenerStatusPhase
-  statusPhaseIn: [ListenerStatusPhase!]
-  statusPhaseNotIn: [ListenerStatusPhase!]
-  statusPhaseIsNil: Boolean
-  statusPhaseNotNil: Boolean
-  """
-  status_message field predicates
-  """
-  statusMessage: String
-  statusMessageNEQ: String
-  statusMessageIn: [String!]
-  statusMessageNotIn: [String!]
-  statusMessageGT: String
-  statusMessageGTE: String
-  statusMessageLT: String
-  statusMessageLTE: String
-  statusMessageContains: String
-  statusMessageHasPrefix: String
-  statusMessageHasSuffix: String
-  statusMessageIsNil: Boolean
-  statusMessageNotNil: Boolean
-  statusMessageEqualFold: String
-  statusMessageContainsFold: String
   """
   environment field predicates
   """
@@ -10814,6 +10795,33 @@ input ListenerWhereInput {
   nameHasSuffix: String
   nameEqualFold: String
   nameContainsFold: String
+  """
+  status_phase field predicates
+  """
+  statusPhase: ListenerStatusPhase
+  statusPhaseNEQ: ListenerStatusPhase
+  statusPhaseIn: [ListenerStatusPhase!]
+  statusPhaseNotIn: [ListenerStatusPhase!]
+  statusPhaseIsNil: Boolean
+  statusPhaseNotNil: Boolean
+  """
+  status_message field predicates
+  """
+  statusMessage: String
+  statusMessageNEQ: String
+  statusMessageIn: [String!]
+  statusMessageNotIn: [String!]
+  statusMessageGT: String
+  statusMessageGTE: String
+  statusMessageLT: String
+  statusMessageLTE: String
+  statusMessageContains: String
+  statusMessageHasPrefix: String
+  statusMessageHasSuffix: String
+  statusMessageIsNil: Boolean
+  statusMessageNotNil: Boolean
+  statusMessageEqualFold: String
+  statusMessageContainsFold: String
   """
   api_base_path field predicates
   """
@@ -13204,6 +13212,16 @@ type ApplicationRef {
   teamName: String!
 }
 
+"Reason why a Listener is blocked, derived from its projected relationships and approval gates."
+enum ListenerBlockReason {
+  CONSUMER_APP_MISSING
+  PROVIDER_APP_MISSING
+  SUBSCRIPTION_MISSING
+  EXPOSURE_MISSING
+  PROVIDER_APPROVAL_PENDING
+  CONSUMER_APPROVAL_PENDING
+}
+
 "Reduced Listener information used by exposure, subscription, and approval relationships."
 type ListenerInfo implements SubscriptionInfo {
   id: ID!
@@ -13374,6 +13392,8 @@ extend type Listener {
   providerApprovalState: ApprovalState @goField(forceResolver: true)
   "State of the consumer gate: the Approval state, else the ApprovalRequest state, or null when no approval has been requested."
   consumerApprovalState: ApprovalState @goField(forceResolver: true)
+  "Missing dependencies and pending approval gates. Empty when the Listener is blocked for another reason; statusMessage then carries it."
+  blockedReasons: [ListenerBlockReason!]! @goField(forceResolver: true)
   application: ApplicationInfo! @goField(forceResolver: true)
   "Owner of the consumer's API subscription, or null when the consumer has no subscription."
   consumer: ApplicationInfo @goField(forceResolver: true)
@@ -15056,16 +15076,16 @@ func (ec *executionContext) childFields_Listener(ctx context.Context, field grap
 		return ec.fieldContext_Listener_createdAt(ctx, field)
 	case "lastModifiedAt":
 		return ec.fieldContext_Listener_lastModifiedAt(ctx, field)
-	case "statusPhase":
-		return ec.fieldContext_Listener_statusPhase(ctx, field)
-	case "statusMessage":
-		return ec.fieldContext_Listener_statusMessage(ctx, field)
 	case "environment":
 		return ec.fieldContext_Listener_environment(ctx, field)
 	case "namespace":
 		return ec.fieldContext_Listener_namespace(ctx, field)
 	case "name":
 		return ec.fieldContext_Listener_name(ctx, field)
+	case "statusPhase":
+		return ec.fieldContext_Listener_statusPhase(ctx, field)
+	case "statusMessage":
+		return ec.fieldContext_Listener_statusMessage(ctx, field)
 	case "apiBasePath":
 		return ec.fieldContext_Listener_apiBasePath(ctx, field)
 	case "requestFilter":
@@ -15080,6 +15100,8 @@ func (ec *executionContext) childFields_Listener(ctx context.Context, field grap
 		return ec.fieldContext_Listener_providerApprovalState(ctx, field)
 	case "consumerApprovalState":
 		return ec.fieldContext_Listener_consumerApprovalState(ctx, field)
+	case "blockedReasons":
+		return ec.fieldContext_Listener_blockedReasons(ctx, field)
 	case "application":
 		return ec.fieldContext_Listener_application(ctx, field)
 	case "consumer":

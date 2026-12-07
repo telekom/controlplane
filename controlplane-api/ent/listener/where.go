@@ -68,11 +68,6 @@ func LastModifiedAt(v time.Time) predicate.Listener {
 	return predicate.Listener(sql.FieldEQ(FieldLastModifiedAt, v))
 }
 
-// StatusMessage applies equality check predicate on the "status_message" field. It's identical to StatusMessageEQ.
-func StatusMessage(v string) predicate.Listener {
-	return predicate.Listener(sql.FieldEQ(FieldStatusMessage, v))
-}
-
 // Environment applies equality check predicate on the "environment" field. It's identical to EnvironmentEQ.
 func Environment(v string) predicate.Listener {
 	return predicate.Listener(sql.FieldEQ(FieldEnvironment, v))
@@ -86,6 +81,11 @@ func Namespace(v string) predicate.Listener {
 // Name applies equality check predicate on the "name" field. It's identical to NameEQ.
 func Name(v string) predicate.Listener {
 	return predicate.Listener(sql.FieldEQ(FieldName, v))
+}
+
+// StatusMessage applies equality check predicate on the "status_message" field. It's identical to StatusMessageEQ.
+func StatusMessage(v string) predicate.Listener {
+	return predicate.Listener(sql.FieldEQ(FieldStatusMessage, v))
 }
 
 // APIBasePath applies equality check predicate on the "api_base_path" field. It's identical to APIBasePathEQ.
@@ -191,111 +191,6 @@ func LastModifiedAtLT(v time.Time) predicate.Listener {
 // LastModifiedAtLTE applies the LTE predicate on the "last_modified_at" field.
 func LastModifiedAtLTE(v time.Time) predicate.Listener {
 	return predicate.Listener(sql.FieldLTE(FieldLastModifiedAt, v))
-}
-
-// StatusPhaseEQ applies the EQ predicate on the "status_phase" field.
-func StatusPhaseEQ(v StatusPhase) predicate.Listener {
-	return predicate.Listener(sql.FieldEQ(FieldStatusPhase, v))
-}
-
-// StatusPhaseNEQ applies the NEQ predicate on the "status_phase" field.
-func StatusPhaseNEQ(v StatusPhase) predicate.Listener {
-	return predicate.Listener(sql.FieldNEQ(FieldStatusPhase, v))
-}
-
-// StatusPhaseIn applies the In predicate on the "status_phase" field.
-func StatusPhaseIn(vs ...StatusPhase) predicate.Listener {
-	return predicate.Listener(sql.FieldIn(FieldStatusPhase, vs...))
-}
-
-// StatusPhaseNotIn applies the NotIn predicate on the "status_phase" field.
-func StatusPhaseNotIn(vs ...StatusPhase) predicate.Listener {
-	return predicate.Listener(sql.FieldNotIn(FieldStatusPhase, vs...))
-}
-
-// StatusPhaseIsNil applies the IsNil predicate on the "status_phase" field.
-func StatusPhaseIsNil() predicate.Listener {
-	return predicate.Listener(sql.FieldIsNull(FieldStatusPhase))
-}
-
-// StatusPhaseNotNil applies the NotNil predicate on the "status_phase" field.
-func StatusPhaseNotNil() predicate.Listener {
-	return predicate.Listener(sql.FieldNotNull(FieldStatusPhase))
-}
-
-// StatusMessageEQ applies the EQ predicate on the "status_message" field.
-func StatusMessageEQ(v string) predicate.Listener {
-	return predicate.Listener(sql.FieldEQ(FieldStatusMessage, v))
-}
-
-// StatusMessageNEQ applies the NEQ predicate on the "status_message" field.
-func StatusMessageNEQ(v string) predicate.Listener {
-	return predicate.Listener(sql.FieldNEQ(FieldStatusMessage, v))
-}
-
-// StatusMessageIn applies the In predicate on the "status_message" field.
-func StatusMessageIn(vs ...string) predicate.Listener {
-	return predicate.Listener(sql.FieldIn(FieldStatusMessage, vs...))
-}
-
-// StatusMessageNotIn applies the NotIn predicate on the "status_message" field.
-func StatusMessageNotIn(vs ...string) predicate.Listener {
-	return predicate.Listener(sql.FieldNotIn(FieldStatusMessage, vs...))
-}
-
-// StatusMessageGT applies the GT predicate on the "status_message" field.
-func StatusMessageGT(v string) predicate.Listener {
-	return predicate.Listener(sql.FieldGT(FieldStatusMessage, v))
-}
-
-// StatusMessageGTE applies the GTE predicate on the "status_message" field.
-func StatusMessageGTE(v string) predicate.Listener {
-	return predicate.Listener(sql.FieldGTE(FieldStatusMessage, v))
-}
-
-// StatusMessageLT applies the LT predicate on the "status_message" field.
-func StatusMessageLT(v string) predicate.Listener {
-	return predicate.Listener(sql.FieldLT(FieldStatusMessage, v))
-}
-
-// StatusMessageLTE applies the LTE predicate on the "status_message" field.
-func StatusMessageLTE(v string) predicate.Listener {
-	return predicate.Listener(sql.FieldLTE(FieldStatusMessage, v))
-}
-
-// StatusMessageContains applies the Contains predicate on the "status_message" field.
-func StatusMessageContains(v string) predicate.Listener {
-	return predicate.Listener(sql.FieldContains(FieldStatusMessage, v))
-}
-
-// StatusMessageHasPrefix applies the HasPrefix predicate on the "status_message" field.
-func StatusMessageHasPrefix(v string) predicate.Listener {
-	return predicate.Listener(sql.FieldHasPrefix(FieldStatusMessage, v))
-}
-
-// StatusMessageHasSuffix applies the HasSuffix predicate on the "status_message" field.
-func StatusMessageHasSuffix(v string) predicate.Listener {
-	return predicate.Listener(sql.FieldHasSuffix(FieldStatusMessage, v))
-}
-
-// StatusMessageIsNil applies the IsNil predicate on the "status_message" field.
-func StatusMessageIsNil() predicate.Listener {
-	return predicate.Listener(sql.FieldIsNull(FieldStatusMessage))
-}
-
-// StatusMessageNotNil applies the NotNil predicate on the "status_message" field.
-func StatusMessageNotNil() predicate.Listener {
-	return predicate.Listener(sql.FieldNotNull(FieldStatusMessage))
-}
-
-// StatusMessageEqualFold applies the EqualFold predicate on the "status_message" field.
-func StatusMessageEqualFold(v string) predicate.Listener {
-	return predicate.Listener(sql.FieldEqualFold(FieldStatusMessage, v))
-}
-
-// StatusMessageContainsFold applies the ContainsFold predicate on the "status_message" field.
-func StatusMessageContainsFold(v string) predicate.Listener {
-	return predicate.Listener(sql.FieldContainsFold(FieldStatusMessage, v))
 }
 
 // EnvironmentEQ applies the EQ predicate on the "environment" field.
@@ -501,6 +396,111 @@ func NameEqualFold(v string) predicate.Listener {
 // NameContainsFold applies the ContainsFold predicate on the "name" field.
 func NameContainsFold(v string) predicate.Listener {
 	return predicate.Listener(sql.FieldContainsFold(FieldName, v))
+}
+
+// StatusPhaseEQ applies the EQ predicate on the "status_phase" field.
+func StatusPhaseEQ(v StatusPhase) predicate.Listener {
+	return predicate.Listener(sql.FieldEQ(FieldStatusPhase, v))
+}
+
+// StatusPhaseNEQ applies the NEQ predicate on the "status_phase" field.
+func StatusPhaseNEQ(v StatusPhase) predicate.Listener {
+	return predicate.Listener(sql.FieldNEQ(FieldStatusPhase, v))
+}
+
+// StatusPhaseIn applies the In predicate on the "status_phase" field.
+func StatusPhaseIn(vs ...StatusPhase) predicate.Listener {
+	return predicate.Listener(sql.FieldIn(FieldStatusPhase, vs...))
+}
+
+// StatusPhaseNotIn applies the NotIn predicate on the "status_phase" field.
+func StatusPhaseNotIn(vs ...StatusPhase) predicate.Listener {
+	return predicate.Listener(sql.FieldNotIn(FieldStatusPhase, vs...))
+}
+
+// StatusPhaseIsNil applies the IsNil predicate on the "status_phase" field.
+func StatusPhaseIsNil() predicate.Listener {
+	return predicate.Listener(sql.FieldIsNull(FieldStatusPhase))
+}
+
+// StatusPhaseNotNil applies the NotNil predicate on the "status_phase" field.
+func StatusPhaseNotNil() predicate.Listener {
+	return predicate.Listener(sql.FieldNotNull(FieldStatusPhase))
+}
+
+// StatusMessageEQ applies the EQ predicate on the "status_message" field.
+func StatusMessageEQ(v string) predicate.Listener {
+	return predicate.Listener(sql.FieldEQ(FieldStatusMessage, v))
+}
+
+// StatusMessageNEQ applies the NEQ predicate on the "status_message" field.
+func StatusMessageNEQ(v string) predicate.Listener {
+	return predicate.Listener(sql.FieldNEQ(FieldStatusMessage, v))
+}
+
+// StatusMessageIn applies the In predicate on the "status_message" field.
+func StatusMessageIn(vs ...string) predicate.Listener {
+	return predicate.Listener(sql.FieldIn(FieldStatusMessage, vs...))
+}
+
+// StatusMessageNotIn applies the NotIn predicate on the "status_message" field.
+func StatusMessageNotIn(vs ...string) predicate.Listener {
+	return predicate.Listener(sql.FieldNotIn(FieldStatusMessage, vs...))
+}
+
+// StatusMessageGT applies the GT predicate on the "status_message" field.
+func StatusMessageGT(v string) predicate.Listener {
+	return predicate.Listener(sql.FieldGT(FieldStatusMessage, v))
+}
+
+// StatusMessageGTE applies the GTE predicate on the "status_message" field.
+func StatusMessageGTE(v string) predicate.Listener {
+	return predicate.Listener(sql.FieldGTE(FieldStatusMessage, v))
+}
+
+// StatusMessageLT applies the LT predicate on the "status_message" field.
+func StatusMessageLT(v string) predicate.Listener {
+	return predicate.Listener(sql.FieldLT(FieldStatusMessage, v))
+}
+
+// StatusMessageLTE applies the LTE predicate on the "status_message" field.
+func StatusMessageLTE(v string) predicate.Listener {
+	return predicate.Listener(sql.FieldLTE(FieldStatusMessage, v))
+}
+
+// StatusMessageContains applies the Contains predicate on the "status_message" field.
+func StatusMessageContains(v string) predicate.Listener {
+	return predicate.Listener(sql.FieldContains(FieldStatusMessage, v))
+}
+
+// StatusMessageHasPrefix applies the HasPrefix predicate on the "status_message" field.
+func StatusMessageHasPrefix(v string) predicate.Listener {
+	return predicate.Listener(sql.FieldHasPrefix(FieldStatusMessage, v))
+}
+
+// StatusMessageHasSuffix applies the HasSuffix predicate on the "status_message" field.
+func StatusMessageHasSuffix(v string) predicate.Listener {
+	return predicate.Listener(sql.FieldHasSuffix(FieldStatusMessage, v))
+}
+
+// StatusMessageIsNil applies the IsNil predicate on the "status_message" field.
+func StatusMessageIsNil() predicate.Listener {
+	return predicate.Listener(sql.FieldIsNull(FieldStatusMessage))
+}
+
+// StatusMessageNotNil applies the NotNil predicate on the "status_message" field.
+func StatusMessageNotNil() predicate.Listener {
+	return predicate.Listener(sql.FieldNotNull(FieldStatusMessage))
+}
+
+// StatusMessageEqualFold applies the EqualFold predicate on the "status_message" field.
+func StatusMessageEqualFold(v string) predicate.Listener {
+	return predicate.Listener(sql.FieldEqualFold(FieldStatusMessage, v))
+}
+
+// StatusMessageContainsFold applies the ContainsFold predicate on the "status_message" field.
+func StatusMessageContainsFold(v string) predicate.Listener {
+	return predicate.Listener(sql.FieldContainsFold(FieldStatusMessage, v))
 }
 
 // APIBasePathEQ applies the EQ predicate on the "api_base_path" field.

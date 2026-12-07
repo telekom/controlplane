@@ -59,6 +59,32 @@ func (_c *ListenerCreate) SetNillableLastModifiedAt(v *time.Time) *ListenerCreat
 	return _c
 }
 
+// SetEnvironment sets the "environment" field.
+func (_c *ListenerCreate) SetEnvironment(v string) *ListenerCreate {
+	_c.mutation.SetEnvironment(v)
+	return _c
+}
+
+// SetNillableEnvironment sets the "environment" field if the given value is not nil.
+func (_c *ListenerCreate) SetNillableEnvironment(v *string) *ListenerCreate {
+	if v != nil {
+		_c.SetEnvironment(*v)
+	}
+	return _c
+}
+
+// SetNamespace sets the "namespace" field.
+func (_c *ListenerCreate) SetNamespace(v string) *ListenerCreate {
+	_c.mutation.SetNamespace(v)
+	return _c
+}
+
+// SetName sets the "name" field.
+func (_c *ListenerCreate) SetName(v string) *ListenerCreate {
+	_c.mutation.SetName(v)
+	return _c
+}
+
 // SetStatusPhase sets the "status_phase" field.
 func (_c *ListenerCreate) SetStatusPhase(v listener.StatusPhase) *ListenerCreate {
 	_c.mutation.SetStatusPhase(v)
@@ -84,32 +110,6 @@ func (_c *ListenerCreate) SetNillableStatusMessage(v *string) *ListenerCreate {
 	if v != nil {
 		_c.SetStatusMessage(*v)
 	}
-	return _c
-}
-
-// SetEnvironment sets the "environment" field.
-func (_c *ListenerCreate) SetEnvironment(v string) *ListenerCreate {
-	_c.mutation.SetEnvironment(v)
-	return _c
-}
-
-// SetNillableEnvironment sets the "environment" field if the given value is not nil.
-func (_c *ListenerCreate) SetNillableEnvironment(v *string) *ListenerCreate {
-	if v != nil {
-		_c.SetEnvironment(*v)
-	}
-	return _c
-}
-
-// SetNamespace sets the "namespace" field.
-func (_c *ListenerCreate) SetNamespace(v string) *ListenerCreate {
-	_c.mutation.SetNamespace(v)
-	return _c
-}
-
-// SetName sets the "name" field.
-func (_c *ListenerCreate) SetName(v string) *ListenerCreate {
-	_c.mutation.SetName(v)
 	return _c
 }
 
@@ -296,11 +296,6 @@ func (_c *ListenerCreate) check() error {
 	if _, ok := _c.mutation.LastModifiedAt(); !ok {
 		return &ValidationError{Name: "last_modified_at", err: errors.New(`ent: missing required field "Listener.last_modified_at"`)}
 	}
-	if v, ok := _c.mutation.StatusPhase(); ok {
-		if err := listener.StatusPhaseValidator(v); err != nil {
-			return &ValidationError{Name: "status_phase", err: fmt.Errorf(`ent: validator failed for field "Listener.status_phase": %w`, err)}
-		}
-	}
 	if _, ok := _c.mutation.Namespace(); !ok {
 		return &ValidationError{Name: "namespace", err: errors.New(`ent: missing required field "Listener.namespace"`)}
 	}
@@ -315,6 +310,11 @@ func (_c *ListenerCreate) check() error {
 	if v, ok := _c.mutation.Name(); ok {
 		if err := listener.NameValidator(v); err != nil {
 			return &ValidationError{Name: "name", err: fmt.Errorf(`ent: validator failed for field "Listener.name": %w`, err)}
+		}
+	}
+	if v, ok := _c.mutation.StatusPhase(); ok {
+		if err := listener.StatusPhaseValidator(v); err != nil {
+			return &ValidationError{Name: "status_phase", err: fmt.Errorf(`ent: validator failed for field "Listener.status_phase": %w`, err)}
 		}
 	}
 	if _, ok := _c.mutation.APIBasePath(); !ok {
@@ -395,14 +395,6 @@ func (_c *ListenerCreate) createSpec() (*Listener, *sqlgraph.CreateSpec) {
 		_spec.SetField(listener.FieldLastModifiedAt, field.TypeTime, value)
 		_node.LastModifiedAt = value
 	}
-	if value, ok := _c.mutation.StatusPhase(); ok {
-		_spec.SetField(listener.FieldStatusPhase, field.TypeEnum, value)
-		_node.StatusPhase = &value
-	}
-	if value, ok := _c.mutation.StatusMessage(); ok {
-		_spec.SetField(listener.FieldStatusMessage, field.TypeString, value)
-		_node.StatusMessage = &value
-	}
 	if value, ok := _c.mutation.Environment(); ok {
 		_spec.SetField(listener.FieldEnvironment, field.TypeString, value)
 		_node.Environment = &value
@@ -414,6 +406,14 @@ func (_c *ListenerCreate) createSpec() (*Listener, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.Name(); ok {
 		_spec.SetField(listener.FieldName, field.TypeString, value)
 		_node.Name = value
+	}
+	if value, ok := _c.mutation.StatusPhase(); ok {
+		_spec.SetField(listener.FieldStatusPhase, field.TypeEnum, value)
+		_node.StatusPhase = &value
+	}
+	if value, ok := _c.mutation.StatusMessage(); ok {
+		_spec.SetField(listener.FieldStatusMessage, field.TypeString, value)
+		_node.StatusMessage = &value
 	}
 	if value, ok := _c.mutation.APIBasePath(); ok {
 		_spec.SetField(listener.FieldAPIBasePath, field.TypeString, value)
@@ -590,42 +590,6 @@ func (u *ListenerUpsert) UpdateLastModifiedAt() *ListenerUpsert {
 	return u
 }
 
-// SetStatusPhase sets the "status_phase" field.
-func (u *ListenerUpsert) SetStatusPhase(v listener.StatusPhase) *ListenerUpsert {
-	u.Set(listener.FieldStatusPhase, v)
-	return u
-}
-
-// UpdateStatusPhase sets the "status_phase" field to the value that was provided on create.
-func (u *ListenerUpsert) UpdateStatusPhase() *ListenerUpsert {
-	u.SetExcluded(listener.FieldStatusPhase)
-	return u
-}
-
-// ClearStatusPhase clears the value of the "status_phase" field.
-func (u *ListenerUpsert) ClearStatusPhase() *ListenerUpsert {
-	u.SetNull(listener.FieldStatusPhase)
-	return u
-}
-
-// SetStatusMessage sets the "status_message" field.
-func (u *ListenerUpsert) SetStatusMessage(v string) *ListenerUpsert {
-	u.Set(listener.FieldStatusMessage, v)
-	return u
-}
-
-// UpdateStatusMessage sets the "status_message" field to the value that was provided on create.
-func (u *ListenerUpsert) UpdateStatusMessage() *ListenerUpsert {
-	u.SetExcluded(listener.FieldStatusMessage)
-	return u
-}
-
-// ClearStatusMessage clears the value of the "status_message" field.
-func (u *ListenerUpsert) ClearStatusMessage() *ListenerUpsert {
-	u.SetNull(listener.FieldStatusMessage)
-	return u
-}
-
 // SetEnvironment sets the "environment" field.
 func (u *ListenerUpsert) SetEnvironment(v string) *ListenerUpsert {
 	u.Set(listener.FieldEnvironment, v)
@@ -665,6 +629,42 @@ func (u *ListenerUpsert) SetName(v string) *ListenerUpsert {
 // UpdateName sets the "name" field to the value that was provided on create.
 func (u *ListenerUpsert) UpdateName() *ListenerUpsert {
 	u.SetExcluded(listener.FieldName)
+	return u
+}
+
+// SetStatusPhase sets the "status_phase" field.
+func (u *ListenerUpsert) SetStatusPhase(v listener.StatusPhase) *ListenerUpsert {
+	u.Set(listener.FieldStatusPhase, v)
+	return u
+}
+
+// UpdateStatusPhase sets the "status_phase" field to the value that was provided on create.
+func (u *ListenerUpsert) UpdateStatusPhase() *ListenerUpsert {
+	u.SetExcluded(listener.FieldStatusPhase)
+	return u
+}
+
+// ClearStatusPhase clears the value of the "status_phase" field.
+func (u *ListenerUpsert) ClearStatusPhase() *ListenerUpsert {
+	u.SetNull(listener.FieldStatusPhase)
+	return u
+}
+
+// SetStatusMessage sets the "status_message" field.
+func (u *ListenerUpsert) SetStatusMessage(v string) *ListenerUpsert {
+	u.Set(listener.FieldStatusMessage, v)
+	return u
+}
+
+// UpdateStatusMessage sets the "status_message" field to the value that was provided on create.
+func (u *ListenerUpsert) UpdateStatusMessage() *ListenerUpsert {
+	u.SetExcluded(listener.FieldStatusMessage)
+	return u
+}
+
+// ClearStatusMessage clears the value of the "status_message" field.
+func (u *ListenerUpsert) ClearStatusMessage() *ListenerUpsert {
+	u.SetNull(listener.FieldStatusMessage)
 	return u
 }
 
@@ -823,48 +823,6 @@ func (u *ListenerUpsertOne) UpdateLastModifiedAt() *ListenerUpsertOne {
 	})
 }
 
-// SetStatusPhase sets the "status_phase" field.
-func (u *ListenerUpsertOne) SetStatusPhase(v listener.StatusPhase) *ListenerUpsertOne {
-	return u.Update(func(s *ListenerUpsert) {
-		s.SetStatusPhase(v)
-	})
-}
-
-// UpdateStatusPhase sets the "status_phase" field to the value that was provided on create.
-func (u *ListenerUpsertOne) UpdateStatusPhase() *ListenerUpsertOne {
-	return u.Update(func(s *ListenerUpsert) {
-		s.UpdateStatusPhase()
-	})
-}
-
-// ClearStatusPhase clears the value of the "status_phase" field.
-func (u *ListenerUpsertOne) ClearStatusPhase() *ListenerUpsertOne {
-	return u.Update(func(s *ListenerUpsert) {
-		s.ClearStatusPhase()
-	})
-}
-
-// SetStatusMessage sets the "status_message" field.
-func (u *ListenerUpsertOne) SetStatusMessage(v string) *ListenerUpsertOne {
-	return u.Update(func(s *ListenerUpsert) {
-		s.SetStatusMessage(v)
-	})
-}
-
-// UpdateStatusMessage sets the "status_message" field to the value that was provided on create.
-func (u *ListenerUpsertOne) UpdateStatusMessage() *ListenerUpsertOne {
-	return u.Update(func(s *ListenerUpsert) {
-		s.UpdateStatusMessage()
-	})
-}
-
-// ClearStatusMessage clears the value of the "status_message" field.
-func (u *ListenerUpsertOne) ClearStatusMessage() *ListenerUpsertOne {
-	return u.Update(func(s *ListenerUpsert) {
-		s.ClearStatusMessage()
-	})
-}
-
 // SetEnvironment sets the "environment" field.
 func (u *ListenerUpsertOne) SetEnvironment(v string) *ListenerUpsertOne {
 	return u.Update(func(s *ListenerUpsert) {
@@ -911,6 +869,48 @@ func (u *ListenerUpsertOne) SetName(v string) *ListenerUpsertOne {
 func (u *ListenerUpsertOne) UpdateName() *ListenerUpsertOne {
 	return u.Update(func(s *ListenerUpsert) {
 		s.UpdateName()
+	})
+}
+
+// SetStatusPhase sets the "status_phase" field.
+func (u *ListenerUpsertOne) SetStatusPhase(v listener.StatusPhase) *ListenerUpsertOne {
+	return u.Update(func(s *ListenerUpsert) {
+		s.SetStatusPhase(v)
+	})
+}
+
+// UpdateStatusPhase sets the "status_phase" field to the value that was provided on create.
+func (u *ListenerUpsertOne) UpdateStatusPhase() *ListenerUpsertOne {
+	return u.Update(func(s *ListenerUpsert) {
+		s.UpdateStatusPhase()
+	})
+}
+
+// ClearStatusPhase clears the value of the "status_phase" field.
+func (u *ListenerUpsertOne) ClearStatusPhase() *ListenerUpsertOne {
+	return u.Update(func(s *ListenerUpsert) {
+		s.ClearStatusPhase()
+	})
+}
+
+// SetStatusMessage sets the "status_message" field.
+func (u *ListenerUpsertOne) SetStatusMessage(v string) *ListenerUpsertOne {
+	return u.Update(func(s *ListenerUpsert) {
+		s.SetStatusMessage(v)
+	})
+}
+
+// UpdateStatusMessage sets the "status_message" field to the value that was provided on create.
+func (u *ListenerUpsertOne) UpdateStatusMessage() *ListenerUpsertOne {
+	return u.Update(func(s *ListenerUpsert) {
+		s.UpdateStatusMessage()
+	})
+}
+
+// ClearStatusMessage clears the value of the "status_message" field.
+func (u *ListenerUpsertOne) ClearStatusMessage() *ListenerUpsertOne {
+	return u.Update(func(s *ListenerUpsert) {
+		s.ClearStatusMessage()
 	})
 }
 
@@ -1251,48 +1251,6 @@ func (u *ListenerUpsertBulk) UpdateLastModifiedAt() *ListenerUpsertBulk {
 	})
 }
 
-// SetStatusPhase sets the "status_phase" field.
-func (u *ListenerUpsertBulk) SetStatusPhase(v listener.StatusPhase) *ListenerUpsertBulk {
-	return u.Update(func(s *ListenerUpsert) {
-		s.SetStatusPhase(v)
-	})
-}
-
-// UpdateStatusPhase sets the "status_phase" field to the value that was provided on create.
-func (u *ListenerUpsertBulk) UpdateStatusPhase() *ListenerUpsertBulk {
-	return u.Update(func(s *ListenerUpsert) {
-		s.UpdateStatusPhase()
-	})
-}
-
-// ClearStatusPhase clears the value of the "status_phase" field.
-func (u *ListenerUpsertBulk) ClearStatusPhase() *ListenerUpsertBulk {
-	return u.Update(func(s *ListenerUpsert) {
-		s.ClearStatusPhase()
-	})
-}
-
-// SetStatusMessage sets the "status_message" field.
-func (u *ListenerUpsertBulk) SetStatusMessage(v string) *ListenerUpsertBulk {
-	return u.Update(func(s *ListenerUpsert) {
-		s.SetStatusMessage(v)
-	})
-}
-
-// UpdateStatusMessage sets the "status_message" field to the value that was provided on create.
-func (u *ListenerUpsertBulk) UpdateStatusMessage() *ListenerUpsertBulk {
-	return u.Update(func(s *ListenerUpsert) {
-		s.UpdateStatusMessage()
-	})
-}
-
-// ClearStatusMessage clears the value of the "status_message" field.
-func (u *ListenerUpsertBulk) ClearStatusMessage() *ListenerUpsertBulk {
-	return u.Update(func(s *ListenerUpsert) {
-		s.ClearStatusMessage()
-	})
-}
-
 // SetEnvironment sets the "environment" field.
 func (u *ListenerUpsertBulk) SetEnvironment(v string) *ListenerUpsertBulk {
 	return u.Update(func(s *ListenerUpsert) {
@@ -1339,6 +1297,48 @@ func (u *ListenerUpsertBulk) SetName(v string) *ListenerUpsertBulk {
 func (u *ListenerUpsertBulk) UpdateName() *ListenerUpsertBulk {
 	return u.Update(func(s *ListenerUpsert) {
 		s.UpdateName()
+	})
+}
+
+// SetStatusPhase sets the "status_phase" field.
+func (u *ListenerUpsertBulk) SetStatusPhase(v listener.StatusPhase) *ListenerUpsertBulk {
+	return u.Update(func(s *ListenerUpsert) {
+		s.SetStatusPhase(v)
+	})
+}
+
+// UpdateStatusPhase sets the "status_phase" field to the value that was provided on create.
+func (u *ListenerUpsertBulk) UpdateStatusPhase() *ListenerUpsertBulk {
+	return u.Update(func(s *ListenerUpsert) {
+		s.UpdateStatusPhase()
+	})
+}
+
+// ClearStatusPhase clears the value of the "status_phase" field.
+func (u *ListenerUpsertBulk) ClearStatusPhase() *ListenerUpsertBulk {
+	return u.Update(func(s *ListenerUpsert) {
+		s.ClearStatusPhase()
+	})
+}
+
+// SetStatusMessage sets the "status_message" field.
+func (u *ListenerUpsertBulk) SetStatusMessage(v string) *ListenerUpsertBulk {
+	return u.Update(func(s *ListenerUpsert) {
+		s.SetStatusMessage(v)
+	})
+}
+
+// UpdateStatusMessage sets the "status_message" field to the value that was provided on create.
+func (u *ListenerUpsertBulk) UpdateStatusMessage() *ListenerUpsertBulk {
+	return u.Update(func(s *ListenerUpsert) {
+		s.UpdateStatusMessage()
+	})
+}
+
+// ClearStatusMessage clears the value of the "status_message" field.
+func (u *ListenerUpsertBulk) ClearStatusMessage() *ListenerUpsertBulk {
+	return u.Update(func(s *ListenerUpsert) {
+		s.ClearStatusMessage()
 	})
 }
 

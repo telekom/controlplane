@@ -25,16 +25,16 @@ const (
 	FieldCreatedAt = "created_at"
 	// FieldLastModifiedAt holds the string denoting the last_modified_at field in the database.
 	FieldLastModifiedAt = "last_modified_at"
-	// FieldStatusPhase holds the string denoting the status_phase field in the database.
-	FieldStatusPhase = "status_phase"
-	// FieldStatusMessage holds the string denoting the status_message field in the database.
-	FieldStatusMessage = "status_message"
 	// FieldEnvironment holds the string denoting the environment field in the database.
 	FieldEnvironment = "environment"
 	// FieldNamespace holds the string denoting the namespace field in the database.
 	FieldNamespace = "namespace"
 	// FieldName holds the string denoting the name field in the database.
 	FieldName = "name"
+	// FieldStatusPhase holds the string denoting the status_phase field in the database.
+	FieldStatusPhase = "status_phase"
+	// FieldStatusMessage holds the string denoting the status_message field in the database.
+	FieldStatusMessage = "status_message"
 	// FieldAPIBasePath holds the string denoting the api_base_path field in the database.
 	FieldAPIBasePath = "api_base_path"
 	// FieldConsumerApplicationName holds the string denoting the consumer_application_name field in the database.
@@ -103,11 +103,11 @@ var Columns = []string{
 	FieldID,
 	FieldCreatedAt,
 	FieldLastModifiedAt,
-	FieldStatusPhase,
-	FieldStatusMessage,
 	FieldEnvironment,
 	FieldNamespace,
 	FieldName,
+	FieldStatusPhase,
+	FieldStatusMessage,
 	FieldAPIBasePath,
 	FieldConsumerApplicationName,
 	FieldConsumerTeamName,
@@ -177,6 +177,7 @@ type StatusPhase string
 const (
 	StatusPhaseReady   StatusPhase = "READY"
 	StatusPhasePending StatusPhase = "PENDING"
+	StatusPhaseBlocked StatusPhase = "BLOCKED"
 	StatusPhaseError   StatusPhase = "ERROR"
 	StatusPhaseUnknown StatusPhase = "UNKNOWN"
 )
@@ -188,7 +189,7 @@ func (sp StatusPhase) String() string {
 // StatusPhaseValidator is a validator for the "status_phase" field enum values. It is called by the builders before save.
 func StatusPhaseValidator(sp StatusPhase) error {
 	switch sp {
-	case StatusPhaseReady, StatusPhasePending, StatusPhaseError, StatusPhaseUnknown:
+	case StatusPhaseReady, StatusPhasePending, StatusPhaseBlocked, StatusPhaseError, StatusPhaseUnknown:
 		return nil
 	default:
 		return fmt.Errorf("listener: invalid enum value for status_phase field: %q", sp)
@@ -213,16 +214,6 @@ func ByLastModifiedAt(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldLastModifiedAt, opts...).ToFunc()
 }
 
-// ByStatusPhase orders the results by the status_phase field.
-func ByStatusPhase(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldStatusPhase, opts...).ToFunc()
-}
-
-// ByStatusMessage orders the results by the status_message field.
-func ByStatusMessage(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldStatusMessage, opts...).ToFunc()
-}
-
 // ByEnvironment orders the results by the environment field.
 func ByEnvironment(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldEnvironment, opts...).ToFunc()
@@ -236,6 +227,16 @@ func ByNamespace(opts ...sql.OrderTermOption) OrderOption {
 // ByName orders the results by the name field.
 func ByName(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldName, opts...).ToFunc()
+}
+
+// ByStatusPhase orders the results by the status_phase field.
+func ByStatusPhase(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldStatusPhase, opts...).ToFunc()
+}
+
+// ByStatusMessage orders the results by the status_message field.
+func ByStatusMessage(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldStatusMessage, opts...).ToFunc()
 }
 
 // ByAPIBasePath orders the results by the api_base_path field.

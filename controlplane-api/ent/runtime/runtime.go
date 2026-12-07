@@ -766,8 +766,8 @@ func init() {
 	}
 	listenerMixinFields1 := listenerMixin[1].Fields()
 	_ = listenerMixinFields1
-	listenerMixinFields4 := listenerMixin[4].Fields()
-	_ = listenerMixinFields4
+	listenerMixinFields3 := listenerMixin[3].Fields()
+	_ = listenerMixinFields3
 	listenerFields := schema.Listener{}.Fields()
 	_ = listenerFields
 	// listenerDescCreatedAt is the schema descriptor for created_at field.
@@ -781,31 +781,31 @@ func init() {
 	// listener.UpdateDefaultLastModifiedAt holds the default value on update for the last_modified_at field.
 	listener.UpdateDefaultLastModifiedAt = listenerDescLastModifiedAt.UpdateDefault.(func() time.Time)
 	// listenerDescNamespace is the schema descriptor for namespace field.
-	listenerDescNamespace := listenerMixinFields4[0].Descriptor()
+	listenerDescNamespace := listenerMixinFields3[0].Descriptor()
 	// listener.NamespaceValidator is a validator for the "namespace" field. It is called by the builders before save.
 	listener.NamespaceValidator = listenerDescNamespace.Validators[0].(func(string) error)
 	// listenerDescName is the schema descriptor for name field.
-	listenerDescName := listenerMixinFields4[1].Descriptor()
+	listenerDescName := listenerMixinFields3[1].Descriptor()
 	// listener.NameValidator is a validator for the "name" field. It is called by the builders before save.
 	listener.NameValidator = listenerDescName.Validators[0].(func(string) error)
 	// listenerDescAPIBasePath is the schema descriptor for api_base_path field.
-	listenerDescAPIBasePath := listenerFields[0].Descriptor()
+	listenerDescAPIBasePath := listenerFields[2].Descriptor()
 	// listener.APIBasePathValidator is a validator for the "api_base_path" field. It is called by the builders before save.
 	listener.APIBasePathValidator = listenerDescAPIBasePath.Validators[0].(func(string) error)
 	// listenerDescConsumerApplicationName is the schema descriptor for consumer_application_name field.
-	listenerDescConsumerApplicationName := listenerFields[1].Descriptor()
+	listenerDescConsumerApplicationName := listenerFields[3].Descriptor()
 	// listener.ConsumerApplicationNameValidator is a validator for the "consumer_application_name" field. It is called by the builders before save.
 	listener.ConsumerApplicationNameValidator = listenerDescConsumerApplicationName.Validators[0].(func(string) error)
 	// listenerDescConsumerTeamName is the schema descriptor for consumer_team_name field.
-	listenerDescConsumerTeamName := listenerFields[2].Descriptor()
+	listenerDescConsumerTeamName := listenerFields[4].Descriptor()
 	// listener.ConsumerTeamNameValidator is a validator for the "consumer_team_name" field. It is called by the builders before save.
 	listener.ConsumerTeamNameValidator = listenerDescConsumerTeamName.Validators[0].(func(string) error)
 	// listenerDescProviderApplicationName is the schema descriptor for provider_application_name field.
-	listenerDescProviderApplicationName := listenerFields[3].Descriptor()
+	listenerDescProviderApplicationName := listenerFields[5].Descriptor()
 	// listener.ProviderApplicationNameValidator is a validator for the "provider_application_name" field. It is called by the builders before save.
 	listener.ProviderApplicationNameValidator = listenerDescProviderApplicationName.Validators[0].(func(string) error)
 	// listenerDescProviderTeamName is the schema descriptor for provider_team_name field.
-	listenerDescProviderTeamName := listenerFields[4].Descriptor()
+	listenerDescProviderTeamName := listenerFields[6].Descriptor()
 	// listener.ProviderTeamNameValidator is a validator for the "provider_team_name" field. It is called by the builders before save.
 	listener.ProviderTeamNameValidator = listenerDescProviderTeamName.Validators[0].(func(string) error)
 	mcpserverMixin := schema.McpServer{}.Mixin()

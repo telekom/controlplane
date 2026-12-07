@@ -891,11 +891,11 @@ var (
 		{Name: "id", Type: field.TypeInt, Increment: true},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "last_modified_at", Type: field.TypeTime},
-		{Name: "status_phase", Type: field.TypeEnum, Nullable: true, Enums: []string{"READY", "PENDING", "ERROR", "UNKNOWN"}},
-		{Name: "status_message", Type: field.TypeString, Nullable: true, Size: 2147483647},
 		{Name: "environment", Type: field.TypeString, Nullable: true, Size: 2147483647},
 		{Name: "namespace", Type: field.TypeString, Size: 2147483647},
 		{Name: "name", Type: field.TypeString, Size: 2147483647},
+		{Name: "status_phase", Type: field.TypeEnum, Nullable: true, Enums: []string{"READY", "PENDING", "BLOCKED", "ERROR", "UNKNOWN"}},
+		{Name: "status_message", Type: field.TypeString, Nullable: true, Size: 2147483647},
 		{Name: "api_base_path", Type: field.TypeString, Size: 2147483647},
 		{Name: "consumer_application_name", Type: field.TypeString, Size: 2147483647},
 		{Name: "consumer_team_name", Type: field.TypeString, Size: 2147483647},
@@ -936,7 +936,7 @@ var (
 			{
 				Name:    "listener_namespace_name",
 				Unique:  true,
-				Columns: []*schema.Column{ListenersColumns[6], ListenersColumns[7]},
+				Columns: []*schema.Column{ListenersColumns[4], ListenersColumns[5]},
 			},
 			{
 				Name:    "listener_application_listeners",

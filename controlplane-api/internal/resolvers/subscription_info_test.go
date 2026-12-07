@@ -98,6 +98,7 @@ var _ = Describe("SubscriptionInfo", func() {
 		}
 		Expect(schema.Types["Listener"].Fields.ForName("providerApproval")).To(BeNil())
 		Expect(schema.Types["Listener"].Fields.ForName("consumerApproval")).To(BeNil())
+		Expect(schema.Types["Listener"].Fields.ForName("blockedReasons").Type.String()).To(Equal("[ListenerBlockReason!]!"))
 		listenerType := schema.Types["Listener"]
 		Expect(listenerType.Fields.ForName("subscription").Type.String()).To(Equal("ApiSubscriptionInfo"))
 		Expect(listenerType.Fields.ForName("exposure").Type.String()).To(Equal("ApiExposureInfo"))

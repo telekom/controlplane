@@ -11124,31 +11124,6 @@ type ListenerWhereInput struct {
 	LastModifiedAtLT    *time.Time  `json:"lastModifiedAtLT,omitempty"`
 	LastModifiedAtLTE   *time.Time  `json:"lastModifiedAtLTE,omitempty"`
 
-	// "status_phase" field predicates.
-	StatusPhase       *listener.StatusPhase  `json:"statusPhase,omitempty"`
-	StatusPhaseNEQ    *listener.StatusPhase  `json:"statusPhaseNEQ,omitempty"`
-	StatusPhaseIn     []listener.StatusPhase `json:"statusPhaseIn,omitempty"`
-	StatusPhaseNotIn  []listener.StatusPhase `json:"statusPhaseNotIn,omitempty"`
-	StatusPhaseIsNil  bool                   `json:"statusPhaseIsNil,omitempty"`
-	StatusPhaseNotNil bool                   `json:"statusPhaseNotNil,omitempty"`
-
-	// "status_message" field predicates.
-	StatusMessage             *string  `json:"statusMessage,omitempty"`
-	StatusMessageNEQ          *string  `json:"statusMessageNEQ,omitempty"`
-	StatusMessageIn           []string `json:"statusMessageIn,omitempty"`
-	StatusMessageNotIn        []string `json:"statusMessageNotIn,omitempty"`
-	StatusMessageGT           *string  `json:"statusMessageGT,omitempty"`
-	StatusMessageGTE          *string  `json:"statusMessageGTE,omitempty"`
-	StatusMessageLT           *string  `json:"statusMessageLT,omitempty"`
-	StatusMessageLTE          *string  `json:"statusMessageLTE,omitempty"`
-	StatusMessageContains     *string  `json:"statusMessageContains,omitempty"`
-	StatusMessageHasPrefix    *string  `json:"statusMessageHasPrefix,omitempty"`
-	StatusMessageHasSuffix    *string  `json:"statusMessageHasSuffix,omitempty"`
-	StatusMessageIsNil        bool     `json:"statusMessageIsNil,omitempty"`
-	StatusMessageNotNil       bool     `json:"statusMessageNotNil,omitempty"`
-	StatusMessageEqualFold    *string  `json:"statusMessageEqualFold,omitempty"`
-	StatusMessageContainsFold *string  `json:"statusMessageContainsFold,omitempty"`
-
 	// "environment" field predicates.
 	Environment             *string  `json:"environment,omitempty"`
 	EnvironmentNEQ          *string  `json:"environmentNEQ,omitempty"`
@@ -11195,6 +11170,31 @@ type ListenerWhereInput struct {
 	NameHasSuffix    *string  `json:"nameHasSuffix,omitempty"`
 	NameEqualFold    *string  `json:"nameEqualFold,omitempty"`
 	NameContainsFold *string  `json:"nameContainsFold,omitempty"`
+
+	// "status_phase" field predicates.
+	StatusPhase       *listener.StatusPhase  `json:"statusPhase,omitempty"`
+	StatusPhaseNEQ    *listener.StatusPhase  `json:"statusPhaseNEQ,omitempty"`
+	StatusPhaseIn     []listener.StatusPhase `json:"statusPhaseIn,omitempty"`
+	StatusPhaseNotIn  []listener.StatusPhase `json:"statusPhaseNotIn,omitempty"`
+	StatusPhaseIsNil  bool                   `json:"statusPhaseIsNil,omitempty"`
+	StatusPhaseNotNil bool                   `json:"statusPhaseNotNil,omitempty"`
+
+	// "status_message" field predicates.
+	StatusMessage             *string  `json:"statusMessage,omitempty"`
+	StatusMessageNEQ          *string  `json:"statusMessageNEQ,omitempty"`
+	StatusMessageIn           []string `json:"statusMessageIn,omitempty"`
+	StatusMessageNotIn        []string `json:"statusMessageNotIn,omitempty"`
+	StatusMessageGT           *string  `json:"statusMessageGT,omitempty"`
+	StatusMessageGTE          *string  `json:"statusMessageGTE,omitempty"`
+	StatusMessageLT           *string  `json:"statusMessageLT,omitempty"`
+	StatusMessageLTE          *string  `json:"statusMessageLTE,omitempty"`
+	StatusMessageContains     *string  `json:"statusMessageContains,omitempty"`
+	StatusMessageHasPrefix    *string  `json:"statusMessageHasPrefix,omitempty"`
+	StatusMessageHasSuffix    *string  `json:"statusMessageHasSuffix,omitempty"`
+	StatusMessageIsNil        bool     `json:"statusMessageIsNil,omitempty"`
+	StatusMessageNotNil       bool     `json:"statusMessageNotNil,omitempty"`
+	StatusMessageEqualFold    *string  `json:"statusMessageEqualFold,omitempty"`
+	StatusMessageContainsFold *string  `json:"statusMessageContainsFold,omitempty"`
 
 	// "api_base_path" field predicates.
 	APIBasePath             *string  `json:"apiBasePath,omitempty"`
@@ -11359,69 +11359,6 @@ func (i *ListenerWhereInput) P() (predicate.Listener, error) {
 	if i.LastModifiedAtLTE != nil {
 		predicates = append(predicates, listener.LastModifiedAtLTE(*i.LastModifiedAtLTE))
 	}
-	if i.StatusPhase != nil {
-		predicates = append(predicates, listener.StatusPhaseEQ(*i.StatusPhase))
-	}
-	if i.StatusPhaseNEQ != nil {
-		predicates = append(predicates, listener.StatusPhaseNEQ(*i.StatusPhaseNEQ))
-	}
-	if len(i.StatusPhaseIn) > 0 {
-		predicates = append(predicates, listener.StatusPhaseIn(i.StatusPhaseIn...))
-	}
-	if len(i.StatusPhaseNotIn) > 0 {
-		predicates = append(predicates, listener.StatusPhaseNotIn(i.StatusPhaseNotIn...))
-	}
-	if i.StatusPhaseIsNil {
-		predicates = append(predicates, listener.StatusPhaseIsNil())
-	}
-	if i.StatusPhaseNotNil {
-		predicates = append(predicates, listener.StatusPhaseNotNil())
-	}
-	if i.StatusMessage != nil {
-		predicates = append(predicates, listener.StatusMessageEQ(*i.StatusMessage))
-	}
-	if i.StatusMessageNEQ != nil {
-		predicates = append(predicates, listener.StatusMessageNEQ(*i.StatusMessageNEQ))
-	}
-	if len(i.StatusMessageIn) > 0 {
-		predicates = append(predicates, listener.StatusMessageIn(i.StatusMessageIn...))
-	}
-	if len(i.StatusMessageNotIn) > 0 {
-		predicates = append(predicates, listener.StatusMessageNotIn(i.StatusMessageNotIn...))
-	}
-	if i.StatusMessageGT != nil {
-		predicates = append(predicates, listener.StatusMessageGT(*i.StatusMessageGT))
-	}
-	if i.StatusMessageGTE != nil {
-		predicates = append(predicates, listener.StatusMessageGTE(*i.StatusMessageGTE))
-	}
-	if i.StatusMessageLT != nil {
-		predicates = append(predicates, listener.StatusMessageLT(*i.StatusMessageLT))
-	}
-	if i.StatusMessageLTE != nil {
-		predicates = append(predicates, listener.StatusMessageLTE(*i.StatusMessageLTE))
-	}
-	if i.StatusMessageContains != nil {
-		predicates = append(predicates, listener.StatusMessageContains(*i.StatusMessageContains))
-	}
-	if i.StatusMessageHasPrefix != nil {
-		predicates = append(predicates, listener.StatusMessageHasPrefix(*i.StatusMessageHasPrefix))
-	}
-	if i.StatusMessageHasSuffix != nil {
-		predicates = append(predicates, listener.StatusMessageHasSuffix(*i.StatusMessageHasSuffix))
-	}
-	if i.StatusMessageIsNil {
-		predicates = append(predicates, listener.StatusMessageIsNil())
-	}
-	if i.StatusMessageNotNil {
-		predicates = append(predicates, listener.StatusMessageNotNil())
-	}
-	if i.StatusMessageEqualFold != nil {
-		predicates = append(predicates, listener.StatusMessageEqualFold(*i.StatusMessageEqualFold))
-	}
-	if i.StatusMessageContainsFold != nil {
-		predicates = append(predicates, listener.StatusMessageContainsFold(*i.StatusMessageContainsFold))
-	}
 	if i.Environment != nil {
 		predicates = append(predicates, listener.EnvironmentEQ(*i.Environment))
 	}
@@ -11544,6 +11481,69 @@ func (i *ListenerWhereInput) P() (predicate.Listener, error) {
 	}
 	if i.NameContainsFold != nil {
 		predicates = append(predicates, listener.NameContainsFold(*i.NameContainsFold))
+	}
+	if i.StatusPhase != nil {
+		predicates = append(predicates, listener.StatusPhaseEQ(*i.StatusPhase))
+	}
+	if i.StatusPhaseNEQ != nil {
+		predicates = append(predicates, listener.StatusPhaseNEQ(*i.StatusPhaseNEQ))
+	}
+	if len(i.StatusPhaseIn) > 0 {
+		predicates = append(predicates, listener.StatusPhaseIn(i.StatusPhaseIn...))
+	}
+	if len(i.StatusPhaseNotIn) > 0 {
+		predicates = append(predicates, listener.StatusPhaseNotIn(i.StatusPhaseNotIn...))
+	}
+	if i.StatusPhaseIsNil {
+		predicates = append(predicates, listener.StatusPhaseIsNil())
+	}
+	if i.StatusPhaseNotNil {
+		predicates = append(predicates, listener.StatusPhaseNotNil())
+	}
+	if i.StatusMessage != nil {
+		predicates = append(predicates, listener.StatusMessageEQ(*i.StatusMessage))
+	}
+	if i.StatusMessageNEQ != nil {
+		predicates = append(predicates, listener.StatusMessageNEQ(*i.StatusMessageNEQ))
+	}
+	if len(i.StatusMessageIn) > 0 {
+		predicates = append(predicates, listener.StatusMessageIn(i.StatusMessageIn...))
+	}
+	if len(i.StatusMessageNotIn) > 0 {
+		predicates = append(predicates, listener.StatusMessageNotIn(i.StatusMessageNotIn...))
+	}
+	if i.StatusMessageGT != nil {
+		predicates = append(predicates, listener.StatusMessageGT(*i.StatusMessageGT))
+	}
+	if i.StatusMessageGTE != nil {
+		predicates = append(predicates, listener.StatusMessageGTE(*i.StatusMessageGTE))
+	}
+	if i.StatusMessageLT != nil {
+		predicates = append(predicates, listener.StatusMessageLT(*i.StatusMessageLT))
+	}
+	if i.StatusMessageLTE != nil {
+		predicates = append(predicates, listener.StatusMessageLTE(*i.StatusMessageLTE))
+	}
+	if i.StatusMessageContains != nil {
+		predicates = append(predicates, listener.StatusMessageContains(*i.StatusMessageContains))
+	}
+	if i.StatusMessageHasPrefix != nil {
+		predicates = append(predicates, listener.StatusMessageHasPrefix(*i.StatusMessageHasPrefix))
+	}
+	if i.StatusMessageHasSuffix != nil {
+		predicates = append(predicates, listener.StatusMessageHasSuffix(*i.StatusMessageHasSuffix))
+	}
+	if i.StatusMessageIsNil {
+		predicates = append(predicates, listener.StatusMessageIsNil())
+	}
+	if i.StatusMessageNotNil {
+		predicates = append(predicates, listener.StatusMessageNotNil())
+	}
+	if i.StatusMessageEqualFold != nil {
+		predicates = append(predicates, listener.StatusMessageEqualFold(*i.StatusMessageEqualFold))
+	}
+	if i.StatusMessageContainsFold != nil {
+		predicates = append(predicates, listener.StatusMessageContainsFold(*i.StatusMessageContainsFold))
 	}
 	if i.APIBasePath != nil {
 		predicates = append(predicates, listener.APIBasePathEQ(*i.APIBasePath))

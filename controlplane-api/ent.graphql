@@ -4557,11 +4557,11 @@ type Listener implements Node {
   id: ID!
   createdAt: Time!
   lastModifiedAt: Time!
-  statusPhase: ListenerStatusPhase
-  statusMessage: String
   environment: String
   namespace: String!
   name: String!
+  statusPhase: ListenerStatusPhase
+  statusMessage: String
   apiBasePath: String!
   requestFilter: ListenerFilter
   responseFilter: ListenerFilter
@@ -4622,6 +4622,7 @@ ListenerStatusPhase is enum for the field status_phase
 enum ListenerStatusPhase @goModel(model: "github.com/telekom/controlplane/controlplane-api/ent/listener.StatusPhase") {
   READY
   PENDING
+  BLOCKED
   ERROR
   UNKNOWN
 }
@@ -4666,33 +4667,6 @@ input ListenerWhereInput {
   lastModifiedAtGTE: Time
   lastModifiedAtLT: Time
   lastModifiedAtLTE: Time
-  """
-  status_phase field predicates
-  """
-  statusPhase: ListenerStatusPhase
-  statusPhaseNEQ: ListenerStatusPhase
-  statusPhaseIn: [ListenerStatusPhase!]
-  statusPhaseNotIn: [ListenerStatusPhase!]
-  statusPhaseIsNil: Boolean
-  statusPhaseNotNil: Boolean
-  """
-  status_message field predicates
-  """
-  statusMessage: String
-  statusMessageNEQ: String
-  statusMessageIn: [String!]
-  statusMessageNotIn: [String!]
-  statusMessageGT: String
-  statusMessageGTE: String
-  statusMessageLT: String
-  statusMessageLTE: String
-  statusMessageContains: String
-  statusMessageHasPrefix: String
-  statusMessageHasSuffix: String
-  statusMessageIsNil: Boolean
-  statusMessageNotNil: Boolean
-  statusMessageEqualFold: String
-  statusMessageContainsFold: String
   """
   environment field predicates
   """
@@ -4743,6 +4717,33 @@ input ListenerWhereInput {
   nameHasSuffix: String
   nameEqualFold: String
   nameContainsFold: String
+  """
+  status_phase field predicates
+  """
+  statusPhase: ListenerStatusPhase
+  statusPhaseNEQ: ListenerStatusPhase
+  statusPhaseIn: [ListenerStatusPhase!]
+  statusPhaseNotIn: [ListenerStatusPhase!]
+  statusPhaseIsNil: Boolean
+  statusPhaseNotNil: Boolean
+  """
+  status_message field predicates
+  """
+  statusMessage: String
+  statusMessageNEQ: String
+  statusMessageIn: [String!]
+  statusMessageNotIn: [String!]
+  statusMessageGT: String
+  statusMessageGTE: String
+  statusMessageLT: String
+  statusMessageLTE: String
+  statusMessageContains: String
+  statusMessageHasPrefix: String
+  statusMessageHasSuffix: String
+  statusMessageIsNil: Boolean
+  statusMessageNotNil: Boolean
+  statusMessageEqualFold: String
+  statusMessageContainsFold: String
   """
   api_base_path field predicates
   """
