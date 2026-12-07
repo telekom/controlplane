@@ -26,8 +26,10 @@ type ListenerInfo struct {
 	ResourceName     *string          `json:"resourceName,omitempty"`
 	Approved         bool             `json:"approved"`
 	Application      *ApplicationInfo `json:"application"`
-	Consumer         *ApplicationInfo `json:"consumer"`
-	Provider         *ApplicationInfo `json:"provider"`
+	Consumer         *ApplicationInfo `json:"consumer,omitempty"`
+	ConsumerRef      *ApplicationRef  `json:"consumerRef"`
+	Provider         *ApplicationInfo `json:"provider,omitempty"`
+	ProviderRef      *ApplicationRef  `json:"providerRef"`
 	OwnerApplication *ApplicationInfo `json:"ownerApplication"`
 }
 

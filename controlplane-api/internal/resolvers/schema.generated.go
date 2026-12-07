@@ -1558,6 +1558,52 @@ func (ec *executionContext) fieldContext_ApplicationInfo_ownerTeam(_ context.Con
 	return fc, nil
 }
 
+func (ec *executionContext) _ApplicationRef_applicationName(ctx context.Context, field graphql.CollectedField, obj *model.ApplicationRef) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_ApplicationRef_applicationName(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.ApplicationName, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_ApplicationRef_applicationName(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("ApplicationRef", field, false, false, errors.New("field of type String does not have child fields"))
+}
+
+func (ec *executionContext) _ApplicationRef_teamName(ctx context.Context, field graphql.CollectedField, obj *model.ApplicationRef) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_ApplicationRef_teamName(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.TeamName, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_ApplicationRef_teamName(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("ApplicationRef", field, false, false, errors.New("field of type String does not have child fields"))
+}
+
 func (ec *executionContext) _ApprovalConfig_strategy(ctx context.Context, field graphql.CollectedField, obj *model1.ApprovalConfig) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -3564,10 +3610,10 @@ func (ec *executionContext) _ListenerInfo_consumer(ctx context.Context, field gr
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *model.ApplicationInfo) graphql.Marshaler {
-			return ec.marshalNApplicationInfo2ᚖgithubᚗcomᚋtelekomᚋcontrolplaneᚋcontrolplaneᚑapiᚋinternalᚋresolversᚋmodelᚐApplicationInfo(ctx, selections, v)
+			return ec.marshalOApplicationInfo2ᚖgithubᚗcomᚋtelekomᚋcontrolplaneᚋcontrolplaneᚑapiᚋinternalᚋresolversᚋmodelᚐApplicationInfo(ctx, selections, v)
 		},
 		true,
-		true,
+		false,
 	)
 }
 func (ec *executionContext) fieldContext_ListenerInfo_consumer(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -3578,6 +3624,38 @@ func (ec *executionContext) fieldContext_ListenerInfo_consumer(_ context.Context
 		IsResolver: false,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return ec.childFields_ApplicationInfo(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _ListenerInfo_consumerRef(ctx context.Context, field graphql.CollectedField, obj *model.ListenerInfo) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_ListenerInfo_consumerRef(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.ConsumerRef, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *model.ApplicationRef) graphql.Marshaler {
+			return ec.marshalNApplicationRef2ᚖgithubᚗcomᚋtelekomᚋcontrolplaneᚋcontrolplaneᚑapiᚋinternalᚋresolversᚋmodelᚐApplicationRef(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_ListenerInfo_consumerRef(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "ListenerInfo",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_ApplicationRef(ctx, field)
 		},
 	}
 	return fc, nil
@@ -3596,10 +3674,10 @@ func (ec *executionContext) _ListenerInfo_provider(ctx context.Context, field gr
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *model.ApplicationInfo) graphql.Marshaler {
-			return ec.marshalNApplicationInfo2ᚖgithubᚗcomᚋtelekomᚋcontrolplaneᚋcontrolplaneᚑapiᚋinternalᚋresolversᚋmodelᚐApplicationInfo(ctx, selections, v)
+			return ec.marshalOApplicationInfo2ᚖgithubᚗcomᚋtelekomᚋcontrolplaneᚋcontrolplaneᚑapiᚋinternalᚋresolversᚋmodelᚐApplicationInfo(ctx, selections, v)
 		},
 		true,
-		true,
+		false,
 	)
 }
 func (ec *executionContext) fieldContext_ListenerInfo_provider(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -3610,6 +3688,38 @@ func (ec *executionContext) fieldContext_ListenerInfo_provider(_ context.Context
 		IsResolver: false,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return ec.childFields_ApplicationInfo(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _ListenerInfo_providerRef(ctx context.Context, field graphql.CollectedField, obj *model.ListenerInfo) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_ListenerInfo_providerRef(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.ProviderRef, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *model.ApplicationRef) graphql.Marshaler {
+			return ec.marshalNApplicationRef2ᚖgithubᚗcomᚋtelekomᚋcontrolplaneᚋcontrolplaneᚑapiᚋinternalᚋresolversᚋmodelᚐApplicationRef(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_ListenerInfo_providerRef(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "ListenerInfo",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_ApplicationRef(ctx, field)
 		},
 	}
 	return fc, nil
@@ -5808,6 +5918,49 @@ func (ec *executionContext) _ApplicationInfo(ctx context.Context, sel ast.Select
 	return out
 }
 
+var applicationRefImplementors = []string{"ApplicationRef"}
+
+func (ec *executionContext) _ApplicationRef(ctx context.Context, sel ast.SelectionSet, obj *model.ApplicationRef) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, applicationRefImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferredFieldSet := graphql.NewFieldSet(nil)
+	deferLabelToView := make(map[string]*graphql.FieldSetView)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("ApplicationRef")
+		case "applicationName":
+			out.Values[i] = ec._ApplicationRef_applicationName(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "teamName":
+			out.Values[i] = ec._ApplicationRef_teamName(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	atomic.AddInt32(&ec.Deferred, int32(min(len(deferLabelToView), math.MaxInt32)))
+
+	ec.ProcessDeferredGroup(graphql.DeferredGroup{
+		Defers:   deferLabelToView,
+		Path:     graphql.GetPath(ctx),
+		FieldSet: deferredFieldSet,
+		Context:  ctx,
+	})
+
+	return out
+}
+
 var approvalConfigImplementors = []string{"ApprovalConfig"}
 
 func (ec *executionContext) _ApprovalConfig(ctx context.Context, sel ast.SelectionSet, obj *model1.ApprovalConfig) graphql.Marshaler {
@@ -7311,11 +7464,21 @@ func (ec *executionContext) _ListenerInfo(ctx context.Context, sel ast.Selection
 			}
 		case "consumer":
 			out.Values[i] = ec._ListenerInfo_consumer(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		case "consumerRef":
+			out.Values[i] = ec._ListenerInfo_consumerRef(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
 		case "provider":
 			out.Values[i] = ec._ListenerInfo_provider(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		case "providerRef":
+			out.Values[i] = ec._ListenerInfo_providerRef(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
@@ -8397,6 +8560,20 @@ func (ec *executionContext) marshalNApplicationInfo2ᚖgithubᚗcomᚋtelekomᚋ
 	return ec._ApplicationInfo(ctx, sel, v)
 }
 
+func (ec *executionContext) marshalNApplicationRef2githubᚗcomᚋtelekomᚋcontrolplaneᚋcontrolplaneᚑapiᚋinternalᚋresolversᚋmodelᚐApplicationRef(ctx context.Context, sel ast.SelectionSet, v model.ApplicationRef) graphql.Marshaler {
+	return ec._ApplicationRef(ctx, sel, &v)
+}
+
+func (ec *executionContext) marshalNApplicationRef2ᚖgithubᚗcomᚋtelekomᚋcontrolplaneᚋcontrolplaneᚑapiᚋinternalᚋresolversᚋmodelᚐApplicationRef(ctx context.Context, sel ast.SelectionSet, v *model.ApplicationRef) graphql.Marshaler {
+	if v == nil {
+		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
+			graphql.AddErrorf(ctx, "the requested element is null which the schema does not allow")
+		}
+		return graphql.Null
+	}
+	return ec._ApplicationRef(ctx, sel, v)
+}
+
 func (ec *executionContext) unmarshalNApprovalAction2githubᚗcomᚋtelekomᚋcontrolplaneᚋcontrolplaneᚑapiᚋinternalᚋresolversᚋmodelᚐApprovalAction(ctx context.Context, v any) (model.ApprovalAction, error) {
 	var res model.ApprovalAction
 	err := res.UnmarshalGQL(v)
@@ -8679,6 +8856,13 @@ func (ec *executionContext) marshalOApiSubscriptionTraffic2ᚖgithubᚗcomᚋtel
 		return graphql.Null
 	}
 	return ec._ApiSubscriptionTraffic(ctx, sel, v)
+}
+
+func (ec *executionContext) marshalOApplicationInfo2ᚖgithubᚗcomᚋtelekomᚋcontrolplaneᚋcontrolplaneᚑapiᚋinternalᚋresolversᚋmodelᚐApplicationInfo(ctx context.Context, sel ast.SelectionSet, v *model.ApplicationInfo) graphql.Marshaler {
+	if v == nil {
+		return graphql.Null
+	}
+	return ec._ApplicationInfo(ctx, sel, v)
 }
 
 func (ec *executionContext) marshalOAvailableTransition2ᚕgithubᚗcomᚋtelekomᚋcontrolplaneᚋcontrolplaneᚑapiᚋpkgᚋmodelᚐAvailableTransitionᚄ(ctx context.Context, sel ast.SelectionSet, v []model1.AvailableTransition) graphql.Marshaler {

@@ -37,16 +37,20 @@ const (
 	FieldName = "name"
 	// FieldAPIBasePath holds the string denoting the api_base_path field in the database.
 	FieldAPIBasePath = "api_base_path"
+	// FieldConsumerApplicationName holds the string denoting the consumer_application_name field in the database.
+	FieldConsumerApplicationName = "consumer_application_name"
+	// FieldConsumerTeamName holds the string denoting the consumer_team_name field in the database.
+	FieldConsumerTeamName = "consumer_team_name"
+	// FieldProviderApplicationName holds the string denoting the provider_application_name field in the database.
+	FieldProviderApplicationName = "provider_application_name"
+	// FieldProviderTeamName holds the string denoting the provider_team_name field in the database.
+	FieldProviderTeamName = "provider_team_name"
 	// FieldRequestFilter holds the string denoting the request_filter field in the database.
 	FieldRequestFilter = "request_filter"
 	// FieldResponseFilter holds the string denoting the response_filter field in the database.
 	FieldResponseFilter = "response_filter"
 	// EdgeApplication holds the string denoting the application edge name in mutations.
 	EdgeApplication = "application"
-	// EdgeConsumer holds the string denoting the consumer edge name in mutations.
-	EdgeConsumer = "consumer"
-	// EdgeProvider holds the string denoting the provider edge name in mutations.
-	EdgeProvider = "provider"
 	// EdgeSubscription holds the string denoting the subscription edge name in mutations.
 	EdgeSubscription = "subscription"
 	// EdgeExposure holds the string denoting the exposure edge name in mutations.
@@ -66,20 +70,6 @@ const (
 	ApplicationInverseTable = "applications"
 	// ApplicationColumn is the table column denoting the application relation/edge.
 	ApplicationColumn = "application_listeners"
-	// ConsumerTable is the table that holds the consumer relation/edge.
-	ConsumerTable = "listeners"
-	// ConsumerInverseTable is the table name for the Application entity.
-	// It exists in this package in order to avoid circular dependency with the "application" package.
-	ConsumerInverseTable = "applications"
-	// ConsumerColumn is the table column denoting the consumer relation/edge.
-	ConsumerColumn = "application_consumer_listeners"
-	// ProviderTable is the table that holds the provider relation/edge.
-	ProviderTable = "listeners"
-	// ProviderInverseTable is the table name for the Application entity.
-	// It exists in this package in order to avoid circular dependency with the "application" package.
-	ProviderInverseTable = "applications"
-	// ProviderColumn is the table column denoting the provider relation/edge.
-	ProviderColumn = "application_provider_listeners"
 	// SubscriptionTable is the table that holds the subscription relation/edge.
 	SubscriptionTable = "listeners"
 	// SubscriptionInverseTable is the table name for the ApiSubscription entity.
@@ -128,6 +118,10 @@ var Columns = []string{
 	FieldNamespace,
 	FieldName,
 	FieldAPIBasePath,
+	FieldConsumerApplicationName,
+	FieldConsumerTeamName,
+	FieldProviderApplicationName,
+	FieldProviderTeamName,
 	FieldRequestFilter,
 	FieldResponseFilter,
 }
@@ -138,8 +132,6 @@ var ForeignKeys = []string{
 	"api_exposure_listeners",
 	"api_subscription_listeners",
 	"application_listeners",
-	"application_consumer_listeners",
-	"application_provider_listeners",
 }
 
 // ValidColumn reports if the column name is valid (part of the table columns).
@@ -177,6 +169,14 @@ var (
 	NameValidator func(string) error
 	// APIBasePathValidator is a validator for the "api_base_path" field. It is called by the builders before save.
 	APIBasePathValidator func(string) error
+	// ConsumerApplicationNameValidator is a validator for the "consumer_application_name" field. It is called by the builders before save.
+	ConsumerApplicationNameValidator func(string) error
+	// ConsumerTeamNameValidator is a validator for the "consumer_team_name" field. It is called by the builders before save.
+	ConsumerTeamNameValidator func(string) error
+	// ProviderApplicationNameValidator is a validator for the "provider_application_name" field. It is called by the builders before save.
+	ProviderApplicationNameValidator func(string) error
+	// ProviderTeamNameValidator is a validator for the "provider_team_name" field. It is called by the builders before save.
+	ProviderTeamNameValidator func(string) error
 )
 
 // StatusPhase defines the type for the "status_phase" enum field.
@@ -252,24 +252,30 @@ func ByAPIBasePath(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldAPIBasePath, opts...).ToFunc()
 }
 
+// ByConsumerApplicationName orders the results by the consumer_application_name field.
+func ByConsumerApplicationName(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldConsumerApplicationName, opts...).ToFunc()
+}
+
+// ByConsumerTeamName orders the results by the consumer_team_name field.
+func ByConsumerTeamName(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldConsumerTeamName, opts...).ToFunc()
+}
+
+// ByProviderApplicationName orders the results by the provider_application_name field.
+func ByProviderApplicationName(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldProviderApplicationName, opts...).ToFunc()
+}
+
+// ByProviderTeamName orders the results by the provider_team_name field.
+func ByProviderTeamName(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldProviderTeamName, opts...).ToFunc()
+}
+
 // ByApplicationField orders the results by application field.
 func ByApplicationField(field string, opts ...sql.OrderTermOption) OrderOption {
 	return func(s *sql.Selector) {
 		sqlgraph.OrderByNeighborTerms(s, newApplicationStep(), sql.OrderByField(field, opts...))
-	}
-}
-
-// ByConsumerField orders the results by consumer field.
-func ByConsumerField(field string, opts ...sql.OrderTermOption) OrderOption {
-	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborTerms(s, newConsumerStep(), sql.OrderByField(field, opts...))
-	}
-}
-
-// ByProviderField orders the results by provider field.
-func ByProviderField(field string, opts ...sql.OrderTermOption) OrderOption {
-	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborTerms(s, newProviderStep(), sql.OrderByField(field, opts...))
 	}
 }
 
@@ -319,20 +325,6 @@ func newApplicationStep() *sqlgraph.Step {
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(ApplicationInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.M2O, true, ApplicationTable, ApplicationColumn),
-	)
-}
-func newConsumerStep() *sqlgraph.Step {
-	return sqlgraph.NewStep(
-		sqlgraph.From(Table, FieldID),
-		sqlgraph.To(ConsumerInverseTable, FieldID),
-		sqlgraph.Edge(sqlgraph.M2O, true, ConsumerTable, ConsumerColumn),
-	)
-}
-func newProviderStep() *sqlgraph.Step {
-	return sqlgraph.NewStep(
-		sqlgraph.From(Table, FieldID),
-		sqlgraph.To(ProviderInverseTable, FieldID),
-		sqlgraph.Edge(sqlgraph.M2O, true, ProviderTable, ProviderColumn),
 	)
 }
 func newSubscriptionStep() *sqlgraph.Step {

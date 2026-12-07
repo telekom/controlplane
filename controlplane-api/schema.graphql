@@ -325,6 +325,12 @@ type ApiSubscriptionInfo implements SubscriptionInfo {
   ownerApplication: ApplicationInfo!
 }
 
+"Application named by a Listener, as declared on the Listener resource. Present even when the application does not exist."
+type ApplicationRef {
+  applicationName: String!
+  teamName: String!
+}
+
 "Reduced Listener information used by exposure, subscription, and approval relationships."
 type ListenerInfo implements SubscriptionInfo {
   id: ID!
@@ -333,8 +339,12 @@ type ListenerInfo implements SubscriptionInfo {
   "True when both provider and consumer approvals are granted."
   approved: Boolean!
   application: ApplicationInfo!
-  consumer: ApplicationInfo!
-  provider: ApplicationInfo!
+  "Owner of the consumer's API subscription, or null when the consumer has no subscription."
+  consumer: ApplicationInfo
+  consumerRef: ApplicationRef!
+  "Owner of the provider's API exposure, or null when the provider has no exposure."
+  provider: ApplicationInfo
+  providerRef: ApplicationRef!
   "Declaring observer application that owns this Listener (reduced view)"
   ownerApplication: ApplicationInfo!
 }
@@ -484,8 +494,12 @@ extend type Listener {
   "True when both provider and consumer approvals are granted."
   approved: Boolean! @goField(forceResolver: true)
   application: ApplicationInfo! @goField(forceResolver: true)
-  consumer: ApplicationInfo! @goField(forceResolver: true)
-  provider: ApplicationInfo! @goField(forceResolver: true)
+  "Owner of the consumer's API subscription, or null when the consumer has no subscription."
+  consumer: ApplicationInfo @goField(forceResolver: true)
+  consumerRef: ApplicationRef! @goField(forceResolver: true)
+  "Owner of the provider's API exposure, or null when the provider has no exposure."
+  provider: ApplicationInfo @goField(forceResolver: true)
+  providerRef: ApplicationRef! @goField(forceResolver: true)
   "Consumer's API subscription (reduced view — cross-tenant boundary). Null when the consumer has not subscribed yet."
   subscription: ApiSubscriptionInfo @goField(forceResolver: true)
   "Provider's API exposure (reduced view — cross-tenant boundary). Null when the target API is not yet exposed."

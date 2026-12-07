@@ -25,6 +25,12 @@ type APICategory struct {
 	Name string `json:"name"`
 }
 
+// Application named by a Listener, as declared on the Listener resource. Present even when the application does not exist.
+type ApplicationRef struct {
+	ApplicationName string `json:"applicationName"`
+	TeamName        string `json:"teamName"`
+}
+
 type APIExposureFeature string
 
 const (

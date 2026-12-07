@@ -119,6 +119,30 @@ func (_c *ListenerCreate) SetAPIBasePath(v string) *ListenerCreate {
 	return _c
 }
 
+// SetConsumerApplicationName sets the "consumer_application_name" field.
+func (_c *ListenerCreate) SetConsumerApplicationName(v string) *ListenerCreate {
+	_c.mutation.SetConsumerApplicationName(v)
+	return _c
+}
+
+// SetConsumerTeamName sets the "consumer_team_name" field.
+func (_c *ListenerCreate) SetConsumerTeamName(v string) *ListenerCreate {
+	_c.mutation.SetConsumerTeamName(v)
+	return _c
+}
+
+// SetProviderApplicationName sets the "provider_application_name" field.
+func (_c *ListenerCreate) SetProviderApplicationName(v string) *ListenerCreate {
+	_c.mutation.SetProviderApplicationName(v)
+	return _c
+}
+
+// SetProviderTeamName sets the "provider_team_name" field.
+func (_c *ListenerCreate) SetProviderTeamName(v string) *ListenerCreate {
+	_c.mutation.SetProviderTeamName(v)
+	return _c
+}
+
 // SetRequestFilter sets the "request_filter" field.
 func (_c *ListenerCreate) SetRequestFilter(v *model.ListenerFilter) *ListenerCreate {
 	_c.mutation.SetRequestFilter(v)
@@ -140,28 +164,6 @@ func (_c *ListenerCreate) SetApplicationID(id int) *ListenerCreate {
 // SetApplication sets the "application" edge to the Application entity.
 func (_c *ListenerCreate) SetApplication(v *Application) *ListenerCreate {
 	return _c.SetApplicationID(v.ID)
-}
-
-// SetConsumerID sets the "consumer" edge to the Application entity by ID.
-func (_c *ListenerCreate) SetConsumerID(id int) *ListenerCreate {
-	_c.mutation.SetConsumerID(id)
-	return _c
-}
-
-// SetConsumer sets the "consumer" edge to the Application entity.
-func (_c *ListenerCreate) SetConsumer(v *Application) *ListenerCreate {
-	return _c.SetConsumerID(v.ID)
-}
-
-// SetProviderID sets the "provider" edge to the Application entity by ID.
-func (_c *ListenerCreate) SetProviderID(id int) *ListenerCreate {
-	_c.mutation.SetProviderID(id)
-	return _c
-}
-
-// SetProvider sets the "provider" edge to the Application entity.
-func (_c *ListenerCreate) SetProvider(v *Application) *ListenerCreate {
-	return _c.SetProviderID(v.ID)
 }
 
 // SetSubscriptionID sets the "subscription" edge to the ApiSubscription entity by ID.
@@ -346,14 +348,40 @@ func (_c *ListenerCreate) check() error {
 			return &ValidationError{Name: "api_base_path", err: fmt.Errorf(`ent: validator failed for field "Listener.api_base_path": %w`, err)}
 		}
 	}
+	if _, ok := _c.mutation.ConsumerApplicationName(); !ok {
+		return &ValidationError{Name: "consumer_application_name", err: errors.New(`ent: missing required field "Listener.consumer_application_name"`)}
+	}
+	if v, ok := _c.mutation.ConsumerApplicationName(); ok {
+		if err := listener.ConsumerApplicationNameValidator(v); err != nil {
+			return &ValidationError{Name: "consumer_application_name", err: fmt.Errorf(`ent: validator failed for field "Listener.consumer_application_name": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.ConsumerTeamName(); !ok {
+		return &ValidationError{Name: "consumer_team_name", err: errors.New(`ent: missing required field "Listener.consumer_team_name"`)}
+	}
+	if v, ok := _c.mutation.ConsumerTeamName(); ok {
+		if err := listener.ConsumerTeamNameValidator(v); err != nil {
+			return &ValidationError{Name: "consumer_team_name", err: fmt.Errorf(`ent: validator failed for field "Listener.consumer_team_name": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.ProviderApplicationName(); !ok {
+		return &ValidationError{Name: "provider_application_name", err: errors.New(`ent: missing required field "Listener.provider_application_name"`)}
+	}
+	if v, ok := _c.mutation.ProviderApplicationName(); ok {
+		if err := listener.ProviderApplicationNameValidator(v); err != nil {
+			return &ValidationError{Name: "provider_application_name", err: fmt.Errorf(`ent: validator failed for field "Listener.provider_application_name": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.ProviderTeamName(); !ok {
+		return &ValidationError{Name: "provider_team_name", err: errors.New(`ent: missing required field "Listener.provider_team_name"`)}
+	}
+	if v, ok := _c.mutation.ProviderTeamName(); ok {
+		if err := listener.ProviderTeamNameValidator(v); err != nil {
+			return &ValidationError{Name: "provider_team_name", err: fmt.Errorf(`ent: validator failed for field "Listener.provider_team_name": %w`, err)}
+		}
+	}
 	if len(_c.mutation.ApplicationIDs()) == 0 {
 		return &ValidationError{Name: "application", err: errors.New(`ent: missing required edge "Listener.application"`)}
-	}
-	if len(_c.mutation.ConsumerIDs()) == 0 {
-		return &ValidationError{Name: "consumer", err: errors.New(`ent: missing required edge "Listener.consumer"`)}
-	}
-	if len(_c.mutation.ProviderIDs()) == 0 {
-		return &ValidationError{Name: "provider", err: errors.New(`ent: missing required edge "Listener.provider"`)}
 	}
 	return nil
 }
@@ -414,6 +442,22 @@ func (_c *ListenerCreate) createSpec() (*Listener, *sqlgraph.CreateSpec) {
 		_spec.SetField(listener.FieldAPIBasePath, field.TypeString, value)
 		_node.APIBasePath = value
 	}
+	if value, ok := _c.mutation.ConsumerApplicationName(); ok {
+		_spec.SetField(listener.FieldConsumerApplicationName, field.TypeString, value)
+		_node.ConsumerApplicationName = value
+	}
+	if value, ok := _c.mutation.ConsumerTeamName(); ok {
+		_spec.SetField(listener.FieldConsumerTeamName, field.TypeString, value)
+		_node.ConsumerTeamName = value
+	}
+	if value, ok := _c.mutation.ProviderApplicationName(); ok {
+		_spec.SetField(listener.FieldProviderApplicationName, field.TypeString, value)
+		_node.ProviderApplicationName = value
+	}
+	if value, ok := _c.mutation.ProviderTeamName(); ok {
+		_spec.SetField(listener.FieldProviderTeamName, field.TypeString, value)
+		_node.ProviderTeamName = value
+	}
 	if value, ok := _c.mutation.RequestFilter(); ok {
 		_spec.SetField(listener.FieldRequestFilter, field.TypeJSON, value)
 		_node.RequestFilter = value
@@ -437,40 +481,6 @@ func (_c *ListenerCreate) createSpec() (*Listener, *sqlgraph.CreateSpec) {
 			edge.Target.Nodes = append(edge.Target.Nodes, k)
 		}
 		_node.application_listeners = &nodes[0]
-		_spec.Edges = append(_spec.Edges, edge)
-	}
-	if nodes := _c.mutation.ConsumerIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.M2O,
-			Inverse: true,
-			Table:   listener.ConsumerTable,
-			Columns: []string{listener.ConsumerColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(application.FieldID, field.TypeInt),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_node.application_consumer_listeners = &nodes[0]
-		_spec.Edges = append(_spec.Edges, edge)
-	}
-	if nodes := _c.mutation.ProviderIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.M2O,
-			Inverse: true,
-			Table:   listener.ProviderTable,
-			Columns: []string{listener.ProviderColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(application.FieldID, field.TypeInt),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_node.application_provider_listeners = &nodes[0]
 		_spec.Edges = append(_spec.Edges, edge)
 	}
 	if nodes := _c.mutation.SubscriptionIDs(); len(nodes) > 0 {
@@ -709,6 +719,54 @@ func (u *ListenerUpsert) UpdateAPIBasePath() *ListenerUpsert {
 	return u
 }
 
+// SetConsumerApplicationName sets the "consumer_application_name" field.
+func (u *ListenerUpsert) SetConsumerApplicationName(v string) *ListenerUpsert {
+	u.Set(listener.FieldConsumerApplicationName, v)
+	return u
+}
+
+// UpdateConsumerApplicationName sets the "consumer_application_name" field to the value that was provided on create.
+func (u *ListenerUpsert) UpdateConsumerApplicationName() *ListenerUpsert {
+	u.SetExcluded(listener.FieldConsumerApplicationName)
+	return u
+}
+
+// SetConsumerTeamName sets the "consumer_team_name" field.
+func (u *ListenerUpsert) SetConsumerTeamName(v string) *ListenerUpsert {
+	u.Set(listener.FieldConsumerTeamName, v)
+	return u
+}
+
+// UpdateConsumerTeamName sets the "consumer_team_name" field to the value that was provided on create.
+func (u *ListenerUpsert) UpdateConsumerTeamName() *ListenerUpsert {
+	u.SetExcluded(listener.FieldConsumerTeamName)
+	return u
+}
+
+// SetProviderApplicationName sets the "provider_application_name" field.
+func (u *ListenerUpsert) SetProviderApplicationName(v string) *ListenerUpsert {
+	u.Set(listener.FieldProviderApplicationName, v)
+	return u
+}
+
+// UpdateProviderApplicationName sets the "provider_application_name" field to the value that was provided on create.
+func (u *ListenerUpsert) UpdateProviderApplicationName() *ListenerUpsert {
+	u.SetExcluded(listener.FieldProviderApplicationName)
+	return u
+}
+
+// SetProviderTeamName sets the "provider_team_name" field.
+func (u *ListenerUpsert) SetProviderTeamName(v string) *ListenerUpsert {
+	u.Set(listener.FieldProviderTeamName, v)
+	return u
+}
+
+// UpdateProviderTeamName sets the "provider_team_name" field to the value that was provided on create.
+func (u *ListenerUpsert) UpdateProviderTeamName() *ListenerUpsert {
+	u.SetExcluded(listener.FieldProviderTeamName)
+	return u
+}
+
 // SetRequestFilter sets the "request_filter" field.
 func (u *ListenerUpsert) SetRequestFilter(v *model.ListenerFilter) *ListenerUpsert {
 	u.Set(listener.FieldRequestFilter, v)
@@ -906,6 +964,62 @@ func (u *ListenerUpsertOne) SetAPIBasePath(v string) *ListenerUpsertOne {
 func (u *ListenerUpsertOne) UpdateAPIBasePath() *ListenerUpsertOne {
 	return u.Update(func(s *ListenerUpsert) {
 		s.UpdateAPIBasePath()
+	})
+}
+
+// SetConsumerApplicationName sets the "consumer_application_name" field.
+func (u *ListenerUpsertOne) SetConsumerApplicationName(v string) *ListenerUpsertOne {
+	return u.Update(func(s *ListenerUpsert) {
+		s.SetConsumerApplicationName(v)
+	})
+}
+
+// UpdateConsumerApplicationName sets the "consumer_application_name" field to the value that was provided on create.
+func (u *ListenerUpsertOne) UpdateConsumerApplicationName() *ListenerUpsertOne {
+	return u.Update(func(s *ListenerUpsert) {
+		s.UpdateConsumerApplicationName()
+	})
+}
+
+// SetConsumerTeamName sets the "consumer_team_name" field.
+func (u *ListenerUpsertOne) SetConsumerTeamName(v string) *ListenerUpsertOne {
+	return u.Update(func(s *ListenerUpsert) {
+		s.SetConsumerTeamName(v)
+	})
+}
+
+// UpdateConsumerTeamName sets the "consumer_team_name" field to the value that was provided on create.
+func (u *ListenerUpsertOne) UpdateConsumerTeamName() *ListenerUpsertOne {
+	return u.Update(func(s *ListenerUpsert) {
+		s.UpdateConsumerTeamName()
+	})
+}
+
+// SetProviderApplicationName sets the "provider_application_name" field.
+func (u *ListenerUpsertOne) SetProviderApplicationName(v string) *ListenerUpsertOne {
+	return u.Update(func(s *ListenerUpsert) {
+		s.SetProviderApplicationName(v)
+	})
+}
+
+// UpdateProviderApplicationName sets the "provider_application_name" field to the value that was provided on create.
+func (u *ListenerUpsertOne) UpdateProviderApplicationName() *ListenerUpsertOne {
+	return u.Update(func(s *ListenerUpsert) {
+		s.UpdateProviderApplicationName()
+	})
+}
+
+// SetProviderTeamName sets the "provider_team_name" field.
+func (u *ListenerUpsertOne) SetProviderTeamName(v string) *ListenerUpsertOne {
+	return u.Update(func(s *ListenerUpsert) {
+		s.SetProviderTeamName(v)
+	})
+}
+
+// UpdateProviderTeamName sets the "provider_team_name" field to the value that was provided on create.
+func (u *ListenerUpsertOne) UpdateProviderTeamName() *ListenerUpsertOne {
+	return u.Update(func(s *ListenerUpsert) {
+		s.UpdateProviderTeamName()
 	})
 }
 
@@ -1278,6 +1392,62 @@ func (u *ListenerUpsertBulk) SetAPIBasePath(v string) *ListenerUpsertBulk {
 func (u *ListenerUpsertBulk) UpdateAPIBasePath() *ListenerUpsertBulk {
 	return u.Update(func(s *ListenerUpsert) {
 		s.UpdateAPIBasePath()
+	})
+}
+
+// SetConsumerApplicationName sets the "consumer_application_name" field.
+func (u *ListenerUpsertBulk) SetConsumerApplicationName(v string) *ListenerUpsertBulk {
+	return u.Update(func(s *ListenerUpsert) {
+		s.SetConsumerApplicationName(v)
+	})
+}
+
+// UpdateConsumerApplicationName sets the "consumer_application_name" field to the value that was provided on create.
+func (u *ListenerUpsertBulk) UpdateConsumerApplicationName() *ListenerUpsertBulk {
+	return u.Update(func(s *ListenerUpsert) {
+		s.UpdateConsumerApplicationName()
+	})
+}
+
+// SetConsumerTeamName sets the "consumer_team_name" field.
+func (u *ListenerUpsertBulk) SetConsumerTeamName(v string) *ListenerUpsertBulk {
+	return u.Update(func(s *ListenerUpsert) {
+		s.SetConsumerTeamName(v)
+	})
+}
+
+// UpdateConsumerTeamName sets the "consumer_team_name" field to the value that was provided on create.
+func (u *ListenerUpsertBulk) UpdateConsumerTeamName() *ListenerUpsertBulk {
+	return u.Update(func(s *ListenerUpsert) {
+		s.UpdateConsumerTeamName()
+	})
+}
+
+// SetProviderApplicationName sets the "provider_application_name" field.
+func (u *ListenerUpsertBulk) SetProviderApplicationName(v string) *ListenerUpsertBulk {
+	return u.Update(func(s *ListenerUpsert) {
+		s.SetProviderApplicationName(v)
+	})
+}
+
+// UpdateProviderApplicationName sets the "provider_application_name" field to the value that was provided on create.
+func (u *ListenerUpsertBulk) UpdateProviderApplicationName() *ListenerUpsertBulk {
+	return u.Update(func(s *ListenerUpsert) {
+		s.UpdateProviderApplicationName()
+	})
+}
+
+// SetProviderTeamName sets the "provider_team_name" field.
+func (u *ListenerUpsertBulk) SetProviderTeamName(v string) *ListenerUpsertBulk {
+	return u.Update(func(s *ListenerUpsert) {
+		s.SetProviderTeamName(v)
+	})
+}
+
+// UpdateProviderTeamName sets the "provider_team_name" field to the value that was provided on create.
+func (u *ListenerUpsertBulk) UpdateProviderTeamName() *ListenerUpsertBulk {
+	return u.Update(func(s *ListenerUpsert) {
+		s.UpdateProviderTeamName()
 	})
 }
 

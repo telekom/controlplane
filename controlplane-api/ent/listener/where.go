@@ -93,6 +93,26 @@ func APIBasePath(v string) predicate.Listener {
 	return predicate.Listener(sql.FieldEQ(FieldAPIBasePath, v))
 }
 
+// ConsumerApplicationName applies equality check predicate on the "consumer_application_name" field. It's identical to ConsumerApplicationNameEQ.
+func ConsumerApplicationName(v string) predicate.Listener {
+	return predicate.Listener(sql.FieldEQ(FieldConsumerApplicationName, v))
+}
+
+// ConsumerTeamName applies equality check predicate on the "consumer_team_name" field. It's identical to ConsumerTeamNameEQ.
+func ConsumerTeamName(v string) predicate.Listener {
+	return predicate.Listener(sql.FieldEQ(FieldConsumerTeamName, v))
+}
+
+// ProviderApplicationName applies equality check predicate on the "provider_application_name" field. It's identical to ProviderApplicationNameEQ.
+func ProviderApplicationName(v string) predicate.Listener {
+	return predicate.Listener(sql.FieldEQ(FieldProviderApplicationName, v))
+}
+
+// ProviderTeamName applies equality check predicate on the "provider_team_name" field. It's identical to ProviderTeamNameEQ.
+func ProviderTeamName(v string) predicate.Listener {
+	return predicate.Listener(sql.FieldEQ(FieldProviderTeamName, v))
+}
+
 // CreatedAtEQ applies the EQ predicate on the "created_at" field.
 func CreatedAtEQ(v time.Time) predicate.Listener {
 	return predicate.Listener(sql.FieldEQ(FieldCreatedAt, v))
@@ -548,6 +568,266 @@ func APIBasePathContainsFold(v string) predicate.Listener {
 	return predicate.Listener(sql.FieldContainsFold(FieldAPIBasePath, v))
 }
 
+// ConsumerApplicationNameEQ applies the EQ predicate on the "consumer_application_name" field.
+func ConsumerApplicationNameEQ(v string) predicate.Listener {
+	return predicate.Listener(sql.FieldEQ(FieldConsumerApplicationName, v))
+}
+
+// ConsumerApplicationNameNEQ applies the NEQ predicate on the "consumer_application_name" field.
+func ConsumerApplicationNameNEQ(v string) predicate.Listener {
+	return predicate.Listener(sql.FieldNEQ(FieldConsumerApplicationName, v))
+}
+
+// ConsumerApplicationNameIn applies the In predicate on the "consumer_application_name" field.
+func ConsumerApplicationNameIn(vs ...string) predicate.Listener {
+	return predicate.Listener(sql.FieldIn(FieldConsumerApplicationName, vs...))
+}
+
+// ConsumerApplicationNameNotIn applies the NotIn predicate on the "consumer_application_name" field.
+func ConsumerApplicationNameNotIn(vs ...string) predicate.Listener {
+	return predicate.Listener(sql.FieldNotIn(FieldConsumerApplicationName, vs...))
+}
+
+// ConsumerApplicationNameGT applies the GT predicate on the "consumer_application_name" field.
+func ConsumerApplicationNameGT(v string) predicate.Listener {
+	return predicate.Listener(sql.FieldGT(FieldConsumerApplicationName, v))
+}
+
+// ConsumerApplicationNameGTE applies the GTE predicate on the "consumer_application_name" field.
+func ConsumerApplicationNameGTE(v string) predicate.Listener {
+	return predicate.Listener(sql.FieldGTE(FieldConsumerApplicationName, v))
+}
+
+// ConsumerApplicationNameLT applies the LT predicate on the "consumer_application_name" field.
+func ConsumerApplicationNameLT(v string) predicate.Listener {
+	return predicate.Listener(sql.FieldLT(FieldConsumerApplicationName, v))
+}
+
+// ConsumerApplicationNameLTE applies the LTE predicate on the "consumer_application_name" field.
+func ConsumerApplicationNameLTE(v string) predicate.Listener {
+	return predicate.Listener(sql.FieldLTE(FieldConsumerApplicationName, v))
+}
+
+// ConsumerApplicationNameContains applies the Contains predicate on the "consumer_application_name" field.
+func ConsumerApplicationNameContains(v string) predicate.Listener {
+	return predicate.Listener(sql.FieldContains(FieldConsumerApplicationName, v))
+}
+
+// ConsumerApplicationNameHasPrefix applies the HasPrefix predicate on the "consumer_application_name" field.
+func ConsumerApplicationNameHasPrefix(v string) predicate.Listener {
+	return predicate.Listener(sql.FieldHasPrefix(FieldConsumerApplicationName, v))
+}
+
+// ConsumerApplicationNameHasSuffix applies the HasSuffix predicate on the "consumer_application_name" field.
+func ConsumerApplicationNameHasSuffix(v string) predicate.Listener {
+	return predicate.Listener(sql.FieldHasSuffix(FieldConsumerApplicationName, v))
+}
+
+// ConsumerApplicationNameEqualFold applies the EqualFold predicate on the "consumer_application_name" field.
+func ConsumerApplicationNameEqualFold(v string) predicate.Listener {
+	return predicate.Listener(sql.FieldEqualFold(FieldConsumerApplicationName, v))
+}
+
+// ConsumerApplicationNameContainsFold applies the ContainsFold predicate on the "consumer_application_name" field.
+func ConsumerApplicationNameContainsFold(v string) predicate.Listener {
+	return predicate.Listener(sql.FieldContainsFold(FieldConsumerApplicationName, v))
+}
+
+// ConsumerTeamNameEQ applies the EQ predicate on the "consumer_team_name" field.
+func ConsumerTeamNameEQ(v string) predicate.Listener {
+	return predicate.Listener(sql.FieldEQ(FieldConsumerTeamName, v))
+}
+
+// ConsumerTeamNameNEQ applies the NEQ predicate on the "consumer_team_name" field.
+func ConsumerTeamNameNEQ(v string) predicate.Listener {
+	return predicate.Listener(sql.FieldNEQ(FieldConsumerTeamName, v))
+}
+
+// ConsumerTeamNameIn applies the In predicate on the "consumer_team_name" field.
+func ConsumerTeamNameIn(vs ...string) predicate.Listener {
+	return predicate.Listener(sql.FieldIn(FieldConsumerTeamName, vs...))
+}
+
+// ConsumerTeamNameNotIn applies the NotIn predicate on the "consumer_team_name" field.
+func ConsumerTeamNameNotIn(vs ...string) predicate.Listener {
+	return predicate.Listener(sql.FieldNotIn(FieldConsumerTeamName, vs...))
+}
+
+// ConsumerTeamNameGT applies the GT predicate on the "consumer_team_name" field.
+func ConsumerTeamNameGT(v string) predicate.Listener {
+	return predicate.Listener(sql.FieldGT(FieldConsumerTeamName, v))
+}
+
+// ConsumerTeamNameGTE applies the GTE predicate on the "consumer_team_name" field.
+func ConsumerTeamNameGTE(v string) predicate.Listener {
+	return predicate.Listener(sql.FieldGTE(FieldConsumerTeamName, v))
+}
+
+// ConsumerTeamNameLT applies the LT predicate on the "consumer_team_name" field.
+func ConsumerTeamNameLT(v string) predicate.Listener {
+	return predicate.Listener(sql.FieldLT(FieldConsumerTeamName, v))
+}
+
+// ConsumerTeamNameLTE applies the LTE predicate on the "consumer_team_name" field.
+func ConsumerTeamNameLTE(v string) predicate.Listener {
+	return predicate.Listener(sql.FieldLTE(FieldConsumerTeamName, v))
+}
+
+// ConsumerTeamNameContains applies the Contains predicate on the "consumer_team_name" field.
+func ConsumerTeamNameContains(v string) predicate.Listener {
+	return predicate.Listener(sql.FieldContains(FieldConsumerTeamName, v))
+}
+
+// ConsumerTeamNameHasPrefix applies the HasPrefix predicate on the "consumer_team_name" field.
+func ConsumerTeamNameHasPrefix(v string) predicate.Listener {
+	return predicate.Listener(sql.FieldHasPrefix(FieldConsumerTeamName, v))
+}
+
+// ConsumerTeamNameHasSuffix applies the HasSuffix predicate on the "consumer_team_name" field.
+func ConsumerTeamNameHasSuffix(v string) predicate.Listener {
+	return predicate.Listener(sql.FieldHasSuffix(FieldConsumerTeamName, v))
+}
+
+// ConsumerTeamNameEqualFold applies the EqualFold predicate on the "consumer_team_name" field.
+func ConsumerTeamNameEqualFold(v string) predicate.Listener {
+	return predicate.Listener(sql.FieldEqualFold(FieldConsumerTeamName, v))
+}
+
+// ConsumerTeamNameContainsFold applies the ContainsFold predicate on the "consumer_team_name" field.
+func ConsumerTeamNameContainsFold(v string) predicate.Listener {
+	return predicate.Listener(sql.FieldContainsFold(FieldConsumerTeamName, v))
+}
+
+// ProviderApplicationNameEQ applies the EQ predicate on the "provider_application_name" field.
+func ProviderApplicationNameEQ(v string) predicate.Listener {
+	return predicate.Listener(sql.FieldEQ(FieldProviderApplicationName, v))
+}
+
+// ProviderApplicationNameNEQ applies the NEQ predicate on the "provider_application_name" field.
+func ProviderApplicationNameNEQ(v string) predicate.Listener {
+	return predicate.Listener(sql.FieldNEQ(FieldProviderApplicationName, v))
+}
+
+// ProviderApplicationNameIn applies the In predicate on the "provider_application_name" field.
+func ProviderApplicationNameIn(vs ...string) predicate.Listener {
+	return predicate.Listener(sql.FieldIn(FieldProviderApplicationName, vs...))
+}
+
+// ProviderApplicationNameNotIn applies the NotIn predicate on the "provider_application_name" field.
+func ProviderApplicationNameNotIn(vs ...string) predicate.Listener {
+	return predicate.Listener(sql.FieldNotIn(FieldProviderApplicationName, vs...))
+}
+
+// ProviderApplicationNameGT applies the GT predicate on the "provider_application_name" field.
+func ProviderApplicationNameGT(v string) predicate.Listener {
+	return predicate.Listener(sql.FieldGT(FieldProviderApplicationName, v))
+}
+
+// ProviderApplicationNameGTE applies the GTE predicate on the "provider_application_name" field.
+func ProviderApplicationNameGTE(v string) predicate.Listener {
+	return predicate.Listener(sql.FieldGTE(FieldProviderApplicationName, v))
+}
+
+// ProviderApplicationNameLT applies the LT predicate on the "provider_application_name" field.
+func ProviderApplicationNameLT(v string) predicate.Listener {
+	return predicate.Listener(sql.FieldLT(FieldProviderApplicationName, v))
+}
+
+// ProviderApplicationNameLTE applies the LTE predicate on the "provider_application_name" field.
+func ProviderApplicationNameLTE(v string) predicate.Listener {
+	return predicate.Listener(sql.FieldLTE(FieldProviderApplicationName, v))
+}
+
+// ProviderApplicationNameContains applies the Contains predicate on the "provider_application_name" field.
+func ProviderApplicationNameContains(v string) predicate.Listener {
+	return predicate.Listener(sql.FieldContains(FieldProviderApplicationName, v))
+}
+
+// ProviderApplicationNameHasPrefix applies the HasPrefix predicate on the "provider_application_name" field.
+func ProviderApplicationNameHasPrefix(v string) predicate.Listener {
+	return predicate.Listener(sql.FieldHasPrefix(FieldProviderApplicationName, v))
+}
+
+// ProviderApplicationNameHasSuffix applies the HasSuffix predicate on the "provider_application_name" field.
+func ProviderApplicationNameHasSuffix(v string) predicate.Listener {
+	return predicate.Listener(sql.FieldHasSuffix(FieldProviderApplicationName, v))
+}
+
+// ProviderApplicationNameEqualFold applies the EqualFold predicate on the "provider_application_name" field.
+func ProviderApplicationNameEqualFold(v string) predicate.Listener {
+	return predicate.Listener(sql.FieldEqualFold(FieldProviderApplicationName, v))
+}
+
+// ProviderApplicationNameContainsFold applies the ContainsFold predicate on the "provider_application_name" field.
+func ProviderApplicationNameContainsFold(v string) predicate.Listener {
+	return predicate.Listener(sql.FieldContainsFold(FieldProviderApplicationName, v))
+}
+
+// ProviderTeamNameEQ applies the EQ predicate on the "provider_team_name" field.
+func ProviderTeamNameEQ(v string) predicate.Listener {
+	return predicate.Listener(sql.FieldEQ(FieldProviderTeamName, v))
+}
+
+// ProviderTeamNameNEQ applies the NEQ predicate on the "provider_team_name" field.
+func ProviderTeamNameNEQ(v string) predicate.Listener {
+	return predicate.Listener(sql.FieldNEQ(FieldProviderTeamName, v))
+}
+
+// ProviderTeamNameIn applies the In predicate on the "provider_team_name" field.
+func ProviderTeamNameIn(vs ...string) predicate.Listener {
+	return predicate.Listener(sql.FieldIn(FieldProviderTeamName, vs...))
+}
+
+// ProviderTeamNameNotIn applies the NotIn predicate on the "provider_team_name" field.
+func ProviderTeamNameNotIn(vs ...string) predicate.Listener {
+	return predicate.Listener(sql.FieldNotIn(FieldProviderTeamName, vs...))
+}
+
+// ProviderTeamNameGT applies the GT predicate on the "provider_team_name" field.
+func ProviderTeamNameGT(v string) predicate.Listener {
+	return predicate.Listener(sql.FieldGT(FieldProviderTeamName, v))
+}
+
+// ProviderTeamNameGTE applies the GTE predicate on the "provider_team_name" field.
+func ProviderTeamNameGTE(v string) predicate.Listener {
+	return predicate.Listener(sql.FieldGTE(FieldProviderTeamName, v))
+}
+
+// ProviderTeamNameLT applies the LT predicate on the "provider_team_name" field.
+func ProviderTeamNameLT(v string) predicate.Listener {
+	return predicate.Listener(sql.FieldLT(FieldProviderTeamName, v))
+}
+
+// ProviderTeamNameLTE applies the LTE predicate on the "provider_team_name" field.
+func ProviderTeamNameLTE(v string) predicate.Listener {
+	return predicate.Listener(sql.FieldLTE(FieldProviderTeamName, v))
+}
+
+// ProviderTeamNameContains applies the Contains predicate on the "provider_team_name" field.
+func ProviderTeamNameContains(v string) predicate.Listener {
+	return predicate.Listener(sql.FieldContains(FieldProviderTeamName, v))
+}
+
+// ProviderTeamNameHasPrefix applies the HasPrefix predicate on the "provider_team_name" field.
+func ProviderTeamNameHasPrefix(v string) predicate.Listener {
+	return predicate.Listener(sql.FieldHasPrefix(FieldProviderTeamName, v))
+}
+
+// ProviderTeamNameHasSuffix applies the HasSuffix predicate on the "provider_team_name" field.
+func ProviderTeamNameHasSuffix(v string) predicate.Listener {
+	return predicate.Listener(sql.FieldHasSuffix(FieldProviderTeamName, v))
+}
+
+// ProviderTeamNameEqualFold applies the EqualFold predicate on the "provider_team_name" field.
+func ProviderTeamNameEqualFold(v string) predicate.Listener {
+	return predicate.Listener(sql.FieldEqualFold(FieldProviderTeamName, v))
+}
+
+// ProviderTeamNameContainsFold applies the ContainsFold predicate on the "provider_team_name" field.
+func ProviderTeamNameContainsFold(v string) predicate.Listener {
+	return predicate.Listener(sql.FieldContainsFold(FieldProviderTeamName, v))
+}
+
 // RequestFilterIsNil applies the IsNil predicate on the "request_filter" field.
 func RequestFilterIsNil() predicate.Listener {
 	return predicate.Listener(sql.FieldIsNull(FieldRequestFilter))
@@ -583,52 +863,6 @@ func HasApplication() predicate.Listener {
 func HasApplicationWith(preds ...predicate.Application) predicate.Listener {
 	return predicate.Listener(func(s *sql.Selector) {
 		step := newApplicationStep()
-		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
-			for _, p := range preds {
-				p(s)
-			}
-		})
-	})
-}
-
-// HasConsumer applies the HasEdge predicate on the "consumer" edge.
-func HasConsumer() predicate.Listener {
-	return predicate.Listener(func(s *sql.Selector) {
-		step := sqlgraph.NewStep(
-			sqlgraph.From(Table, FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, ConsumerTable, ConsumerColumn),
-		)
-		sqlgraph.HasNeighbors(s, step)
-	})
-}
-
-// HasConsumerWith applies the HasEdge predicate on the "consumer" edge with a given conditions (other predicates).
-func HasConsumerWith(preds ...predicate.Application) predicate.Listener {
-	return predicate.Listener(func(s *sql.Selector) {
-		step := newConsumerStep()
-		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
-			for _, p := range preds {
-				p(s)
-			}
-		})
-	})
-}
-
-// HasProvider applies the HasEdge predicate on the "provider" edge.
-func HasProvider() predicate.Listener {
-	return predicate.Listener(func(s *sql.Selector) {
-		step := sqlgraph.NewStep(
-			sqlgraph.From(Table, FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, ProviderTable, ProviderColumn),
-		)
-		sqlgraph.HasNeighbors(s, step)
-	})
-}
-
-// HasProviderWith applies the HasEdge predicate on the "provider" edge with a given conditions (other predicates).
-func HasProviderWith(preds ...predicate.Application) predicate.Listener {
-	return predicate.Listener(func(s *sql.Selector) {
-		step := newProviderStep()
 		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
 			for _, p := range preds {
 				p(s)

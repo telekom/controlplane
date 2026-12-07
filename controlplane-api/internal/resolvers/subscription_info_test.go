@@ -85,12 +85,14 @@ var _ = Describe("SubscriptionInfo", func() {
 		}
 	})
 
-	It("exposes Listener resourceName, subscription, and exposure as nullable while keeping consumer and provider non-null", func() {
+	It("exposes Listener resourceName, consumer, provider, subscription, and exposure as nullable with non-null refs", func() {
 		schema := resolvers.NewExecutableSchema(resolvers.Config{}).Schema()
 		for _, typeName := range []string{"Listener", "ListenerInfo"} {
 			Expect(schema.Types[typeName].Fields.ForName("resourceName").Type.String()).To(Equal("String"))
-			Expect(schema.Types[typeName].Fields.ForName("consumer").Type.String()).To(Equal("ApplicationInfo!"))
-			Expect(schema.Types[typeName].Fields.ForName("provider").Type.String()).To(Equal("ApplicationInfo!"))
+			Expect(schema.Types[typeName].Fields.ForName("consumer").Type.String()).To(Equal("ApplicationInfo"))
+			Expect(schema.Types[typeName].Fields.ForName("provider").Type.String()).To(Equal("ApplicationInfo"))
+			Expect(schema.Types[typeName].Fields.ForName("consumerRef").Type.String()).To(Equal("ApplicationRef!"))
+			Expect(schema.Types[typeName].Fields.ForName("providerRef").Type.String()).To(Equal("ApplicationRef!"))
 		}
 		listenerType := schema.Types["Listener"]
 		Expect(listenerType.Fields.ForName("subscription").Type.String()).To(Equal("ApiSubscriptionInfo"))

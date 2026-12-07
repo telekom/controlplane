@@ -51,25 +51,13 @@ func (r *Repository) Upsert(ctx context.Context, data *Data) error {
 		}
 		return fmt.Errorf("find application %s/%s: %w", data.Observer.Namespace, data.Observer.Name, err)
 	}
-	consumerID, err := r.deps.FindApplicationByMeta(ctx, data.Consumer.Namespace, data.Consumer.Name)
-	if err != nil {
-		if errors.Is(err, infrastructure.ErrEntityNotFound) {
-			return runtime.WrapDependencyMissing("application", data.Consumer.Namespace+"/"+data.Consumer.Name)
-		}
-		return fmt.Errorf("find consumer application %s/%s: %w", data.Consumer.Namespace, data.Consumer.Name, err)
-	}
-	providerID, err := r.deps.FindApplicationByMeta(ctx, data.Provider.Namespace, data.Provider.Name)
-	if err != nil {
-		if errors.Is(err, infrastructure.ErrEntityNotFound) {
-			return runtime.WrapDependencyMissing("application", data.Provider.Namespace+"/"+data.Provider.Name)
-		}
-		return fmt.Errorf("find provider application %s/%s: %w", data.Provider.Namespace, data.Provider.Name, err)
-	}
 
-	// Subscription and exposure edges are optional — a Listener may exist while
-	// blocked waiting for the consumer's ApiSubscription or provider's ApiExposure.
-	// Persist the row with NULL FKs so its blocked status is visible in the API,
-	// then report the missing dependency so the reconciler retries.
+	// The consumer and provider are stored as references from the Listener, so the
+	// row stays when either application is deleted. Subscription and exposure edges
+	// are optional: a Listener may exist while blocked waiting for the consumer's
+	// ApiSubscription or the provider's ApiExposure. Persist the row with NULL FKs
+	// so its blocked status is visible in the API, then report the missing
+	// dependency so the reconciler retries.
 	consumerTeam := shared.TeamNameFromNamespace(data.Consumer.Namespace)
 	var subID *int
 	subMissing := false
@@ -104,8 +92,10 @@ func (r *Repository) Upsert(ctx context.Context, data *Data) error {
 		SetStatusMessage(data.StatusMessage).
 		SetAPIBasePath(data.BasePath).
 		SetApplicationID(observerID).
-		SetConsumerID(consumerID).
-		SetProviderID(providerID).
+		SetConsumerApplicationName(data.Consumer.Name).
+		SetConsumerTeamName(consumerTeam).
+		SetProviderApplicationName(data.Provider.Name).
+		SetProviderTeamName(providerTeam).
 		SetNillableSubscriptionID(subID).
 		SetNillableExposureID(exposureID)
 	if data.RequestFilter != nil {
@@ -135,8 +125,6 @@ func (r *Repository) Upsert(ctx context.Context, data *Data) error {
 	if err != nil {
 		if infrastructure.IsFKViolation(err, "") {
 			r.deps.EvictApplicationByMeta(data.Observer.Namespace, data.Observer.Name)
-			r.deps.EvictApplicationByMeta(data.Consumer.Namespace, data.Consumer.Name)
-			r.deps.EvictApplicationByMeta(data.Provider.Namespace, data.Provider.Name)
 			r.deps.EvictAPISubscriptionID(data.BasePath, data.Consumer.Name, consumerTeam)
 			r.deps.EvictAPIExposureID(data.BasePath, data.Provider.Name, providerTeam)
 			return runtime.WrapDependencyMissing("listener edge", data.Meta.Namespace+"/"+data.Meta.Name)

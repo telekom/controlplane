@@ -985,21 +985,31 @@ func (r *listenerResolver) Application(ctx context.Context, obj *ent.Listener) (
 // Consumer is the resolver for the consumer field.
 func (r *listenerResolver) Consumer(ctx context.Context, obj *ent.Listener) (*gqlmodel.ApplicationInfo, error) {
 	sysCtx := viewer.SystemContext(ctx)
-	application, err := loadEdge(sysCtx, obj.Edges.ConsumerOrErr, obj.QueryConsumer().Only)
+	consumer, err := listenerConsumer(sysCtx, obj)
 	if err != nil {
-		return nil, fmt.Errorf("loading consumer application for listener %d: %w", obj.ID, err)
+		return nil, err
 	}
-	return loadApplicationInfo(sysCtx, application)
+	return loadOptionalApplicationInfo(sysCtx, consumer)
+}
+
+// ConsumerRef is the resolver for the consumerRef field.
+func (r *listenerResolver) ConsumerRef(ctx context.Context, obj *ent.Listener) (*gqlmodel.ApplicationRef, error) {
+	return listenerConsumerRef(obj), nil
 }
 
 // Provider is the resolver for the provider field.
 func (r *listenerResolver) Provider(ctx context.Context, obj *ent.Listener) (*gqlmodel.ApplicationInfo, error) {
 	sysCtx := viewer.SystemContext(ctx)
-	application, err := loadEdge(sysCtx, obj.Edges.ProviderOrErr, obj.QueryProvider().Only)
+	provider, err := listenerProvider(sysCtx, obj)
 	if err != nil {
-		return nil, fmt.Errorf("loading provider application for listener %d: %w", obj.ID, err)
+		return nil, err
 	}
-	return loadApplicationInfo(sysCtx, application)
+	return loadOptionalApplicationInfo(sysCtx, provider)
+}
+
+// ProviderRef is the resolver for the providerRef field.
+func (r *listenerResolver) ProviderRef(ctx context.Context, obj *ent.Listener) (*gqlmodel.ApplicationRef, error) {
+	return listenerProviderRef(obj), nil
 }
 
 // Subscription is the resolver for the subscription field.

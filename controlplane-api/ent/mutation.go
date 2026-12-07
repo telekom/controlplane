@@ -9147,12 +9147,6 @@ type ApplicationMutation struct {
 	listeners                    map[int]struct{}
 	removedlisteners             map[int]struct{}
 	clearedlisteners             bool
-	consumer_listeners           map[int]struct{}
-	removedconsumer_listeners    map[int]struct{}
-	clearedconsumer_listeners    bool
-	provider_listeners           map[int]struct{}
-	removedprovider_listeners    map[int]struct{}
-	clearedprovider_listeners    bool
 	permission_set               *int
 	clearedpermission_set        bool
 	done                         bool
@@ -10655,114 +10649,6 @@ func (m *ApplicationMutation) ResetListeners() {
 	m.removedlisteners = nil
 }
 
-// AddConsumerListenerIDs adds the "consumer_listeners" edge to the Listener entity by ids.
-func (m *ApplicationMutation) AddConsumerListenerIDs(ids ...int) {
-	if m.consumer_listeners == nil {
-		m.consumer_listeners = make(map[int]struct{})
-	}
-	for i := range ids {
-		m.consumer_listeners[ids[i]] = struct{}{}
-	}
-}
-
-// ClearConsumerListeners clears the "consumer_listeners" edge to the Listener entity.
-func (m *ApplicationMutation) ClearConsumerListeners() {
-	m.clearedconsumer_listeners = true
-}
-
-// ConsumerListenersCleared reports if the "consumer_listeners" edge to the Listener entity was cleared.
-func (m *ApplicationMutation) ConsumerListenersCleared() bool {
-	return m.clearedconsumer_listeners
-}
-
-// RemoveConsumerListenerIDs removes the "consumer_listeners" edge to the Listener entity by IDs.
-func (m *ApplicationMutation) RemoveConsumerListenerIDs(ids ...int) {
-	if m.removedconsumer_listeners == nil {
-		m.removedconsumer_listeners = make(map[int]struct{})
-	}
-	for i := range ids {
-		delete(m.consumer_listeners, ids[i])
-		m.removedconsumer_listeners[ids[i]] = struct{}{}
-	}
-}
-
-// RemovedConsumerListeners returns the removed IDs of the "consumer_listeners" edge to the Listener entity.
-func (m *ApplicationMutation) RemovedConsumerListenersIDs() (ids []int) {
-	for id := range m.removedconsumer_listeners {
-		ids = append(ids, id)
-	}
-	return
-}
-
-// ConsumerListenersIDs returns the "consumer_listeners" edge IDs in the mutation.
-func (m *ApplicationMutation) ConsumerListenersIDs() (ids []int) {
-	for id := range m.consumer_listeners {
-		ids = append(ids, id)
-	}
-	return
-}
-
-// ResetConsumerListeners resets all changes to the "consumer_listeners" edge.
-func (m *ApplicationMutation) ResetConsumerListeners() {
-	m.consumer_listeners = nil
-	m.clearedconsumer_listeners = false
-	m.removedconsumer_listeners = nil
-}
-
-// AddProviderListenerIDs adds the "provider_listeners" edge to the Listener entity by ids.
-func (m *ApplicationMutation) AddProviderListenerIDs(ids ...int) {
-	if m.provider_listeners == nil {
-		m.provider_listeners = make(map[int]struct{})
-	}
-	for i := range ids {
-		m.provider_listeners[ids[i]] = struct{}{}
-	}
-}
-
-// ClearProviderListeners clears the "provider_listeners" edge to the Listener entity.
-func (m *ApplicationMutation) ClearProviderListeners() {
-	m.clearedprovider_listeners = true
-}
-
-// ProviderListenersCleared reports if the "provider_listeners" edge to the Listener entity was cleared.
-func (m *ApplicationMutation) ProviderListenersCleared() bool {
-	return m.clearedprovider_listeners
-}
-
-// RemoveProviderListenerIDs removes the "provider_listeners" edge to the Listener entity by IDs.
-func (m *ApplicationMutation) RemoveProviderListenerIDs(ids ...int) {
-	if m.removedprovider_listeners == nil {
-		m.removedprovider_listeners = make(map[int]struct{})
-	}
-	for i := range ids {
-		delete(m.provider_listeners, ids[i])
-		m.removedprovider_listeners[ids[i]] = struct{}{}
-	}
-}
-
-// RemovedProviderListeners returns the removed IDs of the "provider_listeners" edge to the Listener entity.
-func (m *ApplicationMutation) RemovedProviderListenersIDs() (ids []int) {
-	for id := range m.removedprovider_listeners {
-		ids = append(ids, id)
-	}
-	return
-}
-
-// ProviderListenersIDs returns the "provider_listeners" edge IDs in the mutation.
-func (m *ApplicationMutation) ProviderListenersIDs() (ids []int) {
-	for id := range m.provider_listeners {
-		ids = append(ids, id)
-	}
-	return
-}
-
-// ResetProviderListeners resets all changes to the "provider_listeners" edge.
-func (m *ApplicationMutation) ResetProviderListeners() {
-	m.provider_listeners = nil
-	m.clearedprovider_listeners = false
-	m.removedprovider_listeners = nil
-}
-
 // SetPermissionSetID sets the "permission_set" edge to the PermissionSet entity by id.
 func (m *ApplicationMutation) SetPermissionSetID(id int) {
 	m.permission_set = &id
@@ -11305,7 +11191,7 @@ func (m *ApplicationMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *ApplicationMutation) AddedEdges() []string {
-	edges := make([]string, 0, 14)
+	edges := make([]string, 0, 12)
 	if m.zone != nil {
 		edges = append(edges, application.EdgeZone)
 	}
@@ -11338,12 +11224,6 @@ func (m *ApplicationMutation) AddedEdges() []string {
 	}
 	if m.listeners != nil {
 		edges = append(edges, application.EdgeListeners)
-	}
-	if m.consumer_listeners != nil {
-		edges = append(edges, application.EdgeConsumerListeners)
-	}
-	if m.provider_listeners != nil {
-		edges = append(edges, application.EdgeProviderListeners)
 	}
 	if m.permission_set != nil {
 		edges = append(edges, application.EdgePermissionSet)
@@ -11417,18 +11297,6 @@ func (m *ApplicationMutation) AddedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
-	case application.EdgeConsumerListeners:
-		ids := make([]ent.Value, 0, len(m.consumer_listeners))
-		for id := range m.consumer_listeners {
-			ids = append(ids, id)
-		}
-		return ids
-	case application.EdgeProviderListeners:
-		ids := make([]ent.Value, 0, len(m.provider_listeners))
-		for id := range m.provider_listeners {
-			ids = append(ids, id)
-		}
-		return ids
 	case application.EdgePermissionSet:
 		if id := m.permission_set; id != nil {
 			return []ent.Value{*id}
@@ -11439,7 +11307,7 @@ func (m *ApplicationMutation) AddedIDs(name string) []ent.Value {
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *ApplicationMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 14)
+	edges := make([]string, 0, 12)
 	if m.removedexposed_apis != nil {
 		edges = append(edges, application.EdgeExposedApis)
 	}
@@ -11466,12 +11334,6 @@ func (m *ApplicationMutation) RemovedEdges() []string {
 	}
 	if m.removedlisteners != nil {
 		edges = append(edges, application.EdgeListeners)
-	}
-	if m.removedconsumer_listeners != nil {
-		edges = append(edges, application.EdgeConsumerListeners)
-	}
-	if m.removedprovider_listeners != nil {
-		edges = append(edges, application.EdgeProviderListeners)
 	}
 	return edges
 }
@@ -11534,25 +11396,13 @@ func (m *ApplicationMutation) RemovedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
-	case application.EdgeConsumerListeners:
-		ids := make([]ent.Value, 0, len(m.removedconsumer_listeners))
-		for id := range m.removedconsumer_listeners {
-			ids = append(ids, id)
-		}
-		return ids
-	case application.EdgeProviderListeners:
-		ids := make([]ent.Value, 0, len(m.removedprovider_listeners))
-		for id := range m.removedprovider_listeners {
-			ids = append(ids, id)
-		}
-		return ids
 	}
 	return nil
 }
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *ApplicationMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 14)
+	edges := make([]string, 0, 12)
 	if m.clearedzone {
 		edges = append(edges, application.EdgeZone)
 	}
@@ -11586,12 +11436,6 @@ func (m *ApplicationMutation) ClearedEdges() []string {
 	if m.clearedlisteners {
 		edges = append(edges, application.EdgeListeners)
 	}
-	if m.clearedconsumer_listeners {
-		edges = append(edges, application.EdgeConsumerListeners)
-	}
-	if m.clearedprovider_listeners {
-		edges = append(edges, application.EdgeProviderListeners)
-	}
 	if m.clearedpermission_set {
 		edges = append(edges, application.EdgePermissionSet)
 	}
@@ -11624,10 +11468,6 @@ func (m *ApplicationMutation) EdgeCleared(name string) bool {
 		return m.clearedsubscribed_agentics
 	case application.EdgeListeners:
 		return m.clearedlisteners
-	case application.EdgeConsumerListeners:
-		return m.clearedconsumer_listeners
-	case application.EdgeProviderListeners:
-		return m.clearedprovider_listeners
 	case application.EdgePermissionSet:
 		return m.clearedpermission_set
 	}
@@ -11687,12 +11527,6 @@ func (m *ApplicationMutation) ResetEdge(name string) error {
 		return nil
 	case application.EdgeListeners:
 		m.ResetListeners()
-		return nil
-	case application.EdgeConsumerListeners:
-		m.ResetConsumerListeners()
-		return nil
-	case application.EdgeProviderListeners:
-		m.ResetProviderListeners()
 		return nil
 	case application.EdgePermissionSet:
 		m.ResetPermissionSet()
@@ -23478,40 +23312,40 @@ func (m *GroupMutation) ResetEdge(name string) error {
 // ListenerMutation represents an operation that mutates the Listener nodes in the graph.
 type ListenerMutation struct {
 	config
-	op                       Op
-	typ                      string
-	id                       *int
-	created_at               *time.Time
-	last_modified_at         *time.Time
-	status_phase             *listener.StatusPhase
-	status_message           *string
-	environment              *string
-	namespace                *string
-	name                     *string
-	api_base_path            *string
-	request_filter           **model.ListenerFilter
-	response_filter          **model.ListenerFilter
-	clearedFields            map[string]struct{}
-	application              *int
-	clearedapplication       bool
-	consumer                 *int
-	clearedconsumer          bool
-	provider                 *int
-	clearedprovider          bool
-	subscription             *int
-	clearedsubscription      bool
-	exposure                 *int
-	clearedexposure          bool
-	provider_approval        *int
-	clearedprovider_approval bool
-	consumer_approval        *int
-	clearedconsumer_approval bool
-	approval_requests        map[int]struct{}
-	removedapproval_requests map[int]struct{}
-	clearedapproval_requests bool
-	done                     bool
-	oldValue                 func(context.Context) (*Listener, error)
-	predicates               []predicate.Listener
+	op                        Op
+	typ                       string
+	id                        *int
+	created_at                *time.Time
+	last_modified_at          *time.Time
+	status_phase              *listener.StatusPhase
+	status_message            *string
+	environment               *string
+	namespace                 *string
+	name                      *string
+	api_base_path             *string
+	consumer_application_name *string
+	consumer_team_name        *string
+	provider_application_name *string
+	provider_team_name        *string
+	request_filter            **model.ListenerFilter
+	response_filter           **model.ListenerFilter
+	clearedFields             map[string]struct{}
+	application               *int
+	clearedapplication        bool
+	subscription              *int
+	clearedsubscription       bool
+	exposure                  *int
+	clearedexposure           bool
+	provider_approval         *int
+	clearedprovider_approval  bool
+	consumer_approval         *int
+	clearedconsumer_approval  bool
+	approval_requests         map[int]struct{}
+	removedapproval_requests  map[int]struct{}
+	clearedapproval_requests  bool
+	done                      bool
+	oldValue                  func(context.Context) (*Listener, error)
+	predicates                []predicate.Listener
 }
 
 var _ ent.Mutation = (*ListenerMutation)(nil)
@@ -23939,6 +23773,150 @@ func (m *ListenerMutation) ResetAPIBasePath() {
 	m.api_base_path = nil
 }
 
+// SetConsumerApplicationName sets the "consumer_application_name" field.
+func (m *ListenerMutation) SetConsumerApplicationName(s string) {
+	m.consumer_application_name = &s
+}
+
+// ConsumerApplicationName returns the value of the "consumer_application_name" field in the mutation.
+func (m *ListenerMutation) ConsumerApplicationName() (r string, exists bool) {
+	v := m.consumer_application_name
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldConsumerApplicationName returns the old "consumer_application_name" field's value of the Listener entity.
+// If the Listener object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ListenerMutation) OldConsumerApplicationName(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldConsumerApplicationName is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldConsumerApplicationName requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldConsumerApplicationName: %w", err)
+	}
+	return oldValue.ConsumerApplicationName, nil
+}
+
+// ResetConsumerApplicationName resets all changes to the "consumer_application_name" field.
+func (m *ListenerMutation) ResetConsumerApplicationName() {
+	m.consumer_application_name = nil
+}
+
+// SetConsumerTeamName sets the "consumer_team_name" field.
+func (m *ListenerMutation) SetConsumerTeamName(s string) {
+	m.consumer_team_name = &s
+}
+
+// ConsumerTeamName returns the value of the "consumer_team_name" field in the mutation.
+func (m *ListenerMutation) ConsumerTeamName() (r string, exists bool) {
+	v := m.consumer_team_name
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldConsumerTeamName returns the old "consumer_team_name" field's value of the Listener entity.
+// If the Listener object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ListenerMutation) OldConsumerTeamName(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldConsumerTeamName is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldConsumerTeamName requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldConsumerTeamName: %w", err)
+	}
+	return oldValue.ConsumerTeamName, nil
+}
+
+// ResetConsumerTeamName resets all changes to the "consumer_team_name" field.
+func (m *ListenerMutation) ResetConsumerTeamName() {
+	m.consumer_team_name = nil
+}
+
+// SetProviderApplicationName sets the "provider_application_name" field.
+func (m *ListenerMutation) SetProviderApplicationName(s string) {
+	m.provider_application_name = &s
+}
+
+// ProviderApplicationName returns the value of the "provider_application_name" field in the mutation.
+func (m *ListenerMutation) ProviderApplicationName() (r string, exists bool) {
+	v := m.provider_application_name
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldProviderApplicationName returns the old "provider_application_name" field's value of the Listener entity.
+// If the Listener object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ListenerMutation) OldProviderApplicationName(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldProviderApplicationName is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldProviderApplicationName requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldProviderApplicationName: %w", err)
+	}
+	return oldValue.ProviderApplicationName, nil
+}
+
+// ResetProviderApplicationName resets all changes to the "provider_application_name" field.
+func (m *ListenerMutation) ResetProviderApplicationName() {
+	m.provider_application_name = nil
+}
+
+// SetProviderTeamName sets the "provider_team_name" field.
+func (m *ListenerMutation) SetProviderTeamName(s string) {
+	m.provider_team_name = &s
+}
+
+// ProviderTeamName returns the value of the "provider_team_name" field in the mutation.
+func (m *ListenerMutation) ProviderTeamName() (r string, exists bool) {
+	v := m.provider_team_name
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldProviderTeamName returns the old "provider_team_name" field's value of the Listener entity.
+// If the Listener object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ListenerMutation) OldProviderTeamName(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldProviderTeamName is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldProviderTeamName requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldProviderTeamName: %w", err)
+	}
+	return oldValue.ProviderTeamName, nil
+}
+
+// ResetProviderTeamName resets all changes to the "provider_team_name" field.
+func (m *ListenerMutation) ResetProviderTeamName() {
+	m.provider_team_name = nil
+}
+
 // SetRequestFilter sets the "request_filter" field.
 func (m *ListenerMutation) SetRequestFilter(mf *model.ListenerFilter) {
 	m.request_filter = &mf
@@ -24074,84 +24052,6 @@ func (m *ListenerMutation) ApplicationIDs() (ids []int) {
 func (m *ListenerMutation) ResetApplication() {
 	m.application = nil
 	m.clearedapplication = false
-}
-
-// SetConsumerID sets the "consumer" edge to the Application entity by id.
-func (m *ListenerMutation) SetConsumerID(id int) {
-	m.consumer = &id
-}
-
-// ClearConsumer clears the "consumer" edge to the Application entity.
-func (m *ListenerMutation) ClearConsumer() {
-	m.clearedconsumer = true
-}
-
-// ConsumerCleared reports if the "consumer" edge to the Application entity was cleared.
-func (m *ListenerMutation) ConsumerCleared() bool {
-	return m.clearedconsumer
-}
-
-// ConsumerID returns the "consumer" edge ID in the mutation.
-func (m *ListenerMutation) ConsumerID() (id int, exists bool) {
-	if m.consumer != nil {
-		return *m.consumer, true
-	}
-	return
-}
-
-// ConsumerIDs returns the "consumer" edge IDs in the mutation.
-// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
-// ConsumerID instead. It exists only for internal usage by the builders.
-func (m *ListenerMutation) ConsumerIDs() (ids []int) {
-	if id := m.consumer; id != nil {
-		ids = append(ids, *id)
-	}
-	return
-}
-
-// ResetConsumer resets all changes to the "consumer" edge.
-func (m *ListenerMutation) ResetConsumer() {
-	m.consumer = nil
-	m.clearedconsumer = false
-}
-
-// SetProviderID sets the "provider" edge to the Application entity by id.
-func (m *ListenerMutation) SetProviderID(id int) {
-	m.provider = &id
-}
-
-// ClearProvider clears the "provider" edge to the Application entity.
-func (m *ListenerMutation) ClearProvider() {
-	m.clearedprovider = true
-}
-
-// ProviderCleared reports if the "provider" edge to the Application entity was cleared.
-func (m *ListenerMutation) ProviderCleared() bool {
-	return m.clearedprovider
-}
-
-// ProviderID returns the "provider" edge ID in the mutation.
-func (m *ListenerMutation) ProviderID() (id int, exists bool) {
-	if m.provider != nil {
-		return *m.provider, true
-	}
-	return
-}
-
-// ProviderIDs returns the "provider" edge IDs in the mutation.
-// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
-// ProviderID instead. It exists only for internal usage by the builders.
-func (m *ListenerMutation) ProviderIDs() (ids []int) {
-	if id := m.provider; id != nil {
-		ids = append(ids, *id)
-	}
-	return
-}
-
-// ResetProvider resets all changes to the "provider" edge.
-func (m *ListenerMutation) ResetProvider() {
-	m.provider = nil
-	m.clearedprovider = false
 }
 
 // SetSubscriptionID sets the "subscription" edge to the ApiSubscription entity by id.
@@ -24398,7 +24298,7 @@ func (m *ListenerMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *ListenerMutation) Fields() []string {
-	fields := make([]string, 0, 10)
+	fields := make([]string, 0, 14)
 	if m.created_at != nil {
 		fields = append(fields, listener.FieldCreatedAt)
 	}
@@ -24422,6 +24322,18 @@ func (m *ListenerMutation) Fields() []string {
 	}
 	if m.api_base_path != nil {
 		fields = append(fields, listener.FieldAPIBasePath)
+	}
+	if m.consumer_application_name != nil {
+		fields = append(fields, listener.FieldConsumerApplicationName)
+	}
+	if m.consumer_team_name != nil {
+		fields = append(fields, listener.FieldConsumerTeamName)
+	}
+	if m.provider_application_name != nil {
+		fields = append(fields, listener.FieldProviderApplicationName)
+	}
+	if m.provider_team_name != nil {
+		fields = append(fields, listener.FieldProviderTeamName)
 	}
 	if m.request_filter != nil {
 		fields = append(fields, listener.FieldRequestFilter)
@@ -24453,6 +24365,14 @@ func (m *ListenerMutation) Field(name string) (ent.Value, bool) {
 		return m.Name()
 	case listener.FieldAPIBasePath:
 		return m.APIBasePath()
+	case listener.FieldConsumerApplicationName:
+		return m.ConsumerApplicationName()
+	case listener.FieldConsumerTeamName:
+		return m.ConsumerTeamName()
+	case listener.FieldProviderApplicationName:
+		return m.ProviderApplicationName()
+	case listener.FieldProviderTeamName:
+		return m.ProviderTeamName()
 	case listener.FieldRequestFilter:
 		return m.RequestFilter()
 	case listener.FieldResponseFilter:
@@ -24482,6 +24402,14 @@ func (m *ListenerMutation) OldField(ctx context.Context, name string) (ent.Value
 		return m.OldName(ctx)
 	case listener.FieldAPIBasePath:
 		return m.OldAPIBasePath(ctx)
+	case listener.FieldConsumerApplicationName:
+		return m.OldConsumerApplicationName(ctx)
+	case listener.FieldConsumerTeamName:
+		return m.OldConsumerTeamName(ctx)
+	case listener.FieldProviderApplicationName:
+		return m.OldProviderApplicationName(ctx)
+	case listener.FieldProviderTeamName:
+		return m.OldProviderTeamName(ctx)
 	case listener.FieldRequestFilter:
 		return m.OldRequestFilter(ctx)
 	case listener.FieldResponseFilter:
@@ -24550,6 +24478,34 @@ func (m *ListenerMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetAPIBasePath(v)
+		return nil
+	case listener.FieldConsumerApplicationName:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetConsumerApplicationName(v)
+		return nil
+	case listener.FieldConsumerTeamName:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetConsumerTeamName(v)
+		return nil
+	case listener.FieldProviderApplicationName:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetProviderApplicationName(v)
+		return nil
+	case listener.FieldProviderTeamName:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetProviderTeamName(v)
 		return nil
 	case listener.FieldRequestFilter:
 		v, ok := value.(*model.ListenerFilter)
@@ -24671,6 +24627,18 @@ func (m *ListenerMutation) ResetField(name string) error {
 	case listener.FieldAPIBasePath:
 		m.ResetAPIBasePath()
 		return nil
+	case listener.FieldConsumerApplicationName:
+		m.ResetConsumerApplicationName()
+		return nil
+	case listener.FieldConsumerTeamName:
+		m.ResetConsumerTeamName()
+		return nil
+	case listener.FieldProviderApplicationName:
+		m.ResetProviderApplicationName()
+		return nil
+	case listener.FieldProviderTeamName:
+		m.ResetProviderTeamName()
+		return nil
 	case listener.FieldRequestFilter:
 		m.ResetRequestFilter()
 		return nil
@@ -24683,15 +24651,9 @@ func (m *ListenerMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *ListenerMutation) AddedEdges() []string {
-	edges := make([]string, 0, 8)
+	edges := make([]string, 0, 6)
 	if m.application != nil {
 		edges = append(edges, listener.EdgeApplication)
-	}
-	if m.consumer != nil {
-		edges = append(edges, listener.EdgeConsumer)
-	}
-	if m.provider != nil {
-		edges = append(edges, listener.EdgeProvider)
 	}
 	if m.subscription != nil {
 		edges = append(edges, listener.EdgeSubscription)
@@ -24717,14 +24679,6 @@ func (m *ListenerMutation) AddedIDs(name string) []ent.Value {
 	switch name {
 	case listener.EdgeApplication:
 		if id := m.application; id != nil {
-			return []ent.Value{*id}
-		}
-	case listener.EdgeConsumer:
-		if id := m.consumer; id != nil {
-			return []ent.Value{*id}
-		}
-	case listener.EdgeProvider:
-		if id := m.provider; id != nil {
 			return []ent.Value{*id}
 		}
 	case listener.EdgeSubscription:
@@ -24755,7 +24709,7 @@ func (m *ListenerMutation) AddedIDs(name string) []ent.Value {
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *ListenerMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 8)
+	edges := make([]string, 0, 6)
 	if m.removedapproval_requests != nil {
 		edges = append(edges, listener.EdgeApprovalRequests)
 	}
@@ -24778,15 +24732,9 @@ func (m *ListenerMutation) RemovedIDs(name string) []ent.Value {
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *ListenerMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 8)
+	edges := make([]string, 0, 6)
 	if m.clearedapplication {
 		edges = append(edges, listener.EdgeApplication)
-	}
-	if m.clearedconsumer {
-		edges = append(edges, listener.EdgeConsumer)
-	}
-	if m.clearedprovider {
-		edges = append(edges, listener.EdgeProvider)
 	}
 	if m.clearedsubscription {
 		edges = append(edges, listener.EdgeSubscription)
@@ -24812,10 +24760,6 @@ func (m *ListenerMutation) EdgeCleared(name string) bool {
 	switch name {
 	case listener.EdgeApplication:
 		return m.clearedapplication
-	case listener.EdgeConsumer:
-		return m.clearedconsumer
-	case listener.EdgeProvider:
-		return m.clearedprovider
 	case listener.EdgeSubscription:
 		return m.clearedsubscription
 	case listener.EdgeExposure:
@@ -24836,12 +24780,6 @@ func (m *ListenerMutation) ClearEdge(name string) error {
 	switch name {
 	case listener.EdgeApplication:
 		m.ClearApplication()
-		return nil
-	case listener.EdgeConsumer:
-		m.ClearConsumer()
-		return nil
-	case listener.EdgeProvider:
-		m.ClearProvider()
 		return nil
 	case listener.EdgeSubscription:
 		m.ClearSubscription()
@@ -24865,12 +24803,6 @@ func (m *ListenerMutation) ResetEdge(name string) error {
 	switch name {
 	case listener.EdgeApplication:
 		m.ResetApplication()
-		return nil
-	case listener.EdgeConsumer:
-		m.ResetConsumer()
-		return nil
-	case listener.EdgeProvider:
-		m.ResetProvider()
 		return nil
 	case listener.EdgeSubscription:
 		m.ResetSubscription()

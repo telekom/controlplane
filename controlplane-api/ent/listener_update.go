@@ -145,6 +145,62 @@ func (_u *ListenerUpdate) SetNillableAPIBasePath(v *string) *ListenerUpdate {
 	return _u
 }
 
+// SetConsumerApplicationName sets the "consumer_application_name" field.
+func (_u *ListenerUpdate) SetConsumerApplicationName(v string) *ListenerUpdate {
+	_u.mutation.SetConsumerApplicationName(v)
+	return _u
+}
+
+// SetNillableConsumerApplicationName sets the "consumer_application_name" field if the given value is not nil.
+func (_u *ListenerUpdate) SetNillableConsumerApplicationName(v *string) *ListenerUpdate {
+	if v != nil {
+		_u.SetConsumerApplicationName(*v)
+	}
+	return _u
+}
+
+// SetConsumerTeamName sets the "consumer_team_name" field.
+func (_u *ListenerUpdate) SetConsumerTeamName(v string) *ListenerUpdate {
+	_u.mutation.SetConsumerTeamName(v)
+	return _u
+}
+
+// SetNillableConsumerTeamName sets the "consumer_team_name" field if the given value is not nil.
+func (_u *ListenerUpdate) SetNillableConsumerTeamName(v *string) *ListenerUpdate {
+	if v != nil {
+		_u.SetConsumerTeamName(*v)
+	}
+	return _u
+}
+
+// SetProviderApplicationName sets the "provider_application_name" field.
+func (_u *ListenerUpdate) SetProviderApplicationName(v string) *ListenerUpdate {
+	_u.mutation.SetProviderApplicationName(v)
+	return _u
+}
+
+// SetNillableProviderApplicationName sets the "provider_application_name" field if the given value is not nil.
+func (_u *ListenerUpdate) SetNillableProviderApplicationName(v *string) *ListenerUpdate {
+	if v != nil {
+		_u.SetProviderApplicationName(*v)
+	}
+	return _u
+}
+
+// SetProviderTeamName sets the "provider_team_name" field.
+func (_u *ListenerUpdate) SetProviderTeamName(v string) *ListenerUpdate {
+	_u.mutation.SetProviderTeamName(v)
+	return _u
+}
+
+// SetNillableProviderTeamName sets the "provider_team_name" field if the given value is not nil.
+func (_u *ListenerUpdate) SetNillableProviderTeamName(v *string) *ListenerUpdate {
+	if v != nil {
+		_u.SetProviderTeamName(*v)
+	}
+	return _u
+}
+
 // SetRequestFilter sets the "request_filter" field.
 func (_u *ListenerUpdate) SetRequestFilter(v *model.ListenerFilter) *ListenerUpdate {
 	_u.mutation.SetRequestFilter(v)
@@ -178,28 +234,6 @@ func (_u *ListenerUpdate) SetApplicationID(id int) *ListenerUpdate {
 // SetApplication sets the "application" edge to the Application entity.
 func (_u *ListenerUpdate) SetApplication(v *Application) *ListenerUpdate {
 	return _u.SetApplicationID(v.ID)
-}
-
-// SetConsumerID sets the "consumer" edge to the Application entity by ID.
-func (_u *ListenerUpdate) SetConsumerID(id int) *ListenerUpdate {
-	_u.mutation.SetConsumerID(id)
-	return _u
-}
-
-// SetConsumer sets the "consumer" edge to the Application entity.
-func (_u *ListenerUpdate) SetConsumer(v *Application) *ListenerUpdate {
-	return _u.SetConsumerID(v.ID)
-}
-
-// SetProviderID sets the "provider" edge to the Application entity by ID.
-func (_u *ListenerUpdate) SetProviderID(id int) *ListenerUpdate {
-	_u.mutation.SetProviderID(id)
-	return _u
-}
-
-// SetProvider sets the "provider" edge to the Application entity.
-func (_u *ListenerUpdate) SetProvider(v *Application) *ListenerUpdate {
-	return _u.SetProviderID(v.ID)
 }
 
 // SetSubscriptionID sets the "subscription" edge to the ApiSubscription entity by ID.
@@ -301,18 +335,6 @@ func (_u *ListenerUpdate) Mutation() *ListenerMutation {
 // ClearApplication clears the "application" edge to the Application entity.
 func (_u *ListenerUpdate) ClearApplication() *ListenerUpdate {
 	_u.mutation.ClearApplication()
-	return _u
-}
-
-// ClearConsumer clears the "consumer" edge to the Application entity.
-func (_u *ListenerUpdate) ClearConsumer() *ListenerUpdate {
-	_u.mutation.ClearConsumer()
-	return _u
-}
-
-// ClearProvider clears the "provider" edge to the Application entity.
-func (_u *ListenerUpdate) ClearProvider() *ListenerUpdate {
-	_u.mutation.ClearProvider()
 	return _u
 }
 
@@ -425,14 +447,28 @@ func (_u *ListenerUpdate) check() error {
 			return &ValidationError{Name: "api_base_path", err: fmt.Errorf(`ent: validator failed for field "Listener.api_base_path": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.ConsumerApplicationName(); ok {
+		if err := listener.ConsumerApplicationNameValidator(v); err != nil {
+			return &ValidationError{Name: "consumer_application_name", err: fmt.Errorf(`ent: validator failed for field "Listener.consumer_application_name": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.ConsumerTeamName(); ok {
+		if err := listener.ConsumerTeamNameValidator(v); err != nil {
+			return &ValidationError{Name: "consumer_team_name", err: fmt.Errorf(`ent: validator failed for field "Listener.consumer_team_name": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.ProviderApplicationName(); ok {
+		if err := listener.ProviderApplicationNameValidator(v); err != nil {
+			return &ValidationError{Name: "provider_application_name", err: fmt.Errorf(`ent: validator failed for field "Listener.provider_application_name": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.ProviderTeamName(); ok {
+		if err := listener.ProviderTeamNameValidator(v); err != nil {
+			return &ValidationError{Name: "provider_team_name", err: fmt.Errorf(`ent: validator failed for field "Listener.provider_team_name": %w`, err)}
+		}
+	}
 	if _u.mutation.ApplicationCleared() && len(_u.mutation.ApplicationIDs()) > 0 {
 		return errors.New(`ent: clearing a required unique edge "Listener.application"`)
-	}
-	if _u.mutation.ConsumerCleared() && len(_u.mutation.ConsumerIDs()) > 0 {
-		return errors.New(`ent: clearing a required unique edge "Listener.consumer"`)
-	}
-	if _u.mutation.ProviderCleared() && len(_u.mutation.ProviderIDs()) > 0 {
-		return errors.New(`ent: clearing a required unique edge "Listener.provider"`)
 	}
 	return nil
 }
@@ -479,6 +515,18 @@ func (_u *ListenerUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if value, ok := _u.mutation.APIBasePath(); ok {
 		_spec.SetField(listener.FieldAPIBasePath, field.TypeString, value)
 	}
+	if value, ok := _u.mutation.ConsumerApplicationName(); ok {
+		_spec.SetField(listener.FieldConsumerApplicationName, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.ConsumerTeamName(); ok {
+		_spec.SetField(listener.FieldConsumerTeamName, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.ProviderApplicationName(); ok {
+		_spec.SetField(listener.FieldProviderApplicationName, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.ProviderTeamName(); ok {
+		_spec.SetField(listener.FieldProviderTeamName, field.TypeString, value)
+	}
 	if value, ok := _u.mutation.RequestFilter(); ok {
 		_spec.SetField(listener.FieldRequestFilter, field.TypeJSON, value)
 	}
@@ -510,64 +558,6 @@ func (_u *ListenerUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 			Inverse: true,
 			Table:   listener.ApplicationTable,
 			Columns: []string{listener.ApplicationColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(application.FieldID, field.TypeInt),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Add = append(_spec.Edges.Add, edge)
-	}
-	if _u.mutation.ConsumerCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.M2O,
-			Inverse: true,
-			Table:   listener.ConsumerTable,
-			Columns: []string{listener.ConsumerColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(application.FieldID, field.TypeInt),
-			},
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.ConsumerIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.M2O,
-			Inverse: true,
-			Table:   listener.ConsumerTable,
-			Columns: []string{listener.ConsumerColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(application.FieldID, field.TypeInt),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Add = append(_spec.Edges.Add, edge)
-	}
-	if _u.mutation.ProviderCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.M2O,
-			Inverse: true,
-			Table:   listener.ProviderTable,
-			Columns: []string{listener.ProviderColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(application.FieldID, field.TypeInt),
-			},
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.ProviderIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.M2O,
-			Inverse: true,
-			Table:   listener.ProviderTable,
-			Columns: []string{listener.ProviderColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(application.FieldID, field.TypeInt),
@@ -867,6 +857,62 @@ func (_u *ListenerUpdateOne) SetNillableAPIBasePath(v *string) *ListenerUpdateOn
 	return _u
 }
 
+// SetConsumerApplicationName sets the "consumer_application_name" field.
+func (_u *ListenerUpdateOne) SetConsumerApplicationName(v string) *ListenerUpdateOne {
+	_u.mutation.SetConsumerApplicationName(v)
+	return _u
+}
+
+// SetNillableConsumerApplicationName sets the "consumer_application_name" field if the given value is not nil.
+func (_u *ListenerUpdateOne) SetNillableConsumerApplicationName(v *string) *ListenerUpdateOne {
+	if v != nil {
+		_u.SetConsumerApplicationName(*v)
+	}
+	return _u
+}
+
+// SetConsumerTeamName sets the "consumer_team_name" field.
+func (_u *ListenerUpdateOne) SetConsumerTeamName(v string) *ListenerUpdateOne {
+	_u.mutation.SetConsumerTeamName(v)
+	return _u
+}
+
+// SetNillableConsumerTeamName sets the "consumer_team_name" field if the given value is not nil.
+func (_u *ListenerUpdateOne) SetNillableConsumerTeamName(v *string) *ListenerUpdateOne {
+	if v != nil {
+		_u.SetConsumerTeamName(*v)
+	}
+	return _u
+}
+
+// SetProviderApplicationName sets the "provider_application_name" field.
+func (_u *ListenerUpdateOne) SetProviderApplicationName(v string) *ListenerUpdateOne {
+	_u.mutation.SetProviderApplicationName(v)
+	return _u
+}
+
+// SetNillableProviderApplicationName sets the "provider_application_name" field if the given value is not nil.
+func (_u *ListenerUpdateOne) SetNillableProviderApplicationName(v *string) *ListenerUpdateOne {
+	if v != nil {
+		_u.SetProviderApplicationName(*v)
+	}
+	return _u
+}
+
+// SetProviderTeamName sets the "provider_team_name" field.
+func (_u *ListenerUpdateOne) SetProviderTeamName(v string) *ListenerUpdateOne {
+	_u.mutation.SetProviderTeamName(v)
+	return _u
+}
+
+// SetNillableProviderTeamName sets the "provider_team_name" field if the given value is not nil.
+func (_u *ListenerUpdateOne) SetNillableProviderTeamName(v *string) *ListenerUpdateOne {
+	if v != nil {
+		_u.SetProviderTeamName(*v)
+	}
+	return _u
+}
+
 // SetRequestFilter sets the "request_filter" field.
 func (_u *ListenerUpdateOne) SetRequestFilter(v *model.ListenerFilter) *ListenerUpdateOne {
 	_u.mutation.SetRequestFilter(v)
@@ -900,28 +946,6 @@ func (_u *ListenerUpdateOne) SetApplicationID(id int) *ListenerUpdateOne {
 // SetApplication sets the "application" edge to the Application entity.
 func (_u *ListenerUpdateOne) SetApplication(v *Application) *ListenerUpdateOne {
 	return _u.SetApplicationID(v.ID)
-}
-
-// SetConsumerID sets the "consumer" edge to the Application entity by ID.
-func (_u *ListenerUpdateOne) SetConsumerID(id int) *ListenerUpdateOne {
-	_u.mutation.SetConsumerID(id)
-	return _u
-}
-
-// SetConsumer sets the "consumer" edge to the Application entity.
-func (_u *ListenerUpdateOne) SetConsumer(v *Application) *ListenerUpdateOne {
-	return _u.SetConsumerID(v.ID)
-}
-
-// SetProviderID sets the "provider" edge to the Application entity by ID.
-func (_u *ListenerUpdateOne) SetProviderID(id int) *ListenerUpdateOne {
-	_u.mutation.SetProviderID(id)
-	return _u
-}
-
-// SetProvider sets the "provider" edge to the Application entity.
-func (_u *ListenerUpdateOne) SetProvider(v *Application) *ListenerUpdateOne {
-	return _u.SetProviderID(v.ID)
 }
 
 // SetSubscriptionID sets the "subscription" edge to the ApiSubscription entity by ID.
@@ -1023,18 +1047,6 @@ func (_u *ListenerUpdateOne) Mutation() *ListenerMutation {
 // ClearApplication clears the "application" edge to the Application entity.
 func (_u *ListenerUpdateOne) ClearApplication() *ListenerUpdateOne {
 	_u.mutation.ClearApplication()
-	return _u
-}
-
-// ClearConsumer clears the "consumer" edge to the Application entity.
-func (_u *ListenerUpdateOne) ClearConsumer() *ListenerUpdateOne {
-	_u.mutation.ClearConsumer()
-	return _u
-}
-
-// ClearProvider clears the "provider" edge to the Application entity.
-func (_u *ListenerUpdateOne) ClearProvider() *ListenerUpdateOne {
-	_u.mutation.ClearProvider()
 	return _u
 }
 
@@ -1160,14 +1172,28 @@ func (_u *ListenerUpdateOne) check() error {
 			return &ValidationError{Name: "api_base_path", err: fmt.Errorf(`ent: validator failed for field "Listener.api_base_path": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.ConsumerApplicationName(); ok {
+		if err := listener.ConsumerApplicationNameValidator(v); err != nil {
+			return &ValidationError{Name: "consumer_application_name", err: fmt.Errorf(`ent: validator failed for field "Listener.consumer_application_name": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.ConsumerTeamName(); ok {
+		if err := listener.ConsumerTeamNameValidator(v); err != nil {
+			return &ValidationError{Name: "consumer_team_name", err: fmt.Errorf(`ent: validator failed for field "Listener.consumer_team_name": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.ProviderApplicationName(); ok {
+		if err := listener.ProviderApplicationNameValidator(v); err != nil {
+			return &ValidationError{Name: "provider_application_name", err: fmt.Errorf(`ent: validator failed for field "Listener.provider_application_name": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.ProviderTeamName(); ok {
+		if err := listener.ProviderTeamNameValidator(v); err != nil {
+			return &ValidationError{Name: "provider_team_name", err: fmt.Errorf(`ent: validator failed for field "Listener.provider_team_name": %w`, err)}
+		}
+	}
 	if _u.mutation.ApplicationCleared() && len(_u.mutation.ApplicationIDs()) > 0 {
 		return errors.New(`ent: clearing a required unique edge "Listener.application"`)
-	}
-	if _u.mutation.ConsumerCleared() && len(_u.mutation.ConsumerIDs()) > 0 {
-		return errors.New(`ent: clearing a required unique edge "Listener.consumer"`)
-	}
-	if _u.mutation.ProviderCleared() && len(_u.mutation.ProviderIDs()) > 0 {
-		return errors.New(`ent: clearing a required unique edge "Listener.provider"`)
 	}
 	return nil
 }
@@ -1231,6 +1257,18 @@ func (_u *ListenerUpdateOne) sqlSave(ctx context.Context) (_node *Listener, err 
 	if value, ok := _u.mutation.APIBasePath(); ok {
 		_spec.SetField(listener.FieldAPIBasePath, field.TypeString, value)
 	}
+	if value, ok := _u.mutation.ConsumerApplicationName(); ok {
+		_spec.SetField(listener.FieldConsumerApplicationName, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.ConsumerTeamName(); ok {
+		_spec.SetField(listener.FieldConsumerTeamName, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.ProviderApplicationName(); ok {
+		_spec.SetField(listener.FieldProviderApplicationName, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.ProviderTeamName(); ok {
+		_spec.SetField(listener.FieldProviderTeamName, field.TypeString, value)
+	}
 	if value, ok := _u.mutation.RequestFilter(); ok {
 		_spec.SetField(listener.FieldRequestFilter, field.TypeJSON, value)
 	}
@@ -1262,64 +1300,6 @@ func (_u *ListenerUpdateOne) sqlSave(ctx context.Context) (_node *Listener, err 
 			Inverse: true,
 			Table:   listener.ApplicationTable,
 			Columns: []string{listener.ApplicationColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(application.FieldID, field.TypeInt),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Add = append(_spec.Edges.Add, edge)
-	}
-	if _u.mutation.ConsumerCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.M2O,
-			Inverse: true,
-			Table:   listener.ConsumerTable,
-			Columns: []string{listener.ConsumerColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(application.FieldID, field.TypeInt),
-			},
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.ConsumerIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.M2O,
-			Inverse: true,
-			Table:   listener.ConsumerTable,
-			Columns: []string{listener.ConsumerColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(application.FieldID, field.TypeInt),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Add = append(_spec.Edges.Add, edge)
-	}
-	if _u.mutation.ProviderCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.M2O,
-			Inverse: true,
-			Table:   listener.ProviderTable,
-			Columns: []string{listener.ProviderColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(application.FieldID, field.TypeInt),
-			},
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.ProviderIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.M2O,
-			Inverse: true,
-			Table:   listener.ProviderTable,
-			Columns: []string{listener.ProviderColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(application.FieldID, field.TypeInt),

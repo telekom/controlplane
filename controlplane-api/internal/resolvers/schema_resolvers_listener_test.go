@@ -58,6 +58,9 @@ var _ = Describe("Listener resolvers", func() {
 		Expect(err).NotTo(HaveOccurred())
 		Expect(consumer.Name).To(Equal("app-beta"))
 		Expect(consumer.OwnerTeam.Name).To(Equal("team-beta"))
+		consumerRef, err := r.Listener().ConsumerRef(ctx, s.ListenerReady)
+		Expect(err).NotTo(HaveOccurred())
+		Expect(consumerRef).To(Equal(&gqlmodel.ApplicationRef{ApplicationName: "app-beta", TeamName: "team-beta"}))
 
 		application, err := r.Listener().Application(ctx, s.ListenerReady)
 		Expect(err).NotTo(HaveOccurred())
@@ -243,18 +246,26 @@ var _ = Describe("Listener resolvers", func() {
 
 		consumer, err := r.Listener().Consumer(ctx, s.ListenerReady)
 		Expect(err).NotTo(HaveOccurred())
-		Expect(consumer.Name).To(Equal("app-beta"))
+		Expect(consumer).To(BeNil())
+		consumerRef, err := r.Listener().ConsumerRef(ctx, s.ListenerReady)
+		Expect(err).NotTo(HaveOccurred())
+		Expect(consumerRef).To(Equal(&gqlmodel.ApplicationRef{ApplicationName: "app-beta", TeamName: "team-beta"}))
 
 		provider, err := r.Listener().Provider(ctx, s.ListenerReady)
 		Expect(err).NotTo(HaveOccurred())
-		Expect(provider.Name).To(Equal("app-alpha"))
+		Expect(provider).To(BeNil())
+		providerRef, err := r.Listener().ProviderRef(ctx, s.ListenerReady)
+		Expect(err).NotTo(HaveOccurred())
+		Expect(providerRef).To(Equal(&gqlmodel.ApplicationRef{ApplicationName: "app-alpha", TeamName: "team-alpha"}))
 
 		approvalTarget, err := r.Approval().Subscription(ctx, s.ListenerApproval)
 		Expect(err).NotTo(HaveOccurred())
 		listenerInfo := approvalTarget.(*gqlmodel.ListenerInfo)
 		Expect(listenerInfo.ResourceName).To(BeNil())
-		Expect(listenerInfo.Consumer.Name).To(Equal("app-beta"))
-		Expect(listenerInfo.Provider.Name).To(Equal("app-alpha"))
+		Expect(listenerInfo.Consumer).To(BeNil())
+		Expect(listenerInfo.Provider).To(BeNil())
+		Expect(listenerInfo.ConsumerRef.ApplicationName).To(Equal("app-beta"))
+		Expect(listenerInfo.ProviderRef.ApplicationName).To(Equal("app-alpha"))
 	})
 
 	It("includes non-ready Listeners on the listener application", func() {
@@ -312,12 +323,16 @@ var _ = Describe("Listener resolvers", func() {
 
 				consumer, err := r.Listener().Consumer(ctx, node)
 				Expect(err).NotTo(HaveOccurred())
-				Expect(consumer.Name).To(Equal("app-beta"))
-
 				provider, err := r.Listener().Provider(ctx, node)
 				Expect(err).NotTo(HaveOccurred())
-				Expect(provider.Name).To(Equal("app-alpha"))
-				Expect(provider.OwnerTeam.GroupName).To(BeEmpty())
+				if node.ID == s.ListenerReady.ID {
+					Expect(consumer.Name).To(Equal("app-beta"))
+					Expect(provider.Name).To(Equal("app-alpha"))
+					Expect(provider.OwnerTeam.GroupName).To(BeEmpty())
+				} else {
+					Expect(consumer).To(BeNil())
+					Expect(provider).To(BeNil())
+				}
 
 				sub, err := r.Listener().Subscription(ctx, node)
 				Expect(err).NotTo(HaveOccurred())

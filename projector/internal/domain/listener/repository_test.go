@@ -82,8 +82,10 @@ var _ = Describe("Listener repository", func() {
 		Expect(repo.Upsert(ctx, data)).To(Succeed())
 		row := client.Listener.Query().OnlyX(ctx)
 		Expect(row.QueryApplication().OnlyX(ctx).ID).To(Equal(observer.ID))
-		Expect(row.QueryConsumer().OnlyX(ctx).ID).To(Equal(consumer.ID))
-		Expect(row.QueryProvider().OnlyX(ctx).ID).To(Equal(provider.ID))
+		Expect(row.ConsumerApplicationName).To(Equal(consumer.Name))
+		Expect(row.ConsumerTeamName).To(Equal("consumer-team"))
+		Expect(row.ProviderApplicationName).To(Equal(provider.Name))
+		Expect(row.ProviderTeamName).To(Equal("provider-team"))
 		Expect(row.QuerySubscription().OnlyX(ctx).ID).To(Equal(sub.ID))
 		Expect(row.QueryExposure().OnlyX(ctx).QueryOwner().OnlyX(ctx).ID).To(Equal(provider.ID))
 		Expect(observer.QueryListeners().CountX(ctx)).To(Equal(1))
@@ -105,8 +107,8 @@ var _ = Describe("Listener repository", func() {
 		Expect(*row.StatusPhase).To(Equal(entlistener.StatusPhaseError))
 		Expect(row.RequestFilter).To(BeNil())
 		Expect(row.QueryApplication().OnlyX(ctx).ID).To(Equal(consumer.ID))
-		Expect(row.QueryConsumer().OnlyX(ctx).ID).To(Equal(otherConsumer.ID))
-		Expect(row.QueryProvider().OnlyX(ctx).ID).To(Equal(otherProvider.ID))
+		Expect(row.ConsumerTeamName).To(Equal("other-consumer"))
+		Expect(row.ProviderTeamName).To(Equal("other-provider"))
 		Expect(row.QuerySubscription().OnlyX(ctx).QueryOwner().OnlyX(ctx).ID).To(Equal(otherConsumer.ID))
 		Expect(row.QueryExposure().OnlyX(ctx).QueryOwner().OnlyX(ctx).ID).To(Equal(otherProvider.ID))
 	})
@@ -123,8 +125,8 @@ var _ = Describe("Listener repository", func() {
 		Expect(row.StatusPhase).To(HaveValue(Equal(entlistener.StatusPhasePending)))
 		Expect(row.StatusMessage).To(HaveValue(Equal("blocked: no ApiSubscription for consumer")))
 		Expect(row.QueryApplication().OnlyX(ctx).ID).To(Equal(observer.ID))
-		Expect(row.QueryConsumer().OnlyX(ctx).ID).To(Equal(consumer.ID))
-		Expect(row.QueryProvider().OnlyX(ctx).ID).To(Equal(provider.ID))
+		Expect(row.ConsumerApplicationName).To(Equal(consumer.Name))
+		Expect(row.ProviderApplicationName).To(Equal(provider.Name))
 		Expect(row.QuerySubscription().ExistX(ctx)).To(BeFalse())
 		Expect(row.QueryExposure().ExistX(ctx)).To(BeTrue())
 
@@ -173,18 +175,30 @@ var _ = Describe("Listener repository", func() {
 		Expect(row.QueryExposure().ExistX(ctx)).To(BeFalse())
 	})
 
-	It("retries without inserting when observer, consumer, or provider Application is missing", func() {
+	It("stores the Listener when the consumer or provider Application is missing, but not without the observer", func() {
 		data.Consumer.Name = "missing"
-		Expect(projectorruntime.IsDependencyMissing(repo.Upsert(ctx, data))).To(BeTrue())
-		Expect(client.Listener.Query().CountX(ctx)).To(BeZero())
-		data.Consumer = ApplicationRef{Namespace: consumer.Namespace, Name: consumer.Name}
 		data.Provider.Name = "missing"
 		Expect(projectorruntime.IsDependencyMissing(repo.Upsert(ctx, data))).To(BeTrue())
-		Expect(client.Listener.Query().CountX(ctx)).To(BeZero())
-		data.Provider = ApplicationRef{Namespace: provider.Namespace, Name: provider.Name}
+		row := client.Listener.Query().OnlyX(ctx)
+		Expect(row.ConsumerApplicationName).To(Equal("missing"))
+		Expect(row.ProviderApplicationName).To(Equal("missing"))
+		Expect(row.QuerySubscription().ExistX(ctx)).To(BeFalse())
+		Expect(row.QueryExposure().ExistX(ctx)).To(BeFalse())
+
+		Expect(repo.Delete(ctx, Key{Namespace: data.Meta.Namespace, Name: data.Meta.Name})).To(Succeed())
 		data.Observer.Name = "missing"
 		Expect(projectorruntime.IsDependencyMissing(repo.Upsert(ctx, data))).To(BeTrue())
 		Expect(client.Listener.Query().CountX(ctx)).To(BeZero())
+	})
+
+	It("keeps the Listener and its refs when the consumer Application is deleted", func() {
+		Expect(repo.Upsert(ctx, data)).To(Succeed())
+		client.ApiSubscription.Delete().ExecX(ctx)
+		client.Application.DeleteOne(consumer).ExecX(ctx)
+		row := client.Listener.Query().OnlyX(ctx)
+		Expect(row.ConsumerApplicationName).To(Equal(consumer.Name))
+		Expect(row.ConsumerTeamName).To(Equal("consumer-team"))
+		Expect(row.QuerySubscription().ExistX(ctx)).To(BeFalse())
 	})
 
 	It("keeps previous edges when retargeting waits for a missing Application", func() {
@@ -193,8 +207,8 @@ var _ = Describe("Listener repository", func() {
 		Expect(projectorruntime.IsDependencyMissing(repo.Upsert(ctx, data))).To(BeTrue())
 		row := client.Listener.Query().OnlyX(ctx)
 		Expect(row.QueryApplication().OnlyX(ctx).ID).To(Equal(observer.ID))
-		Expect(row.QueryConsumer().OnlyX(ctx).ID).To(Equal(consumer.ID))
-		Expect(row.QueryProvider().OnlyX(ctx).ID).To(Equal(provider.ID))
+		Expect(row.ConsumerTeamName).To(Equal("consumer-team"))
+		Expect(row.ProviderTeamName).To(Equal("provider-team"))
 		Expect(row.QuerySubscription().OnlyX(ctx).ID).To(Equal(sub.ID))
 		Expect(row.QueryExposure().OnlyX(ctx).QueryOwner().OnlyX(ctx).ID).To(Equal(provider.ID))
 	})

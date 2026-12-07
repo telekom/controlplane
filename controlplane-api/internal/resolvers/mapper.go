@@ -208,29 +208,76 @@ func loadEdge[T any](ctx context.Context, loaded func() (T, error), query func(c
 	return query(ctx)
 }
 
+// listenerConsumer returns the owner of the Listener's API subscription, or nil without one.
+func listenerConsumer(ctx context.Context, l *ent.Listener) (*ent.Application, error) {
+	sub, err := loadEdge(ctx, l.Edges.SubscriptionOrErr, l.QuerySubscription().Only)
+	if ent.IsNotFound(err) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("loading subscription for listener %d: %w", l.ID, err)
+	}
+	owner, err := loadEdge(ctx, sub.Edges.OwnerOrErr, sub.QueryOwner().Only)
+	if err != nil {
+		return nil, fmt.Errorf("loading consumer application for listener %d: %w", l.ID, err)
+	}
+	return owner, nil
+}
+
+// listenerProvider returns the owner of the Listener's API exposure, or nil without one.
+func listenerProvider(ctx context.Context, l *ent.Listener) (*ent.Application, error) {
+	exposure, err := loadEdge(ctx, l.Edges.ExposureOrErr, l.QueryExposure().Only)
+	if ent.IsNotFound(err) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("loading exposure for listener %d: %w", l.ID, err)
+	}
+	owner, err := loadEdge(ctx, exposure.Edges.OwnerOrErr, exposure.QueryOwner().Only)
+	if err != nil {
+		return nil, fmt.Errorf("loading provider application for listener %d: %w", l.ID, err)
+	}
+	return owner, nil
+}
+
+func loadOptionalApplicationInfo(ctx context.Context, app *ent.Application) (*gqlmodel.ApplicationInfo, error) {
+	if app == nil {
+		return nil, nil
+	}
+	return loadApplicationInfo(ctx, app)
+}
+
+func listenerConsumerRef(l *ent.Listener) *gqlmodel.ApplicationRef {
+	return &gqlmodel.ApplicationRef{ApplicationName: l.ConsumerApplicationName, TeamName: l.ConsumerTeamName}
+}
+
+func listenerProviderRef(l *ent.Listener) *gqlmodel.ApplicationRef {
+	return &gqlmodel.ApplicationRef{ApplicationName: l.ProviderApplicationName, TeamName: l.ProviderTeamName}
+}
+
 func mapListenerInfo(ctx context.Context, listener *ent.Listener) (*gqlmodel.ListenerInfo, error) {
 	sysCtx := viewer.SystemContext(ctx)
-	application, err := listener.Edges.ApplicationOrErr()
+	application, err := loadEdge(sysCtx, listener.Edges.ApplicationOrErr, listener.QueryApplication().Only)
 	if err != nil {
 		return nil, fmt.Errorf("loading listener application for listener %d: %w", listener.ID, err)
-	}
-	consumer, err := listener.Edges.ConsumerOrErr()
-	if err != nil {
-		return nil, fmt.Errorf("loading consumer application for listener %d: %w", listener.ID, err)
-	}
-	provider, err := listener.Edges.ProviderOrErr()
-	if err != nil {
-		return nil, fmt.Errorf("loading provider application for listener %d: %w", listener.ID, err)
 	}
 	applicationInfo, err := loadApplicationInfo(sysCtx, application)
 	if err != nil {
 		return nil, fmt.Errorf("loading listener application info for listener %d: %w", listener.ID, err)
 	}
-	consumerInfo, err := loadApplicationInfo(sysCtx, consumer)
+	consumer, err := listenerConsumer(sysCtx, listener)
+	if err != nil {
+		return nil, err
+	}
+	consumerInfo, err := loadOptionalApplicationInfo(sysCtx, consumer)
 	if err != nil {
 		return nil, fmt.Errorf("loading consumer application info for listener %d: %w", listener.ID, err)
 	}
-	providerInfo, err := loadApplicationInfo(sysCtx, provider)
+	provider, err := listenerProvider(sysCtx, listener)
+	if err != nil {
+		return nil, err
+	}
+	providerInfo, err := loadOptionalApplicationInfo(sysCtx, provider)
 	if err != nil {
 		return nil, fmt.Errorf("loading provider application info for listener %d: %w", listener.ID, err)
 	}
@@ -258,7 +305,9 @@ func mapListenerInfo(ctx context.Context, listener *ent.Listener) (*gqlmodel.Lis
 		Approved:         approved,
 		Application:      applicationInfo,
 		Consumer:         consumerInfo,
+		ConsumerRef:      listenerConsumerRef(listener),
 		Provider:         providerInfo,
+		ProviderRef:      listenerProviderRef(listener),
 		OwnerApplication: applicationInfo,
 	}, nil
 }
@@ -270,8 +319,6 @@ func withListenerInfo(query *ent.ListenerQuery) *ent.ListenerQuery {
 	}
 	return query.
 		WithApplication(withAppInfo).
-		WithConsumer(withAppInfo).
-		WithProvider(withAppInfo).
 		WithSubscription(func(q *ent.ApiSubscriptionQuery) {
 			q.WithOwner(withAppInfo)
 		}).

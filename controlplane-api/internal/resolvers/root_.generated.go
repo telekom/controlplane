@@ -422,6 +422,11 @@ type ComplexityRoot struct {
 		Zone        func(childComplexity int) int
 	}
 
+	ApplicationRef struct {
+		ApplicationName func(childComplexity int) int
+		TeamName        func(childComplexity int) int
+	}
+
 	Approval struct {
 		Action               func(childComplexity int) int
 		AvailableTransitions func(childComplexity int) int
@@ -851,6 +856,7 @@ type ComplexityRoot struct {
 		Approved         func(childComplexity int) int
 		Consumer         func(childComplexity int) int
 		ConsumerApproval func(childComplexity int) int
+		ConsumerRef      func(childComplexity int) int
 		CreatedAt        func(childComplexity int) int
 		Environment      func(childComplexity int) int
 		Exposure         func(childComplexity int) int
@@ -860,6 +866,7 @@ type ComplexityRoot struct {
 		Namespace        func(childComplexity int) int
 		Provider         func(childComplexity int) int
 		ProviderApproval func(childComplexity int) int
+		ProviderRef      func(childComplexity int) int
 		RequestFilter    func(childComplexity int) int
 		ResourceName     func(childComplexity int) int
 		ResponseFilter   func(childComplexity int) int
@@ -888,9 +895,11 @@ type ComplexityRoot struct {
 		Application      func(childComplexity int) int
 		Approved         func(childComplexity int) int
 		Consumer         func(childComplexity int) int
+		ConsumerRef      func(childComplexity int) int
 		ID               func(childComplexity int) int
 		OwnerApplication func(childComplexity int) int
 		Provider         func(childComplexity int) int
+		ProviderRef      func(childComplexity int) int
 		ResourceName     func(childComplexity int) int
 	}
 
@@ -2700,6 +2709,19 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 
 		return e.ComplexityRoot.ApplicationInfo.Zone(childComplexity), true
 
+	case "ApplicationRef.applicationName":
+		if e.ComplexityRoot.ApplicationRef.ApplicationName == nil {
+			break
+		}
+
+		return e.ComplexityRoot.ApplicationRef.ApplicationName(childComplexity), true
+	case "ApplicationRef.teamName":
+		if e.ComplexityRoot.ApplicationRef.TeamName == nil {
+			break
+		}
+
+		return e.ComplexityRoot.ApplicationRef.TeamName(childComplexity), true
+
 	case "Approval.action":
 		if e.ComplexityRoot.Approval.Action == nil {
 			break
@@ -4418,6 +4440,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Listener.ConsumerApproval(childComplexity), true
+	case "Listener.consumerRef":
+		if e.ComplexityRoot.Listener.ConsumerRef == nil {
+			break
+		}
+
+		return e.ComplexityRoot.Listener.ConsumerRef(childComplexity), true
 	case "Listener.createdAt":
 		if e.ComplexityRoot.Listener.CreatedAt == nil {
 			break
@@ -4472,6 +4500,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Listener.ProviderApproval(childComplexity), true
+	case "Listener.providerRef":
+		if e.ComplexityRoot.Listener.ProviderRef == nil {
+			break
+		}
+
+		return e.ComplexityRoot.Listener.ProviderRef(childComplexity), true
 	case "Listener.requestFilter":
 		if e.ComplexityRoot.Listener.RequestFilter == nil {
 			break
@@ -4572,6 +4606,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.ListenerInfo.Consumer(childComplexity), true
+	case "ListenerInfo.consumerRef":
+		if e.ComplexityRoot.ListenerInfo.ConsumerRef == nil {
+			break
+		}
+
+		return e.ComplexityRoot.ListenerInfo.ConsumerRef(childComplexity), true
 	case "ListenerInfo.id":
 		if e.ComplexityRoot.ListenerInfo.ID == nil {
 			break
@@ -4590,6 +4630,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.ListenerInfo.Provider(childComplexity), true
+	case "ListenerInfo.providerRef":
+		if e.ComplexityRoot.ListenerInfo.ProviderRef == nil {
+			break
+		}
+
+		return e.ComplexityRoot.ListenerInfo.ProviderRef(childComplexity), true
 	case "ListenerInfo.resourceName":
 		if e.ComplexityRoot.ListenerInfo.ResourceName == nil {
 			break
@@ -13140,6 +13186,12 @@ type ApiSubscriptionInfo implements SubscriptionInfo {
   ownerApplication: ApplicationInfo!
 }
 
+"Application named by a Listener, as declared on the Listener resource. Present even when the application does not exist."
+type ApplicationRef {
+  applicationName: String!
+  teamName: String!
+}
+
 "Reduced Listener information used by exposure, subscription, and approval relationships."
 type ListenerInfo implements SubscriptionInfo {
   id: ID!
@@ -13148,8 +13200,12 @@ type ListenerInfo implements SubscriptionInfo {
   "True when both provider and consumer approvals are granted."
   approved: Boolean!
   application: ApplicationInfo!
-  consumer: ApplicationInfo!
-  provider: ApplicationInfo!
+  "Owner of the consumer's API subscription, or null when the consumer has no subscription."
+  consumer: ApplicationInfo
+  consumerRef: ApplicationRef!
+  "Owner of the provider's API exposure, or null when the provider has no exposure."
+  provider: ApplicationInfo
+  providerRef: ApplicationRef!
   "Declaring observer application that owns this Listener (reduced view)"
   ownerApplication: ApplicationInfo!
 }
@@ -13299,8 +13355,12 @@ extend type Listener {
   "True when both provider and consumer approvals are granted."
   approved: Boolean! @goField(forceResolver: true)
   application: ApplicationInfo! @goField(forceResolver: true)
-  consumer: ApplicationInfo! @goField(forceResolver: true)
-  provider: ApplicationInfo! @goField(forceResolver: true)
+  "Owner of the consumer's API subscription, or null when the consumer has no subscription."
+  consumer: ApplicationInfo @goField(forceResolver: true)
+  consumerRef: ApplicationRef! @goField(forceResolver: true)
+  "Owner of the provider's API exposure, or null when the provider has no exposure."
+  provider: ApplicationInfo @goField(forceResolver: true)
+  providerRef: ApplicationRef! @goField(forceResolver: true)
   "Consumer's API subscription (reduced view — cross-tenant boundary). Null when the consumer has not subscribed yet."
   subscription: ApiSubscriptionInfo @goField(forceResolver: true)
   "Provider's API exposure (reduced view — cross-tenant boundary). Null when the target API is not yet exposed."
@@ -14110,6 +14170,16 @@ func (ec *executionContext) childFields_ApplicationInfo(ctx context.Context, fie
 		return ec.fieldContext_ApplicationInfo_ownerTeam(ctx, field)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type ApplicationInfo", field.Name)
+}
+
+func (ec *executionContext) childFields_ApplicationRef(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "applicationName":
+		return ec.fieldContext_ApplicationRef_applicationName(ctx, field)
+	case "teamName":
+		return ec.fieldContext_ApplicationRef_teamName(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type ApplicationRef", field.Name)
 }
 
 func (ec *executionContext) childFields_Approval(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
@@ -14994,8 +15064,12 @@ func (ec *executionContext) childFields_Listener(ctx context.Context, field grap
 		return ec.fieldContext_Listener_application(ctx, field)
 	case "consumer":
 		return ec.fieldContext_Listener_consumer(ctx, field)
+	case "consumerRef":
+		return ec.fieldContext_Listener_consumerRef(ctx, field)
 	case "provider":
 		return ec.fieldContext_Listener_provider(ctx, field)
+	case "providerRef":
+		return ec.fieldContext_Listener_providerRef(ctx, field)
 	case "subscription":
 		return ec.fieldContext_Listener_subscription(ctx, field)
 	case "exposure":
@@ -15048,8 +15122,12 @@ func (ec *executionContext) childFields_ListenerInfo(ctx context.Context, field 
 		return ec.fieldContext_ListenerInfo_application(ctx, field)
 	case "consumer":
 		return ec.fieldContext_ListenerInfo_consumer(ctx, field)
+	case "consumerRef":
+		return ec.fieldContext_ListenerInfo_consumerRef(ctx, field)
 	case "provider":
 		return ec.fieldContext_ListenerInfo_provider(ctx, field)
+	case "providerRef":
+		return ec.fieldContext_ListenerInfo_providerRef(ctx, field)
 	case "ownerApplication":
 		return ec.fieldContext_ListenerInfo_ownerApplication(ctx, field)
 	}

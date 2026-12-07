@@ -792,6 +792,22 @@ func init() {
 	listenerDescAPIBasePath := listenerFields[0].Descriptor()
 	// listener.APIBasePathValidator is a validator for the "api_base_path" field. It is called by the builders before save.
 	listener.APIBasePathValidator = listenerDescAPIBasePath.Validators[0].(func(string) error)
+	// listenerDescConsumerApplicationName is the schema descriptor for consumer_application_name field.
+	listenerDescConsumerApplicationName := listenerFields[1].Descriptor()
+	// listener.ConsumerApplicationNameValidator is a validator for the "consumer_application_name" field. It is called by the builders before save.
+	listener.ConsumerApplicationNameValidator = listenerDescConsumerApplicationName.Validators[0].(func(string) error)
+	// listenerDescConsumerTeamName is the schema descriptor for consumer_team_name field.
+	listenerDescConsumerTeamName := listenerFields[2].Descriptor()
+	// listener.ConsumerTeamNameValidator is a validator for the "consumer_team_name" field. It is called by the builders before save.
+	listener.ConsumerTeamNameValidator = listenerDescConsumerTeamName.Validators[0].(func(string) error)
+	// listenerDescProviderApplicationName is the schema descriptor for provider_application_name field.
+	listenerDescProviderApplicationName := listenerFields[3].Descriptor()
+	// listener.ProviderApplicationNameValidator is a validator for the "provider_application_name" field. It is called by the builders before save.
+	listener.ProviderApplicationNameValidator = listenerDescProviderApplicationName.Validators[0].(func(string) error)
+	// listenerDescProviderTeamName is the schema descriptor for provider_team_name field.
+	listenerDescProviderTeamName := listenerFields[4].Descriptor()
+	// listener.ProviderTeamNameValidator is a validator for the "provider_team_name" field. It is called by the builders before save.
+	listener.ProviderTeamNameValidator = listenerDescProviderTeamName.Validators[0].(func(string) error)
 	mcpserverMixin := schema.McpServer{}.Mixin()
 	mcpserver.Policy = privacy.NewPolicies(mcpserverMixin[0], schema.McpServer{})
 	mcpserver.Hooks[0] = func(next ent.Mutator) ent.Mutator {

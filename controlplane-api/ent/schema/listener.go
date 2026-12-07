@@ -36,6 +36,18 @@ func (Listener) Fields() []ent.Field {
 	return []ent.Field{
 		field.Text("api_base_path").
 			NotEmpty(),
+		field.Text("consumer_application_name").
+			NotEmpty().
+			Annotations(entgql.Skip(entgql.SkipType | entgql.SkipWhereInput)),
+		field.Text("consumer_team_name").
+			NotEmpty().
+			Annotations(entgql.Skip(entgql.SkipType | entgql.SkipWhereInput)),
+		field.Text("provider_application_name").
+			NotEmpty().
+			Annotations(entgql.Skip(entgql.SkipType | entgql.SkipWhereInput)),
+		field.Text("provider_team_name").
+			NotEmpty().
+			Annotations(entgql.Skip(entgql.SkipType | entgql.SkipWhereInput)),
 		field.JSON("request_filter", &model.ListenerFilter{}).
 			Optional().
 			Annotations(entgql.Type("ListenerFilter"), entgql.Skip(entgql.SkipWhereInput)),
@@ -49,16 +61,6 @@ func (Listener) Edges() []ent.Edge {
 	return []ent.Edge{
 		edge.From("application", Application.Type).
 			Ref("listeners").
-			Required().
-			Unique().
-			Annotations(entgql.Skip(entgql.SkipType | entgql.SkipWhereInput)),
-		edge.From("consumer", Application.Type).
-			Ref("consumer_listeners").
-			Required().
-			Unique().
-			Annotations(entgql.Skip(entgql.SkipType | entgql.SkipWhereInput)),
-		edge.From("provider", Application.Type).
-			Ref("provider_listeners").
 			Required().
 			Unique().
 			Annotations(entgql.Skip(entgql.SkipType | entgql.SkipWhereInput)),
@@ -91,12 +93,13 @@ func (Listener) Annotations() []schema.Annotation {
 
 func (Listener) Indexes() []ent.Index {
 	return []ent.Index{
-		// FK lookups for application/consumer/provider/subscription/exposure -> listeners traversals,
+		// FK lookups for application/subscription/exposure -> listeners traversals,
 		// team filter interceptor predicates, and ON DELETE actions.
 		index.Edges("application"),
-		index.Edges("consumer"),
-		index.Edges("provider"),
 		index.Edges("subscription"),
 		index.Edges("exposure"),
+		// Team filter predicates for the consumer and provider parties.
+		index.Fields("consumer_team_name"),
+		index.Fields("provider_team_name"),
 	}
 }

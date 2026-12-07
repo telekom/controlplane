@@ -49,16 +49,12 @@ func TeamFilterInterceptor() ent.Interceptor {
 			}
 
 			teams := v.Teams
-			listenerOwnedByTeam := listener.Or(
+			listenerVisibleToTeam := listener.Or(
 				listener.HasApplicationWith(
 					application.HasOwnerTeamWith(team.NameIn(teams...)),
 				),
-				listener.HasConsumerWith(
-					application.HasOwnerTeamWith(team.NameIn(teams...)),
-				),
-				listener.HasProviderWith(
-					application.HasOwnerTeamWith(team.NameIn(teams...)),
-				),
+				listener.ConsumerTeamNameIn(teams...),
+				listener.ProviderTeamNameIn(teams...),
 			)
 
 			switch q := query.(type) {
@@ -89,7 +85,7 @@ func TeamFilterInterceptor() ent.Interceptor {
 				))
 
 			case *entgen.ListenerQuery:
-				q.Where(listenerOwnedByTeam)
+				q.Where(listenerVisibleToTeam)
 
 			case *entgen.ApprovalQuery:
 				q.Where(approval.Or(
@@ -141,8 +137,8 @@ func TeamFilterInterceptor() ent.Interceptor {
 							),
 						),
 					),
-					approval.HasListenerWith(listenerOwnedByTeam),
-					approval.HasConsumerListenerWith(listenerOwnedByTeam),
+					approval.HasListenerWith(listenerVisibleToTeam),
+					approval.HasConsumerListenerWith(listenerVisibleToTeam),
 				))
 
 			case *entgen.ApprovalRequestQuery:
@@ -195,7 +191,7 @@ func TeamFilterInterceptor() ent.Interceptor {
 							),
 						),
 					),
-					approvalrequest.HasListenerWith(listenerOwnedByTeam),
+					approvalrequest.HasListenerWith(listenerVisibleToTeam),
 				))
 
 			case *entgen.MemberQuery:
