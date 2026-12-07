@@ -110,8 +110,13 @@ type IdentityProviderConfig struct {
 	// +kubebuilder:validation:Pattern=`^[a-z0-9]+(-?[a-z0-9]+)*$`
 	Name  string                      `json:"name"`
 	Admin IdentityProviderAdminConfig `json:"admin"`
-	// RoverClientSecretRef references the environment-scoped secret for the shared
+	// RoverClientSecretRef references an environment-scoped secret for the shared
 	// gateway-admin rover client. When omitted, credentials are reused or generated.
+	// The reference environment must be the Zone's environment or "shared"; team
+	// and application scopes must be empty. The path must be
+	// zones/<zone-name>/admin/rover/clientSecret. The Zone namespace must match
+	// its environment label. For example:
+	// $<dev:::zones/example-zone/admin/rover/clientSecret:>
 	// +kubebuilder:validation:Optional
 	RoverClientSecretRef string `json:"roverClientSecretRef,omitempty"`
 	// IssuerHostname optionally overrides the public issuer host.
