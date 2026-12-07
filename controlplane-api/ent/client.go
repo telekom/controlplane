@@ -2048,23 +2048,7 @@ func (c *ApprovalClient) QueryListener(_m *Approval) *ListenerQuery {
 		step := sqlgraph.NewStep(
 			sqlgraph.From(approval.Table, approval.FieldID, id),
 			sqlgraph.To(listener.Table, listener.FieldID),
-			sqlgraph.Edge(sqlgraph.O2O, true, approval.ListenerTable, approval.ListenerColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// QueryConsumerListener queries the consumer_listener edge of a Approval.
-func (c *ApprovalClient) QueryConsumerListener(_m *Approval) *ListenerQuery {
-	query := (&ListenerClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(approval.Table, approval.FieldID, id),
-			sqlgraph.To(listener.Table, listener.FieldID),
-			sqlgraph.Edge(sqlgraph.O2O, true, approval.ConsumerListenerTable, approval.ConsumerListenerColumn),
+			sqlgraph.Edge(sqlgraph.M2O, true, approval.ListenerTable, approval.ListenerColumn),
 		)
 		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
 		return fromV, nil
@@ -3758,31 +3742,15 @@ func (c *ListenerClient) QueryExposure(_m *Listener) *ApiExposureQuery {
 	return query
 }
 
-// QueryProviderApproval queries the provider_approval edge of a Listener.
-func (c *ListenerClient) QueryProviderApproval(_m *Listener) *ApprovalQuery {
+// QueryApprovals queries the approvals edge of a Listener.
+func (c *ListenerClient) QueryApprovals(_m *Listener) *ApprovalQuery {
 	query := (&ApprovalClient{config: c.config}).Query()
 	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(listener.Table, listener.FieldID, id),
 			sqlgraph.To(approval.Table, approval.FieldID),
-			sqlgraph.Edge(sqlgraph.O2O, false, listener.ProviderApprovalTable, listener.ProviderApprovalColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// QueryConsumerApproval queries the consumer_approval edge of a Listener.
-func (c *ListenerClient) QueryConsumerApproval(_m *Listener) *ApprovalQuery {
-	query := (&ApprovalClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(listener.Table, listener.FieldID, id),
-			sqlgraph.To(approval.Table, approval.FieldID),
-			sqlgraph.Edge(sqlgraph.O2O, false, listener.ConsumerApprovalTable, listener.ConsumerApprovalColumn),
+			sqlgraph.Edge(sqlgraph.O2M, false, listener.ApprovalsTable, listener.ApprovalsColumn),
 		)
 		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
 		return fromV, nil

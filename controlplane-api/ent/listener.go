@@ -16,7 +16,6 @@ import (
 	"github.com/telekom/controlplane/controlplane-api/ent/apiexposure"
 	"github.com/telekom/controlplane/controlplane-api/ent/apisubscription"
 	"github.com/telekom/controlplane/controlplane-api/ent/application"
-	"github.com/telekom/controlplane/controlplane-api/ent/approval"
 	"github.com/telekom/controlplane/controlplane-api/ent/listener"
 	"github.com/telekom/controlplane/controlplane-api/pkg/model"
 )
@@ -71,18 +70,15 @@ type ListenerEdges struct {
 	Subscription *ApiSubscription `json:"subscription,omitempty"`
 	// Exposure holds the value of the exposure edge.
 	Exposure *ApiExposure `json:"exposure,omitempty"`
-	// ProviderApproval holds the value of the provider_approval edge.
-	ProviderApproval *Approval `json:"provider_approval,omitempty"`
-	// ConsumerApproval holds the value of the consumer_approval edge.
-	ConsumerApproval *Approval `json:"consumer_approval,omitempty"`
+	// Approvals holds the value of the approvals edge.
+	Approvals []*Approval `json:"approvals,omitempty"`
 	// ApprovalRequests holds the value of the approval_requests edge.
 	ApprovalRequests []*ApprovalRequest `json:"approval_requests,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [6]bool
-	// totalCount holds the count of the edges above.
-	totalCount [2]map[string]int
+	loadedTypes [5]bool
 
+	namedApprovals        map[string][]*Approval
 	namedApprovalRequests map[string][]*ApprovalRequest
 }
 
@@ -119,32 +115,19 @@ func (e ListenerEdges) ExposureOrErr() (*ApiExposure, error) {
 	return nil, &NotLoadedError{edge: "exposure"}
 }
 
-// ProviderApprovalOrErr returns the ProviderApproval value or an error if the edge
-// was not loaded in eager-loading, or loaded but was not found.
-func (e ListenerEdges) ProviderApprovalOrErr() (*Approval, error) {
-	if e.ProviderApproval != nil {
-		return e.ProviderApproval, nil
-	} else if e.loadedTypes[3] {
-		return nil, &NotFoundError{label: approval.Label}
+// ApprovalsOrErr returns the Approvals value or an error if the edge
+// was not loaded in eager-loading.
+func (e ListenerEdges) ApprovalsOrErr() ([]*Approval, error) {
+	if e.loadedTypes[3] {
+		return e.Approvals, nil
 	}
-	return nil, &NotLoadedError{edge: "provider_approval"}
-}
-
-// ConsumerApprovalOrErr returns the ConsumerApproval value or an error if the edge
-// was not loaded in eager-loading, or loaded but was not found.
-func (e ListenerEdges) ConsumerApprovalOrErr() (*Approval, error) {
-	if e.ConsumerApproval != nil {
-		return e.ConsumerApproval, nil
-	} else if e.loadedTypes[4] {
-		return nil, &NotFoundError{label: approval.Label}
-	}
-	return nil, &NotLoadedError{edge: "consumer_approval"}
+	return nil, &NotLoadedError{edge: "approvals"}
 }
 
 // ApprovalRequestsOrErr returns the ApprovalRequests value or an error if the edge
 // was not loaded in eager-loading.
 func (e ListenerEdges) ApprovalRequestsOrErr() ([]*ApprovalRequest, error) {
-	if e.loadedTypes[5] {
+	if e.loadedTypes[4] {
 		return e.ApprovalRequests, nil
 	}
 	return nil, &NotLoadedError{edge: "approval_requests"}
@@ -330,14 +313,9 @@ func (_m *Listener) QueryExposure() *ApiExposureQuery {
 	return NewListenerClient(_m.config).QueryExposure(_m)
 }
 
-// QueryProviderApproval queries the "provider_approval" edge of the Listener entity.
-func (_m *Listener) QueryProviderApproval() *ApprovalQuery {
-	return NewListenerClient(_m.config).QueryProviderApproval(_m)
-}
-
-// QueryConsumerApproval queries the "consumer_approval" edge of the Listener entity.
-func (_m *Listener) QueryConsumerApproval() *ApprovalQuery {
-	return NewListenerClient(_m.config).QueryConsumerApproval(_m)
+// QueryApprovals queries the "approvals" edge of the Listener entity.
+func (_m *Listener) QueryApprovals() *ApprovalQuery {
+	return NewListenerClient(_m.config).QueryApprovals(_m)
 }
 
 // QueryApprovalRequests queries the "approval_requests" edge of the Listener entity.
@@ -417,6 +395,30 @@ func (_m *Listener) String() string {
 	builder.WriteString(fmt.Sprintf("%v", _m.ResponseFilter))
 	builder.WriteByte(')')
 	return builder.String()
+}
+
+// NamedApprovals returns the Approvals named value or an error if the edge was not
+// loaded in eager-loading with this name.
+func (_m *Listener) NamedApprovals(name string) ([]*Approval, error) {
+	if _m.Edges.namedApprovals == nil {
+		return nil, &NotLoadedError{edge: name}
+	}
+	nodes, ok := _m.Edges.namedApprovals[name]
+	if !ok {
+		return nil, &NotLoadedError{edge: name}
+	}
+	return nodes, nil
+}
+
+func (_m *Listener) appendNamedApprovals(name string, edges ...*Approval) {
+	if _m.Edges.namedApprovals == nil {
+		_m.Edges.namedApprovals = make(map[string][]*Approval)
+	}
+	if len(edges) == 0 {
+		_m.Edges.namedApprovals[name] = []*Approval{}
+	} else {
+		_m.Edges.namedApprovals[name] = append(_m.Edges.namedApprovals[name], edges...)
+	}
 }
 
 // NamedApprovalRequests returns the ApprovalRequests named value or an error if the edge was not

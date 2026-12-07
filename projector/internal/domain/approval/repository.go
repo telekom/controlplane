@@ -10,7 +10,6 @@ import (
 	"fmt"
 	"time"
 
-	approvalv1 "github.com/telekom/controlplane/approval/api/v1"
 	"github.com/telekom/controlplane/controlplane-api/ent"
 	entapproval "github.com/telekom/controlplane/controlplane-api/ent/approval"
 	entlistener "github.com/telekom/controlplane/controlplane-api/ent/listener"
@@ -161,13 +160,8 @@ func (r *Repository) Upsert(ctx context.Context, data *ApprovalData) error {
 	var activeColumn string
 	switch data.TargetKind {
 	case TargetKindListener:
-		if data.ApprovalKey != approvalv1.ApprovalKeyProvider {
-			create = create.SetConsumerListenerID(subID)
-			activeColumn = entapproval.ConsumerListenerColumn
-		} else {
-			create = create.SetListenerID(subID)
-			activeColumn = entapproval.ListenerColumn
-		}
+		create = create.SetListenerID(subID)
+		activeColumn = entapproval.ListenerColumn
 	case TargetKindEventSubscription:
 		create = create.SetEventSubscriptionID(subID)
 		activeColumn = entapproval.EventSubscriptionColumn
@@ -188,7 +182,6 @@ func (r *Repository) Upsert(ctx context.Context, data *ApprovalData) error {
 		entapproval.AgenticSubscriptionColumn,
 		entapproval.FileSubscriptionColumn,
 		entapproval.ListenerColumn,
-		entapproval.ConsumerListenerColumn,
 	}
 
 	approvalID, upsertErr := create.

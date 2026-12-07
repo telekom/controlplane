@@ -851,28 +851,28 @@ type ComplexityRoot struct {
 	}
 
 	Listener struct {
-		APIBasePath      func(childComplexity int) int
-		Application      func(childComplexity int) int
-		Approved         func(childComplexity int) int
-		Consumer         func(childComplexity int) int
-		ConsumerApproval func(childComplexity int) int
-		ConsumerRef      func(childComplexity int) int
-		CreatedAt        func(childComplexity int) int
-		Environment      func(childComplexity int) int
-		Exposure         func(childComplexity int) int
-		ID               func(childComplexity int) int
-		LastModifiedAt   func(childComplexity int) int
-		Name             func(childComplexity int) int
-		Namespace        func(childComplexity int) int
-		Provider         func(childComplexity int) int
-		ProviderApproval func(childComplexity int) int
-		ProviderRef      func(childComplexity int) int
-		RequestFilter    func(childComplexity int) int
-		ResourceName     func(childComplexity int) int
-		ResponseFilter   func(childComplexity int) int
-		StatusMessage    func(childComplexity int) int
-		StatusPhase      func(childComplexity int) int
-		Subscription     func(childComplexity int) int
+		APIBasePath           func(childComplexity int) int
+		Application           func(childComplexity int) int
+		Approved              func(childComplexity int) int
+		Consumer              func(childComplexity int) int
+		ConsumerApprovalState func(childComplexity int) int
+		ConsumerRef           func(childComplexity int) int
+		CreatedAt             func(childComplexity int) int
+		Environment           func(childComplexity int) int
+		Exposure              func(childComplexity int) int
+		ID                    func(childComplexity int) int
+		LastModifiedAt        func(childComplexity int) int
+		Name                  func(childComplexity int) int
+		Namespace             func(childComplexity int) int
+		Provider              func(childComplexity int) int
+		ProviderApprovalState func(childComplexity int) int
+		ProviderRef           func(childComplexity int) int
+		RequestFilter         func(childComplexity int) int
+		ResourceName          func(childComplexity int) int
+		ResponseFilter        func(childComplexity int) int
+		StatusMessage         func(childComplexity int) int
+		StatusPhase           func(childComplexity int) int
+		Subscription          func(childComplexity int) int
 	}
 
 	ListenerConnection struct {
@@ -892,15 +892,17 @@ type ComplexityRoot struct {
 	}
 
 	ListenerInfo struct {
-		Application      func(childComplexity int) int
-		Approved         func(childComplexity int) int
-		Consumer         func(childComplexity int) int
-		ConsumerRef      func(childComplexity int) int
-		ID               func(childComplexity int) int
-		OwnerApplication func(childComplexity int) int
-		Provider         func(childComplexity int) int
-		ProviderRef      func(childComplexity int) int
-		ResourceName     func(childComplexity int) int
+		Application           func(childComplexity int) int
+		Approved              func(childComplexity int) int
+		Consumer              func(childComplexity int) int
+		ConsumerApprovalState func(childComplexity int) int
+		ConsumerRef           func(childComplexity int) int
+		ID                    func(childComplexity int) int
+		OwnerApplication      func(childComplexity int) int
+		Provider              func(childComplexity int) int
+		ProviderApprovalState func(childComplexity int) int
+		ProviderRef           func(childComplexity int) int
+		ResourceName          func(childComplexity int) int
 	}
 
 	Machine2MachineAuthentication struct {
@@ -4434,12 +4436,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Listener.Consumer(childComplexity), true
-	case "Listener.consumerApproval":
-		if e.ComplexityRoot.Listener.ConsumerApproval == nil {
+	case "Listener.consumerApprovalState":
+		if e.ComplexityRoot.Listener.ConsumerApprovalState == nil {
 			break
 		}
 
-		return e.ComplexityRoot.Listener.ConsumerApproval(childComplexity), true
+		return e.ComplexityRoot.Listener.ConsumerApprovalState(childComplexity), true
 	case "Listener.consumerRef":
 		if e.ComplexityRoot.Listener.ConsumerRef == nil {
 			break
@@ -4494,12 +4496,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Listener.Provider(childComplexity), true
-	case "Listener.providerApproval":
-		if e.ComplexityRoot.Listener.ProviderApproval == nil {
+	case "Listener.providerApprovalState":
+		if e.ComplexityRoot.Listener.ProviderApprovalState == nil {
 			break
 		}
 
-		return e.ComplexityRoot.Listener.ProviderApproval(childComplexity), true
+		return e.ComplexityRoot.Listener.ProviderApprovalState(childComplexity), true
 	case "Listener.providerRef":
 		if e.ComplexityRoot.Listener.ProviderRef == nil {
 			break
@@ -4606,6 +4608,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.ListenerInfo.Consumer(childComplexity), true
+	case "ListenerInfo.consumerApprovalState":
+		if e.ComplexityRoot.ListenerInfo.ConsumerApprovalState == nil {
+			break
+		}
+
+		return e.ComplexityRoot.ListenerInfo.ConsumerApprovalState(childComplexity), true
 	case "ListenerInfo.consumerRef":
 		if e.ComplexityRoot.ListenerInfo.ConsumerRef == nil {
 			break
@@ -4630,6 +4638,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.ListenerInfo.Provider(childComplexity), true
+	case "ListenerInfo.providerApprovalState":
+		if e.ComplexityRoot.ListenerInfo.ProviderApprovalState == nil {
+			break
+		}
+
+		return e.ComplexityRoot.ListenerInfo.ProviderApprovalState(childComplexity), true
 	case "ListenerInfo.providerRef":
 		if e.ComplexityRoot.ListenerInfo.ProviderRef == nil {
 			break
@@ -8893,11 +8907,6 @@ input ApprovalWhereInput {
   """
   hasListener: Boolean
   hasListenerWith: [ListenerWhereInput!]
-  """
-  consumer_listener edge predicates
-  """
-  hasConsumerListener: Boolean
-  hasConsumerListenerWith: [ListenerWhereInput!]
 }
 """
 Define a Relay Cursor type:
@@ -10627,8 +10636,6 @@ type Listener implements Node {
   apiBasePath: String!
   requestFilter: ListenerFilter
   responseFilter: ListenerFilter
-  providerApproval: Approval
-  consumerApproval: Approval
 }
 """
 A connection to a list of items.
@@ -10823,6 +10830,11 @@ input ListenerWhereInput {
   apiBasePathHasSuffix: String
   apiBasePathEqualFold: String
   apiBasePathContainsFold: String
+  """
+  approvals edge predicates
+  """
+  hasApprovals: Boolean
+  hasApprovalsWith: [ApprovalWhereInput!]
 }
 type McpServer implements Node {
   id: ID!
@@ -13199,6 +13211,10 @@ type ListenerInfo implements SubscriptionInfo {
   resourceName: String
   "True when both provider and consumer approvals are granted."
   approved: Boolean!
+  "State of the provider gate: the Approval state, else the ApprovalRequest state, or null when no approval has been requested."
+  providerApprovalState: ApprovalState
+  "State of the consumer gate: the Approval state, else the ApprovalRequest state, or null when no approval has been requested."
+  consumerApprovalState: ApprovalState
   application: ApplicationInfo!
   "Owner of the consumer's API subscription, or null when the consumer has no subscription."
   consumer: ApplicationInfo
@@ -13354,6 +13370,10 @@ extend type Listener {
   resourceName: String @goField(forceResolver: true)
   "True when both provider and consumer approvals are granted."
   approved: Boolean! @goField(forceResolver: true)
+  "State of the provider gate: the Approval state, else the ApprovalRequest state, or null when no approval has been requested."
+  providerApprovalState: ApprovalState @goField(forceResolver: true)
+  "State of the consumer gate: the Approval state, else the ApprovalRequest state, or null when no approval has been requested."
+  consumerApprovalState: ApprovalState @goField(forceResolver: true)
   application: ApplicationInfo! @goField(forceResolver: true)
   "Owner of the consumer's API subscription, or null when the consumer has no subscription."
   consumer: ApplicationInfo @goField(forceResolver: true)
@@ -15052,14 +15072,14 @@ func (ec *executionContext) childFields_Listener(ctx context.Context, field grap
 		return ec.fieldContext_Listener_requestFilter(ctx, field)
 	case "responseFilter":
 		return ec.fieldContext_Listener_responseFilter(ctx, field)
-	case "providerApproval":
-		return ec.fieldContext_Listener_providerApproval(ctx, field)
-	case "consumerApproval":
-		return ec.fieldContext_Listener_consumerApproval(ctx, field)
 	case "resourceName":
 		return ec.fieldContext_Listener_resourceName(ctx, field)
 	case "approved":
 		return ec.fieldContext_Listener_approved(ctx, field)
+	case "providerApprovalState":
+		return ec.fieldContext_Listener_providerApprovalState(ctx, field)
+	case "consumerApprovalState":
+		return ec.fieldContext_Listener_consumerApprovalState(ctx, field)
 	case "application":
 		return ec.fieldContext_Listener_application(ctx, field)
 	case "consumer":
@@ -15118,6 +15138,10 @@ func (ec *executionContext) childFields_ListenerInfo(ctx context.Context, field 
 		return ec.fieldContext_ListenerInfo_resourceName(ctx, field)
 	case "approved":
 		return ec.fieldContext_ListenerInfo_approved(ctx, field)
+	case "providerApprovalState":
+		return ec.fieldContext_ListenerInfo_providerApprovalState(ctx, field)
+	case "consumerApprovalState":
+		return ec.fieldContext_ListenerInfo_consumerApprovalState(ctx, field)
 	case "application":
 		return ec.fieldContext_ListenerInfo_application(ctx, field)
 	case "consumer":

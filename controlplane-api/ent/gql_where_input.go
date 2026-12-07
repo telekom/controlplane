@@ -5295,10 +5295,6 @@ type ApprovalWhereInput struct {
 	// "listener" edge predicates.
 	HasListener     *bool                 `json:"hasListener,omitempty"`
 	HasListenerWith []*ListenerWhereInput `json:"hasListenerWith,omitempty"`
-
-	// "consumer_listener" edge predicates.
-	HasConsumerListener     *bool                 `json:"hasConsumerListener,omitempty"`
-	HasConsumerListenerWith []*ListenerWhereInput `json:"hasConsumerListenerWith,omitempty"`
 }
 
 // AddPredicates adds custom predicates to the where input to be used during the filtering phase.
@@ -5852,24 +5848,6 @@ func (i *ApprovalWhereInput) P() (predicate.Approval, error) {
 			with = append(with, p)
 		}
 		predicates = append(predicates, approval.HasListenerWith(with...))
-	}
-	if i.HasConsumerListener != nil {
-		p := approval.HasConsumerListener()
-		if !*i.HasConsumerListener {
-			p = approval.Not(p)
-		}
-		predicates = append(predicates, p)
-	}
-	if len(i.HasConsumerListenerWith) > 0 {
-		with := make([]predicate.Listener, 0, len(i.HasConsumerListenerWith))
-		for _, w := range i.HasConsumerListenerWith {
-			p, err := w.P()
-			if err != nil {
-				return nil, fmt.Errorf("%w: field 'HasConsumerListenerWith'", err)
-			}
-			with = append(with, p)
-		}
-		predicates = append(predicates, approval.HasConsumerListenerWith(with...))
 	}
 	switch len(predicates) {
 	case 0:
@@ -11232,6 +11210,10 @@ type ListenerWhereInput struct {
 	APIBasePathHasSuffix    *string  `json:"apiBasePathHasSuffix,omitempty"`
 	APIBasePathEqualFold    *string  `json:"apiBasePathEqualFold,omitempty"`
 	APIBasePathContainsFold *string  `json:"apiBasePathContainsFold,omitempty"`
+
+	// "approvals" edge predicates.
+	HasApprovals     *bool                 `json:"hasApprovals,omitempty"`
+	HasApprovalsWith []*ApprovalWhereInput `json:"hasApprovalsWith,omitempty"`
 }
 
 // AddPredicates adds custom predicates to the where input to be used during the filtering phase.
@@ -11603,6 +11585,24 @@ func (i *ListenerWhereInput) P() (predicate.Listener, error) {
 		predicates = append(predicates, listener.APIBasePathContainsFold(*i.APIBasePathContainsFold))
 	}
 
+	if i.HasApprovals != nil {
+		p := listener.HasApprovals()
+		if !*i.HasApprovals {
+			p = listener.Not(p)
+		}
+		predicates = append(predicates, p)
+	}
+	if len(i.HasApprovalsWith) > 0 {
+		with := make([]predicate.Approval, 0, len(i.HasApprovalsWith))
+		for _, w := range i.HasApprovalsWith {
+			p, err := w.P()
+			if err != nil {
+				return nil, fmt.Errorf("%w: field 'HasApprovalsWith'", err)
+			}
+			with = append(with, p)
+		}
+		predicates = append(predicates, listener.HasApprovalsWith(with...))
+	}
 	switch len(predicates) {
 	case 0:
 		return nil, ErrEmptyListenerWhereInput

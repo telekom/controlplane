@@ -460,13 +460,6 @@ func (r *approvalResolver) Subscription(ctx context.Context, obj *ent.Approval) 
 	if listenerTarget != nil {
 		return loadListenerInfo(sysCtx, r.client, listenerTarget)
 	}
-	consumerListener, err := loadEdge(sysCtx, obj.Edges.ConsumerListenerOrErr, obj.QueryConsumerListener().Only)
-	if err != nil && !ent.IsNotFound(err) {
-		return nil, fmt.Errorf("loading consumer listener for approval %d: %w", obj.ID, err)
-	}
-	if consumerListener != nil {
-		return loadListenerInfo(sysCtx, r.client, consumerListener)
-	}
 
 	return nil, fmt.Errorf("approval %d has no related subscription", obj.ID)
 }
@@ -573,24 +566,12 @@ func (r *approvalRequestResolver) Approval(ctx context.Context, obj *ent.Approva
 		return nil, fmt.Errorf("loading listener for approval request %d: %w", obj.ID, listenerErr)
 	}
 	if listenerTarget != nil {
-		var approvalQuery *ent.ApprovalQuery
-		var gate string
-		switch obj.Action {
-		case "listen-provider":
-			approvalQuery = listenerTarget.QueryProviderApproval()
-			gate = "provider"
-		case "listen-consumer":
-			approvalQuery = listenerTarget.QueryConsumerApproval()
-			gate = "consumer"
-		default:
-			return nil, fmt.Errorf("unknown listener approval action %q for approval request %d", obj.Action, obj.ID)
-		}
-		matchedApproval, err := approvalQuery.Only(sysCtx)
+		matchedApproval, err := listenerTarget.QueryApprovals().Where(approval.ActionEQ(obj.Action)).Only(sysCtx)
 		if ent.IsNotFound(err) {
 			return nil, nil
 		}
 		if err != nil {
-			return nil, fmt.Errorf("loading %s approval for listener %d: %w", gate, listenerTarget.ID, err)
+			return nil, fmt.Errorf("loading %s approval for listener %d: %w", obj.Action, listenerTarget.ID, err)
 		}
 		return matchedApproval, nil
 	}
@@ -951,25 +932,29 @@ func (r *listenerResolver) ResourceName(ctx context.Context, obj *ent.Listener) 
 
 // Approved is the resolver for the approved field.
 func (r *listenerResolver) Approved(ctx context.Context, obj *ent.Listener) (bool, error) {
-	sysCtx := viewer.SystemContext(ctx)
-	providerApproval, err := loadEdge(sysCtx, obj.Edges.ProviderApprovalOrErr, obj.QueryProviderApproval().Only)
-	if ent.IsNotFound(err) {
-		return false, nil
-	}
+	gates, err := loadListenerGates(viewer.SystemContext(ctx), obj)
 	if err != nil {
-		return false, fmt.Errorf("loading provider approval for listener %d: %w", obj.ID, err)
+		return false, err
 	}
-	if providerApproval.State != approval.StateGranted {
-		return false, nil
-	}
-	consumerApproval, err := loadEdge(sysCtx, obj.Edges.ConsumerApprovalOrErr, obj.QueryConsumerApproval().Only)
-	if ent.IsNotFound(err) {
-		return false, nil
-	}
+	return gates.approved(), nil
+}
+
+// ProviderApprovalState is the resolver for the providerApprovalState field.
+func (r *listenerResolver) ProviderApprovalState(ctx context.Context, obj *ent.Listener) (*approval.State, error) {
+	gates, err := loadListenerGates(viewer.SystemContext(ctx), obj)
 	if err != nil {
-		return false, fmt.Errorf("loading consumer approval for listener %d: %w", obj.ID, err)
+		return nil, err
 	}
-	return consumerApproval.State == approval.StateGranted, nil
+	return gates.state(listenerProviderAction), nil
+}
+
+// ConsumerApprovalState is the resolver for the consumerApprovalState field.
+func (r *listenerResolver) ConsumerApprovalState(ctx context.Context, obj *ent.Listener) (*approval.State, error) {
+	gates, err := loadListenerGates(viewer.SystemContext(ctx), obj)
+	if err != nil {
+		return nil, err
+	}
+	return gates.state(listenerConsumerAction), nil
 }
 
 // Application is the resolver for the application field.

@@ -11572,8 +11572,6 @@ type ApprovalMutation struct {
 	clearedagentic_subscription bool
 	listener                    *int
 	clearedlistener             bool
-	consumer_listener           *int
-	clearedconsumer_listener    bool
 	done                        bool
 	oldValue                    func(context.Context) (*Approval, error)
 	predicates                  []predicate.Approval
@@ -12609,45 +12607,6 @@ func (m *ApprovalMutation) ResetListener() {
 	m.clearedlistener = false
 }
 
-// SetConsumerListenerID sets the "consumer_listener" edge to the Listener entity by id.
-func (m *ApprovalMutation) SetConsumerListenerID(id int) {
-	m.consumer_listener = &id
-}
-
-// ClearConsumerListener clears the "consumer_listener" edge to the Listener entity.
-func (m *ApprovalMutation) ClearConsumerListener() {
-	m.clearedconsumer_listener = true
-}
-
-// ConsumerListenerCleared reports if the "consumer_listener" edge to the Listener entity was cleared.
-func (m *ApprovalMutation) ConsumerListenerCleared() bool {
-	return m.clearedconsumer_listener
-}
-
-// ConsumerListenerID returns the "consumer_listener" edge ID in the mutation.
-func (m *ApprovalMutation) ConsumerListenerID() (id int, exists bool) {
-	if m.consumer_listener != nil {
-		return *m.consumer_listener, true
-	}
-	return
-}
-
-// ConsumerListenerIDs returns the "consumer_listener" edge IDs in the mutation.
-// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
-// ConsumerListenerID instead. It exists only for internal usage by the builders.
-func (m *ApprovalMutation) ConsumerListenerIDs() (ids []int) {
-	if id := m.consumer_listener; id != nil {
-		ids = append(ids, *id)
-	}
-	return
-}
-
-// ResetConsumerListener resets all changes to the "consumer_listener" edge.
-func (m *ApprovalMutation) ResetConsumerListener() {
-	m.consumer_listener = nil
-	m.clearedconsumer_listener = false
-}
-
 // Where appends a list predicates to the ApprovalMutation builder.
 func (m *ApprovalMutation) Where(ps ...predicate.Approval) {
 	m.predicates = append(m.predicates, ps...)
@@ -13092,7 +13051,7 @@ func (m *ApprovalMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *ApprovalMutation) AddedEdges() []string {
-	edges := make([]string, 0, 6)
+	edges := make([]string, 0, 5)
 	if m.api_subscription != nil {
 		edges = append(edges, approval.EdgeAPISubscription)
 	}
@@ -13107,9 +13066,6 @@ func (m *ApprovalMutation) AddedEdges() []string {
 	}
 	if m.listener != nil {
 		edges = append(edges, approval.EdgeListener)
-	}
-	if m.consumer_listener != nil {
-		edges = append(edges, approval.EdgeConsumerListener)
 	}
 	return edges
 }
@@ -13138,17 +13094,13 @@ func (m *ApprovalMutation) AddedIDs(name string) []ent.Value {
 		if id := m.listener; id != nil {
 			return []ent.Value{*id}
 		}
-	case approval.EdgeConsumerListener:
-		if id := m.consumer_listener; id != nil {
-			return []ent.Value{*id}
-		}
 	}
 	return nil
 }
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *ApprovalMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 6)
+	edges := make([]string, 0, 5)
 	return edges
 }
 
@@ -13160,7 +13112,7 @@ func (m *ApprovalMutation) RemovedIDs(name string) []ent.Value {
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *ApprovalMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 6)
+	edges := make([]string, 0, 5)
 	if m.clearedapi_subscription {
 		edges = append(edges, approval.EdgeAPISubscription)
 	}
@@ -13175,9 +13127,6 @@ func (m *ApprovalMutation) ClearedEdges() []string {
 	}
 	if m.clearedlistener {
 		edges = append(edges, approval.EdgeListener)
-	}
-	if m.clearedconsumer_listener {
-		edges = append(edges, approval.EdgeConsumerListener)
 	}
 	return edges
 }
@@ -13196,8 +13145,6 @@ func (m *ApprovalMutation) EdgeCleared(name string) bool {
 		return m.clearedagentic_subscription
 	case approval.EdgeListener:
 		return m.clearedlistener
-	case approval.EdgeConsumerListener:
-		return m.clearedconsumer_listener
 	}
 	return false
 }
@@ -13221,9 +13168,6 @@ func (m *ApprovalMutation) ClearEdge(name string) error {
 	case approval.EdgeListener:
 		m.ClearListener()
 		return nil
-	case approval.EdgeConsumerListener:
-		m.ClearConsumerListener()
-		return nil
 	}
 	return fmt.Errorf("unknown Approval unique edge %s", name)
 }
@@ -13246,9 +13190,6 @@ func (m *ApprovalMutation) ResetEdge(name string) error {
 		return nil
 	case approval.EdgeListener:
 		m.ResetListener()
-		return nil
-	case approval.EdgeConsumerListener:
-		m.ResetConsumerListener()
 		return nil
 	}
 	return fmt.Errorf("unknown Approval edge %s", name)
@@ -23336,10 +23277,9 @@ type ListenerMutation struct {
 	clearedsubscription       bool
 	exposure                  *int
 	clearedexposure           bool
-	provider_approval         *int
-	clearedprovider_approval  bool
-	consumer_approval         *int
-	clearedconsumer_approval  bool
+	approvals                 map[int]struct{}
+	removedapprovals          map[int]struct{}
+	clearedapprovals          bool
 	approval_requests         map[int]struct{}
 	removedapproval_requests  map[int]struct{}
 	clearedapproval_requests  bool
@@ -24132,82 +24072,58 @@ func (m *ListenerMutation) ResetExposure() {
 	m.clearedexposure = false
 }
 
-// SetProviderApprovalID sets the "provider_approval" edge to the Approval entity by id.
-func (m *ListenerMutation) SetProviderApprovalID(id int) {
-	m.provider_approval = &id
+// AddApprovalIDs adds the "approvals" edge to the Approval entity by ids.
+func (m *ListenerMutation) AddApprovalIDs(ids ...int) {
+	if m.approvals == nil {
+		m.approvals = make(map[int]struct{})
+	}
+	for i := range ids {
+		m.approvals[ids[i]] = struct{}{}
+	}
 }
 
-// ClearProviderApproval clears the "provider_approval" edge to the Approval entity.
-func (m *ListenerMutation) ClearProviderApproval() {
-	m.clearedprovider_approval = true
+// ClearApprovals clears the "approvals" edge to the Approval entity.
+func (m *ListenerMutation) ClearApprovals() {
+	m.clearedapprovals = true
 }
 
-// ProviderApprovalCleared reports if the "provider_approval" edge to the Approval entity was cleared.
-func (m *ListenerMutation) ProviderApprovalCleared() bool {
-	return m.clearedprovider_approval
+// ApprovalsCleared reports if the "approvals" edge to the Approval entity was cleared.
+func (m *ListenerMutation) ApprovalsCleared() bool {
+	return m.clearedapprovals
 }
 
-// ProviderApprovalID returns the "provider_approval" edge ID in the mutation.
-func (m *ListenerMutation) ProviderApprovalID() (id int, exists bool) {
-	if m.provider_approval != nil {
-		return *m.provider_approval, true
+// RemoveApprovalIDs removes the "approvals" edge to the Approval entity by IDs.
+func (m *ListenerMutation) RemoveApprovalIDs(ids ...int) {
+	if m.removedapprovals == nil {
+		m.removedapprovals = make(map[int]struct{})
+	}
+	for i := range ids {
+		delete(m.approvals, ids[i])
+		m.removedapprovals[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedApprovals returns the removed IDs of the "approvals" edge to the Approval entity.
+func (m *ListenerMutation) RemovedApprovalsIDs() (ids []int) {
+	for id := range m.removedapprovals {
+		ids = append(ids, id)
 	}
 	return
 }
 
-// ProviderApprovalIDs returns the "provider_approval" edge IDs in the mutation.
-// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
-// ProviderApprovalID instead. It exists only for internal usage by the builders.
-func (m *ListenerMutation) ProviderApprovalIDs() (ids []int) {
-	if id := m.provider_approval; id != nil {
-		ids = append(ids, *id)
+// ApprovalsIDs returns the "approvals" edge IDs in the mutation.
+func (m *ListenerMutation) ApprovalsIDs() (ids []int) {
+	for id := range m.approvals {
+		ids = append(ids, id)
 	}
 	return
 }
 
-// ResetProviderApproval resets all changes to the "provider_approval" edge.
-func (m *ListenerMutation) ResetProviderApproval() {
-	m.provider_approval = nil
-	m.clearedprovider_approval = false
-}
-
-// SetConsumerApprovalID sets the "consumer_approval" edge to the Approval entity by id.
-func (m *ListenerMutation) SetConsumerApprovalID(id int) {
-	m.consumer_approval = &id
-}
-
-// ClearConsumerApproval clears the "consumer_approval" edge to the Approval entity.
-func (m *ListenerMutation) ClearConsumerApproval() {
-	m.clearedconsumer_approval = true
-}
-
-// ConsumerApprovalCleared reports if the "consumer_approval" edge to the Approval entity was cleared.
-func (m *ListenerMutation) ConsumerApprovalCleared() bool {
-	return m.clearedconsumer_approval
-}
-
-// ConsumerApprovalID returns the "consumer_approval" edge ID in the mutation.
-func (m *ListenerMutation) ConsumerApprovalID() (id int, exists bool) {
-	if m.consumer_approval != nil {
-		return *m.consumer_approval, true
-	}
-	return
-}
-
-// ConsumerApprovalIDs returns the "consumer_approval" edge IDs in the mutation.
-// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
-// ConsumerApprovalID instead. It exists only for internal usage by the builders.
-func (m *ListenerMutation) ConsumerApprovalIDs() (ids []int) {
-	if id := m.consumer_approval; id != nil {
-		ids = append(ids, *id)
-	}
-	return
-}
-
-// ResetConsumerApproval resets all changes to the "consumer_approval" edge.
-func (m *ListenerMutation) ResetConsumerApproval() {
-	m.consumer_approval = nil
-	m.clearedconsumer_approval = false
+// ResetApprovals resets all changes to the "approvals" edge.
+func (m *ListenerMutation) ResetApprovals() {
+	m.approvals = nil
+	m.clearedapprovals = false
+	m.removedapprovals = nil
 }
 
 // AddApprovalRequestIDs adds the "approval_requests" edge to the ApprovalRequest entity by ids.
@@ -24651,7 +24567,7 @@ func (m *ListenerMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *ListenerMutation) AddedEdges() []string {
-	edges := make([]string, 0, 6)
+	edges := make([]string, 0, 5)
 	if m.application != nil {
 		edges = append(edges, listener.EdgeApplication)
 	}
@@ -24661,11 +24577,8 @@ func (m *ListenerMutation) AddedEdges() []string {
 	if m.exposure != nil {
 		edges = append(edges, listener.EdgeExposure)
 	}
-	if m.provider_approval != nil {
-		edges = append(edges, listener.EdgeProviderApproval)
-	}
-	if m.consumer_approval != nil {
-		edges = append(edges, listener.EdgeConsumerApproval)
+	if m.approvals != nil {
+		edges = append(edges, listener.EdgeApprovals)
 	}
 	if m.approval_requests != nil {
 		edges = append(edges, listener.EdgeApprovalRequests)
@@ -24689,14 +24602,12 @@ func (m *ListenerMutation) AddedIDs(name string) []ent.Value {
 		if id := m.exposure; id != nil {
 			return []ent.Value{*id}
 		}
-	case listener.EdgeProviderApproval:
-		if id := m.provider_approval; id != nil {
-			return []ent.Value{*id}
+	case listener.EdgeApprovals:
+		ids := make([]ent.Value, 0, len(m.approvals))
+		for id := range m.approvals {
+			ids = append(ids, id)
 		}
-	case listener.EdgeConsumerApproval:
-		if id := m.consumer_approval; id != nil {
-			return []ent.Value{*id}
-		}
+		return ids
 	case listener.EdgeApprovalRequests:
 		ids := make([]ent.Value, 0, len(m.approval_requests))
 		for id := range m.approval_requests {
@@ -24709,7 +24620,10 @@ func (m *ListenerMutation) AddedIDs(name string) []ent.Value {
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *ListenerMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 6)
+	edges := make([]string, 0, 5)
+	if m.removedapprovals != nil {
+		edges = append(edges, listener.EdgeApprovals)
+	}
 	if m.removedapproval_requests != nil {
 		edges = append(edges, listener.EdgeApprovalRequests)
 	}
@@ -24720,6 +24634,12 @@ func (m *ListenerMutation) RemovedEdges() []string {
 // the given name in this mutation.
 func (m *ListenerMutation) RemovedIDs(name string) []ent.Value {
 	switch name {
+	case listener.EdgeApprovals:
+		ids := make([]ent.Value, 0, len(m.removedapprovals))
+		for id := range m.removedapprovals {
+			ids = append(ids, id)
+		}
+		return ids
 	case listener.EdgeApprovalRequests:
 		ids := make([]ent.Value, 0, len(m.removedapproval_requests))
 		for id := range m.removedapproval_requests {
@@ -24732,7 +24652,7 @@ func (m *ListenerMutation) RemovedIDs(name string) []ent.Value {
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *ListenerMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 6)
+	edges := make([]string, 0, 5)
 	if m.clearedapplication {
 		edges = append(edges, listener.EdgeApplication)
 	}
@@ -24742,11 +24662,8 @@ func (m *ListenerMutation) ClearedEdges() []string {
 	if m.clearedexposure {
 		edges = append(edges, listener.EdgeExposure)
 	}
-	if m.clearedprovider_approval {
-		edges = append(edges, listener.EdgeProviderApproval)
-	}
-	if m.clearedconsumer_approval {
-		edges = append(edges, listener.EdgeConsumerApproval)
+	if m.clearedapprovals {
+		edges = append(edges, listener.EdgeApprovals)
 	}
 	if m.clearedapproval_requests {
 		edges = append(edges, listener.EdgeApprovalRequests)
@@ -24764,10 +24681,8 @@ func (m *ListenerMutation) EdgeCleared(name string) bool {
 		return m.clearedsubscription
 	case listener.EdgeExposure:
 		return m.clearedexposure
-	case listener.EdgeProviderApproval:
-		return m.clearedprovider_approval
-	case listener.EdgeConsumerApproval:
-		return m.clearedconsumer_approval
+	case listener.EdgeApprovals:
+		return m.clearedapprovals
 	case listener.EdgeApprovalRequests:
 		return m.clearedapproval_requests
 	}
@@ -24787,12 +24702,6 @@ func (m *ListenerMutation) ClearEdge(name string) error {
 	case listener.EdgeExposure:
 		m.ClearExposure()
 		return nil
-	case listener.EdgeProviderApproval:
-		m.ClearProviderApproval()
-		return nil
-	case listener.EdgeConsumerApproval:
-		m.ClearConsumerApproval()
-		return nil
 	}
 	return fmt.Errorf("unknown Listener unique edge %s", name)
 }
@@ -24810,11 +24719,8 @@ func (m *ListenerMutation) ResetEdge(name string) error {
 	case listener.EdgeExposure:
 		m.ResetExposure()
 		return nil
-	case listener.EdgeProviderApproval:
-		m.ResetProviderApproval()
-		return nil
-	case listener.EdgeConsumerApproval:
-		m.ResetConsumerApproval()
+	case listener.EdgeApprovals:
+		m.ResetApprovals()
 		return nil
 	case listener.EdgeApprovalRequests:
 		m.ResetApprovalRequests()

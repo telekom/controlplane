@@ -216,7 +216,7 @@ var _ = Describe("Approval Repository", func() {
 	}
 
 	Describe("Upsert", func() {
-		It("attaches scoped provider and consumer approvals to separate Listener edges", func() {
+		It("attaches provider and consumer approvals to the Listener approvals edge", func() {
 			app, err := client.Application.Query().Where(entapplication.NameEQ("consumer-app")).Only(ctx)
 			Expect(err).NotTo(HaveOccurred())
 			exposure, err := client.ApiExposure.Query().Only(ctx)
@@ -248,13 +248,13 @@ var _ = Describe("Approval Repository", func() {
 			Expect(repo.Upsert(ctx, data)).To(Succeed())
 			consumer, err := client.Approval.Query().Where(entapproval.NameEQ(data.Meta.Name)).Only(ctx)
 			Expect(err).NotTo(HaveOccurred())
-			Expect(consumer.QueryConsumerListener().OnlyID(ctx)).To(Equal(first))
+			Expect(consumer.QueryListener().OnlyID(ctx)).To(Equal(first))
 			data.SubscriptionName = "second"
 			Expect(repo.Upsert(ctx, data)).To(Succeed())
 			consumer, err = client.Approval.Query().Where(entapproval.NameEQ(data.Meta.Name)).Only(ctx)
 			Expect(err).NotTo(HaveOccurred())
-			Expect(consumer.QueryConsumerListener().OnlyID(ctx)).To(Equal(second))
-			count, err := client.Listener.Query().Where(entlistener.NameEQ("first")).QueryConsumerApproval().Count(ctx)
+			Expect(consumer.QueryListener().OnlyID(ctx)).To(Equal(second))
+			count, err := client.Listener.Query().Where(entlistener.NameEQ("first")).QueryApprovals().Where(entapproval.ActionEQ("listen-consumer")).Count(ctx)
 			Expect(err).NotTo(HaveOccurred())
 			Expect(count).To(Equal(0))
 			data.ApprovalKey = "provider"
@@ -263,7 +263,7 @@ var _ = Describe("Approval Repository", func() {
 			consumer, err = client.Approval.Query().Where(entapproval.NameEQ(data.Meta.Name)).Only(ctx)
 			Expect(err).NotTo(HaveOccurred())
 			Expect(consumer.QueryListener().OnlyID(ctx)).To(Equal(second))
-			Expect(consumer.QueryConsumerListener().Exist(ctx)).To(BeFalse())
+			Expect(consumer.Action).To(Equal("listen-provider"))
 			data.TargetKind = approval.TargetKindAPISubscription
 			data.Action = "subscribe"
 			data.SubscriptionNamespace = "prod--platform--narvi"
@@ -272,7 +272,6 @@ var _ = Describe("Approval Repository", func() {
 			consumer, err = client.Approval.Query().Where(entapproval.NameEQ(data.Meta.Name)).Only(ctx)
 			Expect(err).NotTo(HaveOccurred())
 			Expect(consumer.QueryAPISubscription().OnlyID(ctx)).To(Equal(subID))
-			Expect(consumer.QueryConsumerListener().Exist(ctx)).To(BeFalse())
 			Expect(consumer.QueryListener().Exist(ctx)).To(BeFalse())
 
 			agenticSub, err := client.AgenticSubscription.Create().SetBasePath("/agentic/v1/my-agent").
@@ -293,11 +292,8 @@ var _ = Describe("Approval Repository", func() {
 				Expect(err).NotTo(HaveOccurred())
 				Expect(consumer.QueryAgenticSubscription().Exist(ctx)).To(BeFalse())
 				Expect(consumer.QueryAPISubscription().Exist(ctx)).To(BeFalse())
-				if gate == "provider" {
-					Expect(consumer.QueryListener().OnlyID(ctx)).To(Equal(second))
-				} else {
-					Expect(consumer.QueryConsumerListener().OnlyID(ctx)).To(Equal(second))
-				}
+				Expect(consumer.QueryListener().OnlyID(ctx)).To(Equal(second))
+				Expect(consumer.Action).To(Equal("listen-" + gate))
 				data.TargetKind = approval.TargetKindAgenticSubscription
 				data.SubscriptionName = "agentic-sub"
 				data.Action = "subscribe"
@@ -306,7 +302,6 @@ var _ = Describe("Approval Repository", func() {
 				Expect(err).NotTo(HaveOccurred())
 				Expect(consumer.QueryAgenticSubscription().OnlyID(ctx)).To(Equal(agenticSub.ID))
 				Expect(consumer.QueryListener().Exist(ctx)).To(BeFalse())
-				Expect(consumer.QueryConsumerListener().Exist(ctx)).To(BeFalse())
 			}
 		})
 
@@ -346,8 +341,8 @@ var _ = Describe("Approval Repository", func() {
 			count, err := client.Approval.Query().Count(ctx)
 			Expect(err).NotTo(HaveOccurred())
 			Expect(count).To(Equal(1))
-			Expect(listener.QueryProviderApproval().OnlyID(ctx)).To(BeNumerically(">", 0))
-			owner, err := listener.QueryProviderApproval().Only(ctx)
+			Expect(listener.QueryApprovals().Where(entapproval.ActionEQ("listen-provider")).OnlyID(ctx)).To(BeNumerically(">", 0))
+			owner, err := listener.QueryApprovals().Where(entapproval.ActionEQ("listen-provider")).Only(ctx)
 			Expect(err).NotTo(HaveOccurred())
 			Expect(owner.Name).To(Equal("first-provider"))
 			cache.Wait()

@@ -66,8 +66,6 @@ const (
 	EdgeAgenticSubscription = "agentic_subscription"
 	// EdgeListener holds the string denoting the listener edge name in mutations.
 	EdgeListener = "listener"
-	// EdgeConsumerListener holds the string denoting the consumer_listener edge name in mutations.
-	EdgeConsumerListener = "consumer_listener"
 	// Table holds the table name of the approval in the database.
 	Table = "approvals"
 	// APISubscriptionTable is the table that holds the api_subscription relation/edge.
@@ -104,14 +102,7 @@ const (
 	// It exists in this package in order to avoid circular dependency with the "listener" package.
 	ListenerInverseTable = "listeners"
 	// ListenerColumn is the table column denoting the listener relation/edge.
-	ListenerColumn = "listener_provider_approval"
-	// ConsumerListenerTable is the table that holds the consumer_listener relation/edge.
-	ConsumerListenerTable = "approvals"
-	// ConsumerListenerInverseTable is the table name for the Listener entity.
-	// It exists in this package in order to avoid circular dependency with the "listener" package.
-	ConsumerListenerInverseTable = "listeners"
-	// ConsumerListenerColumn is the table column denoting the consumer_listener relation/edge.
-	ConsumerListenerColumn = "listener_consumer_approval"
+	ListenerColumn = "listener_approvals"
 )
 
 // Columns holds all SQL columns for approval fields.
@@ -143,8 +134,7 @@ var ForeignKeys = []string{
 	"api_subscription_approval",
 	"event_subscription_approval",
 	"file_subscription_approval",
-	"listener_provider_approval",
-	"listener_consumer_approval",
+	"listener_approvals",
 }
 
 // ValidColumn reports if the column name is valid (part of the table columns).
@@ -372,13 +362,6 @@ func ByListenerField(field string, opts ...sql.OrderTermOption) OrderOption {
 		sqlgraph.OrderByNeighborTerms(s, newListenerStep(), sql.OrderByField(field, opts...))
 	}
 }
-
-// ByConsumerListenerField orders the results by consumer_listener field.
-func ByConsumerListenerField(field string, opts ...sql.OrderTermOption) OrderOption {
-	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborTerms(s, newConsumerListenerStep(), sql.OrderByField(field, opts...))
-	}
-}
 func newAPISubscriptionStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
@@ -411,14 +394,7 @@ func newListenerStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(ListenerInverseTable, FieldID),
-		sqlgraph.Edge(sqlgraph.O2O, true, ListenerTable, ListenerColumn),
-	)
-}
-func newConsumerListenerStep() *sqlgraph.Step {
-	return sqlgraph.NewStep(
-		sqlgraph.From(Table, FieldID),
-		sqlgraph.To(ConsumerListenerInverseTable, FieldID),
-		sqlgraph.Edge(sqlgraph.O2O, true, ConsumerListenerTable, ConsumerListenerColumn),
+		sqlgraph.Edge(sqlgraph.M2O, true, ListenerTable, ListenerColumn),
 	)
 }
 

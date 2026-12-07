@@ -3565,6 +3565,52 @@ func (ec *executionContext) fieldContext_ListenerInfo_approved(_ context.Context
 	return graphql.NewScalarFieldContext("ListenerInfo", field, false, false, errors.New("field of type Boolean does not have child fields"))
 }
 
+func (ec *executionContext) _ListenerInfo_providerApprovalState(ctx context.Context, field graphql.CollectedField, obj *model.ListenerInfo) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_ListenerInfo_providerApprovalState(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.ProviderApprovalState, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *approval.State) graphql.Marshaler {
+			return ec.marshalOApprovalState2ᚖgithubᚗcomᚋtelekomᚋcontrolplaneᚋcontrolplaneᚑapiᚋentᚋapprovalᚐState(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_ListenerInfo_providerApprovalState(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("ListenerInfo", field, false, false, errors.New("field of type ApprovalState does not have child fields"))
+}
+
+func (ec *executionContext) _ListenerInfo_consumerApprovalState(ctx context.Context, field graphql.CollectedField, obj *model.ListenerInfo) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_ListenerInfo_consumerApprovalState(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.ConsumerApprovalState, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *approval.State) graphql.Marshaler {
+			return ec.marshalOApprovalState2ᚖgithubᚗcomᚋtelekomᚋcontrolplaneᚋcontrolplaneᚑapiᚋentᚋapprovalᚐState(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_ListenerInfo_consumerApprovalState(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("ListenerInfo", field, false, false, errors.New("field of type ApprovalState does not have child fields"))
+}
+
 func (ec *executionContext) _ListenerInfo_application(ctx context.Context, field graphql.CollectedField, obj *model.ListenerInfo) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -7455,6 +7501,16 @@ func (ec *executionContext) _ListenerInfo(ctx context.Context, sel ast.Selection
 		case "approved":
 			out.Values[i] = ec._ListenerInfo_approved(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "providerApprovalState":
+			out.Values[i] = ec._ListenerInfo_providerApprovalState(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		case "consumerApprovalState":
+			out.Values[i] = ec._ListenerInfo_consumerApprovalState(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
 				out.Invalids++
 			}
 		case "application":

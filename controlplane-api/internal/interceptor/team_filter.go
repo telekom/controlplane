@@ -138,7 +138,6 @@ func TeamFilterInterceptor() ent.Interceptor {
 						),
 					),
 					approval.HasListenerWith(listenerVisibleToTeam),
-					approval.HasConsumerListenerWith(listenerVisibleToTeam),
 				))
 
 			case *entgen.ApprovalRequestQuery:

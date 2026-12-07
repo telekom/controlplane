@@ -3495,28 +3495,6 @@ func (_q *ListenerQuery) collectField(ctx context.Context, oneNode bool, opCtx *
 	)
 	for _, field := range graphql.CollectFields(opCtx, collected.Selections, satisfies) {
 		switch field.Name {
-
-		case "providerApproval":
-			var (
-				alias = field.Alias
-				path  = append(path, alias)
-				query = (&ApprovalClient{config: _q.config}).Query()
-			)
-			if err := query.collectField(ctx, oneNode, opCtx, field, path, mayAddCondition(satisfies, approvalImplementors)...); err != nil {
-				return err
-			}
-			_q.withProviderApproval = query
-
-		case "consumerApproval":
-			var (
-				alias = field.Alias
-				path  = append(path, alias)
-				query = (&ApprovalClient{config: _q.config}).Query()
-			)
-			if err := query.collectField(ctx, oneNode, opCtx, field, path, mayAddCondition(satisfies, approvalImplementors)...); err != nil {
-				return err
-			}
-			_q.withConsumerApproval = query
 		case "createdAt":
 			if _, ok := fieldSeen[listener.FieldCreatedAt]; !ok {
 				selectedFields = append(selectedFields, listener.FieldCreatedAt)

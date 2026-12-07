@@ -72,12 +72,9 @@ func (Listener) Edges() []ent.Edge {
 			Ref("listeners").
 			Unique().
 			Annotations(entgql.Skip(entgql.SkipType | entgql.SkipWhereInput)),
-		edge.To("provider_approval", Approval.Type).
-			Unique().
-			Annotations(entgql.Skip(entgql.SkipWhereInput), entsql.OnDelete(entsql.Cascade)),
-		edge.To("consumer_approval", Approval.Type).
-			Unique().
-			Annotations(entgql.Skip(entgql.SkipWhereInput), entsql.OnDelete(entsql.Cascade)),
+		// One Approval per gate, distinguished by action like approval_requests.
+		edge.To("approvals", Approval.Type).
+			Annotations(entgql.Skip(entgql.SkipType), entsql.OnDelete(entsql.Cascade)),
 		edge.To("approval_requests", ApprovalRequest.Type).
 			Annotations(entgql.Skip(entgql.SkipType|entgql.SkipWhereInput), entsql.OnDelete(entsql.Cascade)),
 	}

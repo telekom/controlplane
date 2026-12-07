@@ -135,8 +135,7 @@ erDiagram
     AgenticSubscription ||--o| ApprovalRequest : "has"
     ApiSubscription |o--o{ Listener : "consumed by"
     ApiExposure |o--o{ Listener : "provided by"
-    Listener ||--o| Approval : "provider approval"
-    Listener ||--o| Approval : "consumer approval"
+    Listener ||--o{ Approval : "has (one per gate)"
     Listener ||--o{ ApprovalRequest : "has"
 ```
 
@@ -233,7 +232,7 @@ For Listeners and their approvals and approval requests, isolation uses an **OR*
 
 `Listener.application` identifies the application that declared the Listener and receives captured events. `Listener.consumerRef` and `Listener.providerRef` hold the consumer and provider application and team names as declared on the Listener. `Listener.consumer` and `Listener.provider` resolve to the owners of the Listener's `subscription` and `exposure`, and are `null` without them. `Application.listeners` follows the listener-application relationship, not the consumer relationship.
 
-`ApiExposure.listeners` and `ApiSubscription.listeners` return only Listeners whose projected `Ready` condition is true. `Application.listeners` and top-level Listener queries include non-ready Listeners. API-specific values such as `apiBasePath`, `requestFilter`, and `responseFilter` are flat Listener fields. `approved` is true only when both the provider and consumer approvals are granted. `providerApproval` and `consumerApproval` expose the separate decisions. Monitoring state is not stored or exposed; clients derive it from projected state.
+`ApiExposure.listeners` and `ApiSubscription.listeners` return only Listeners whose projected `Ready` condition is true. `Application.listeners` and top-level Listener queries include non-ready Listeners. API-specific values such as `apiBasePath`, `requestFilter`, and `responseFilter` are flat Listener fields. Each gate is a separate `Approval` and `ApprovalRequest`, distinguished by `action` (`listen-provider` or `listen-consumer`). `providerApprovalState` and `consumerApprovalState` report the state of each gate: the `Approval` state, else the state of the newest `ApprovalRequest`, or `null` when nothing has been requested. They are also available on `ListenerInfo`. `approved` is true only when both gate Approvals are granted. Monitoring state is not stored or exposed; clients derive it from projected state.
 
 #### Cross-Tenant Safety
 

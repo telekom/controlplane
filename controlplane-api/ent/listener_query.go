@@ -35,12 +35,12 @@ type ListenerQuery struct {
 	withApplication           *ApplicationQuery
 	withSubscription          *ApiSubscriptionQuery
 	withExposure              *ApiExposureQuery
-	withProviderApproval      *ApprovalQuery
-	withConsumerApproval      *ApprovalQuery
+	withApprovals             *ApprovalQuery
 	withApprovalRequests      *ApprovalRequestQuery
 	withFKs                   bool
 	modifiers                 []func(*sql.Selector)
 	loadTotal                 []func(context.Context, []*Listener) error
+	withNamedApprovals        map[string]*ApprovalQuery
 	withNamedApprovalRequests map[string]*ApprovalRequestQuery
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
@@ -144,8 +144,8 @@ func (_q *ListenerQuery) QueryExposure() *ApiExposureQuery {
 	return query
 }
 
-// QueryProviderApproval chains the current query on the "provider_approval" edge.
-func (_q *ListenerQuery) QueryProviderApproval() *ApprovalQuery {
+// QueryApprovals chains the current query on the "approvals" edge.
+func (_q *ListenerQuery) QueryApprovals() *ApprovalQuery {
 	query := (&ApprovalClient{config: _q.config}).Query()
 	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
@@ -158,29 +158,7 @@ func (_q *ListenerQuery) QueryProviderApproval() *ApprovalQuery {
 		step := sqlgraph.NewStep(
 			sqlgraph.From(listener.Table, listener.FieldID, selector),
 			sqlgraph.To(approval.Table, approval.FieldID),
-			sqlgraph.Edge(sqlgraph.O2O, false, listener.ProviderApprovalTable, listener.ProviderApprovalColumn),
-		)
-		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
-		return fromU, nil
-	}
-	return query
-}
-
-// QueryConsumerApproval chains the current query on the "consumer_approval" edge.
-func (_q *ListenerQuery) QueryConsumerApproval() *ApprovalQuery {
-	query := (&ApprovalClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
-		if err := _q.prepareQuery(ctx); err != nil {
-			return nil, err
-		}
-		selector := _q.sqlQuery(ctx)
-		if err := selector.Err(); err != nil {
-			return nil, err
-		}
-		step := sqlgraph.NewStep(
-			sqlgraph.From(listener.Table, listener.FieldID, selector),
-			sqlgraph.To(approval.Table, approval.FieldID),
-			sqlgraph.Edge(sqlgraph.O2O, false, listener.ConsumerApprovalTable, listener.ConsumerApprovalColumn),
+			sqlgraph.Edge(sqlgraph.O2M, false, listener.ApprovalsTable, listener.ApprovalsColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -405,8 +383,7 @@ func (_q *ListenerQuery) Clone() *ListenerQuery {
 		withApplication:      _q.withApplication.Clone(),
 		withSubscription:     _q.withSubscription.Clone(),
 		withExposure:         _q.withExposure.Clone(),
-		withProviderApproval: _q.withProviderApproval.Clone(),
-		withConsumerApproval: _q.withConsumerApproval.Clone(),
+		withApprovals:        _q.withApprovals.Clone(),
 		withApprovalRequests: _q.withApprovalRequests.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
@@ -447,25 +424,14 @@ func (_q *ListenerQuery) WithExposure(opts ...func(*ApiExposureQuery)) *Listener
 	return _q
 }
 
-// WithProviderApproval tells the query-builder to eager-load the nodes that are connected to
-// the "provider_approval" edge. The optional arguments are used to configure the query builder of the edge.
-func (_q *ListenerQuery) WithProviderApproval(opts ...func(*ApprovalQuery)) *ListenerQuery {
+// WithApprovals tells the query-builder to eager-load the nodes that are connected to
+// the "approvals" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *ListenerQuery) WithApprovals(opts ...func(*ApprovalQuery)) *ListenerQuery {
 	query := (&ApprovalClient{config: _q.config}).Query()
 	for _, opt := range opts {
 		opt(query)
 	}
-	_q.withProviderApproval = query
-	return _q
-}
-
-// WithConsumerApproval tells the query-builder to eager-load the nodes that are connected to
-// the "consumer_approval" edge. The optional arguments are used to configure the query builder of the edge.
-func (_q *ListenerQuery) WithConsumerApproval(opts ...func(*ApprovalQuery)) *ListenerQuery {
-	query := (&ApprovalClient{config: _q.config}).Query()
-	for _, opt := range opts {
-		opt(query)
-	}
-	_q.withConsumerApproval = query
+	_q.withApprovals = query
 	return _q
 }
 
@@ -565,12 +531,11 @@ func (_q *ListenerQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Lis
 		nodes       = []*Listener{}
 		withFKs     = _q.withFKs
 		_spec       = _q.querySpec()
-		loadedTypes = [6]bool{
+		loadedTypes = [5]bool{
 			_q.withApplication != nil,
 			_q.withSubscription != nil,
 			_q.withExposure != nil,
-			_q.withProviderApproval != nil,
-			_q.withConsumerApproval != nil,
+			_q.withApprovals != nil,
 			_q.withApprovalRequests != nil,
 		}
 	)
@@ -619,15 +584,10 @@ func (_q *ListenerQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Lis
 			return nil, err
 		}
 	}
-	if query := _q.withProviderApproval; query != nil {
-		if err := _q.loadProviderApproval(ctx, query, nodes, nil,
-			func(n *Listener, e *Approval) { n.Edges.ProviderApproval = e }); err != nil {
-			return nil, err
-		}
-	}
-	if query := _q.withConsumerApproval; query != nil {
-		if err := _q.loadConsumerApproval(ctx, query, nodes, nil,
-			func(n *Listener, e *Approval) { n.Edges.ConsumerApproval = e }); err != nil {
+	if query := _q.withApprovals; query != nil {
+		if err := _q.loadApprovals(ctx, query, nodes,
+			func(n *Listener) { n.Edges.Approvals = []*Approval{} },
+			func(n *Listener, e *Approval) { n.Edges.Approvals = append(n.Edges.Approvals, e) }); err != nil {
 			return nil, err
 		}
 	}
@@ -635,6 +595,13 @@ func (_q *ListenerQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Lis
 		if err := _q.loadApprovalRequests(ctx, query, nodes,
 			func(n *Listener) { n.Edges.ApprovalRequests = []*ApprovalRequest{} },
 			func(n *Listener, e *ApprovalRequest) { n.Edges.ApprovalRequests = append(n.Edges.ApprovalRequests, e) }); err != nil {
+			return nil, err
+		}
+	}
+	for name, query := range _q.withNamedApprovals {
+		if err := _q.loadApprovals(ctx, query, nodes,
+			func(n *Listener) { n.appendNamedApprovals(name) },
+			func(n *Listener, e *Approval) { n.appendNamedApprovals(name, e) }); err != nil {
 			return nil, err
 		}
 	}
@@ -749,57 +716,32 @@ func (_q *ListenerQuery) loadExposure(ctx context.Context, query *ApiExposureQue
 	}
 	return nil
 }
-func (_q *ListenerQuery) loadProviderApproval(ctx context.Context, query *ApprovalQuery, nodes []*Listener, init func(*Listener), assign func(*Listener, *Approval)) error {
+func (_q *ListenerQuery) loadApprovals(ctx context.Context, query *ApprovalQuery, nodes []*Listener, init func(*Listener), assign func(*Listener, *Approval)) error {
 	fks := make([]driver.Value, 0, len(nodes))
 	nodeids := make(map[int]*Listener)
 	for i := range nodes {
 		fks = append(fks, nodes[i].ID)
 		nodeids[nodes[i].ID] = nodes[i]
+		if init != nil {
+			init(nodes[i])
+		}
 	}
 	query.withFKs = true
 	query.Where(predicate.Approval(func(s *sql.Selector) {
-		s.Where(sql.InValues(s.C(listener.ProviderApprovalColumn), fks...))
+		s.Where(sql.InValues(s.C(listener.ApprovalsColumn), fks...))
 	}))
 	neighbors, err := query.All(ctx)
 	if err != nil {
 		return err
 	}
 	for _, n := range neighbors {
-		fk := n.listener_provider_approval
+		fk := n.listener_approvals
 		if fk == nil {
-			return fmt.Errorf(`foreign-key "listener_provider_approval" is nil for node %v`, n.ID)
+			return fmt.Errorf(`foreign-key "listener_approvals" is nil for node %v`, n.ID)
 		}
 		node, ok := nodeids[*fk]
 		if !ok {
-			return fmt.Errorf(`unexpected referenced foreign-key "listener_provider_approval" returned %v for node %v`, *fk, n.ID)
-		}
-		assign(node, n)
-	}
-	return nil
-}
-func (_q *ListenerQuery) loadConsumerApproval(ctx context.Context, query *ApprovalQuery, nodes []*Listener, init func(*Listener), assign func(*Listener, *Approval)) error {
-	fks := make([]driver.Value, 0, len(nodes))
-	nodeids := make(map[int]*Listener)
-	for i := range nodes {
-		fks = append(fks, nodes[i].ID)
-		nodeids[nodes[i].ID] = nodes[i]
-	}
-	query.withFKs = true
-	query.Where(predicate.Approval(func(s *sql.Selector) {
-		s.Where(sql.InValues(s.C(listener.ConsumerApprovalColumn), fks...))
-	}))
-	neighbors, err := query.All(ctx)
-	if err != nil {
-		return err
-	}
-	for _, n := range neighbors {
-		fk := n.listener_consumer_approval
-		if fk == nil {
-			return fmt.Errorf(`foreign-key "listener_consumer_approval" is nil for node %v`, n.ID)
-		}
-		node, ok := nodeids[*fk]
-		if !ok {
-			return fmt.Errorf(`unexpected referenced foreign-key "listener_consumer_approval" returned %v for node %v`, *fk, n.ID)
+			return fmt.Errorf(`unexpected referenced foreign-key "listener_approvals" returned %v for node %v`, *fk, n.ID)
 		}
 		assign(node, n)
 	}
@@ -919,6 +861,20 @@ func (_q *ListenerQuery) sqlQuery(ctx context.Context) *sql.Selector {
 		selector.Limit(*limit)
 	}
 	return selector
+}
+
+// WithNamedApprovals tells the query-builder to eager-load the nodes that are connected to the "approvals"
+// edge with the given name. The optional arguments are used to configure the query builder of the edge.
+func (_q *ListenerQuery) WithNamedApprovals(name string, opts ...func(*ApprovalQuery)) *ListenerQuery {
+	query := (&ApprovalClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	if _q.withNamedApprovals == nil {
+		_q.withNamedApprovals = make(map[string]*ApprovalQuery)
+	}
+	_q.withNamedApprovals[name] = query
+	return _q
 }
 
 // WithNamedApprovalRequests tells the query-builder to eager-load the nodes that are connected to the "approval_requests"

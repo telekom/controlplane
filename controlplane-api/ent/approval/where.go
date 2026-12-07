@@ -830,7 +830,7 @@ func HasListener() predicate.Approval {
 	return predicate.Approval(func(s *sql.Selector) {
 		step := sqlgraph.NewStep(
 			sqlgraph.From(Table, FieldID),
-			sqlgraph.Edge(sqlgraph.O2O, true, ListenerTable, ListenerColumn),
+			sqlgraph.Edge(sqlgraph.M2O, true, ListenerTable, ListenerColumn),
 		)
 		sqlgraph.HasNeighbors(s, step)
 	})
@@ -840,29 +840,6 @@ func HasListener() predicate.Approval {
 func HasListenerWith(preds ...predicate.Listener) predicate.Approval {
 	return predicate.Approval(func(s *sql.Selector) {
 		step := newListenerStep()
-		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
-			for _, p := range preds {
-				p(s)
-			}
-		})
-	})
-}
-
-// HasConsumerListener applies the HasEdge predicate on the "consumer_listener" edge.
-func HasConsumerListener() predicate.Approval {
-	return predicate.Approval(func(s *sql.Selector) {
-		step := sqlgraph.NewStep(
-			sqlgraph.From(Table, FieldID),
-			sqlgraph.Edge(sqlgraph.O2O, true, ConsumerListenerTable, ConsumerListenerColumn),
-		)
-		sqlgraph.HasNeighbors(s, step)
-	})
-}
-
-// HasConsumerListenerWith applies the HasEdge predicate on the "consumer_listener" edge with a given conditions (other predicates).
-func HasConsumerListenerWith(preds ...predicate.Listener) predicate.Approval {
-	return predicate.Approval(func(s *sql.Selector) {
-		step := newConsumerListenerStep()
 		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
 			for _, p := range preds {
 				p(s)

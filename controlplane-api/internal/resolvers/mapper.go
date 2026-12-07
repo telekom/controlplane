@@ -8,6 +8,7 @@ import (
 	"context"
 	"fmt"
 
+	approvalv1 "github.com/telekom/controlplane/approval/api/v1"
 	"github.com/telekom/controlplane/controlplane-api/ent"
 	"github.com/telekom/controlplane/controlplane-api/ent/approval"
 	entlistener "github.com/telekom/controlplane/controlplane-api/ent/listener"
@@ -208,6 +209,67 @@ func loadEdge[T any](ctx context.Context, loaded func() (T, error), query func(c
 	return query(ctx)
 }
 
+// Spectre sets the action of each Listener approval gate to "listen-" plus the gate's approval key.
+const listenerActionPrefix = "listen-"
+
+var (
+	listenerProviderAction = listenerActionPrefix + approvalv1.ApprovalKeyProvider
+	listenerConsumerAction = listenerActionPrefix + approvalv1.ApprovalKeyConsumer
+)
+
+// listenerGates holds the Approvals and ApprovalRequests of a Listener's two gates.
+type listenerGates struct {
+	approvals []*ent.Approval
+	requests  []*ent.ApprovalRequest
+}
+
+func loadListenerGates(ctx context.Context, l *ent.Listener) (listenerGates, error) {
+	approvals, err := loadEdge(ctx, l.Edges.ApprovalsOrErr, l.QueryApprovals().All)
+	if err != nil {
+		return listenerGates{}, fmt.Errorf("loading approvals for listener %d: %w", l.ID, err)
+	}
+	requests, err := loadEdge(ctx, l.Edges.ApprovalRequestsOrErr, l.QueryApprovalRequests().All)
+	if err != nil {
+		return listenerGates{}, fmt.Errorf("loading approval requests for listener %d: %w", l.ID, err)
+	}
+	return listenerGates{approvals: approvals, requests: requests}, nil
+}
+
+func (g listenerGates) approval(action string) *ent.Approval {
+	for _, a := range g.approvals {
+		if a.Action == action {
+			return a
+		}
+	}
+	return nil
+}
+
+// state returns the gate's Approval state, else the state of its newest
+// ApprovalRequest, or nil when no approval has been requested.
+func (g listenerGates) state(action string) *approval.State {
+	if a := g.approval(action); a != nil {
+		s := a.State
+		return &s
+	}
+	var newest *ent.ApprovalRequest
+	for _, r := range g.requests {
+		if r.Action == action && (newest == nil || r.ID > newest.ID) {
+			newest = r
+		}
+	}
+	if newest == nil {
+		return nil
+	}
+	s := approval.State(newest.State)
+	return &s
+}
+
+func (g listenerGates) approved() bool {
+	provider, consumer := g.approval(listenerProviderAction), g.approval(listenerConsumerAction)
+	return provider != nil && provider.State == approval.StateGranted &&
+		consumer != nil && consumer.State == approval.StateGranted
+}
+
 // listenerConsumer returns the owner of the Listener's API subscription, or nil without one.
 func listenerConsumer(ctx context.Context, l *ent.Listener) (*ent.Application, error) {
 	sub, err := loadEdge(ctx, l.Edges.SubscriptionOrErr, l.QuerySubscription().Only)
@@ -297,18 +359,22 @@ func mapListenerInfo(ctx context.Context, listener *ent.Listener) (*gqlmodel.Lis
 		}
 	}
 
-	approved := listener.Edges.ProviderApproval != nil && listener.Edges.ProviderApproval.State == approval.StateGranted &&
-		listener.Edges.ConsumerApproval != nil && listener.Edges.ConsumerApproval.State == approval.StateGranted
+	gates, err := loadListenerGates(sysCtx, listener)
+	if err != nil {
+		return nil, err
+	}
 	return &gqlmodel.ListenerInfo{
-		ID:               listener.ID,
-		ResourceName:     resourceName,
-		Approved:         approved,
-		Application:      applicationInfo,
-		Consumer:         consumerInfo,
-		ConsumerRef:      listenerConsumerRef(listener),
-		Provider:         providerInfo,
-		ProviderRef:      listenerProviderRef(listener),
-		OwnerApplication: applicationInfo,
+		ID:                    listener.ID,
+		ResourceName:          resourceName,
+		Approved:              gates.approved(),
+		ProviderApprovalState: gates.state(listenerProviderAction),
+		ConsumerApprovalState: gates.state(listenerConsumerAction),
+		Application:           applicationInfo,
+		Consumer:              consumerInfo,
+		ConsumerRef:           listenerConsumerRef(listener),
+		Provider:              providerInfo,
+		ProviderRef:           listenerProviderRef(listener),
+		OwnerApplication:      applicationInfo,
 	}, nil
 }
 
@@ -326,8 +392,8 @@ func withListenerInfo(query *ent.ListenerQuery) *ent.ListenerQuery {
 			q.WithAPI()
 			q.WithOwner(withAppInfo)
 		}).
-		WithProviderApproval().
-		WithConsumerApproval()
+		WithApprovals().
+		WithApprovalRequests()
 }
 
 func loadListenerInfo(ctx context.Context, client *ent.Client, listener *ent.Listener) (*gqlmodel.ListenerInfo, error) {

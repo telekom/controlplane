@@ -174,7 +174,7 @@ func SeedStandard(client *ent.Client) *SeedData {
 		SetRequester(model.RequesterInfo{TeamName: teamBeta}).
 		SetDecider(model.DeciderInfo{TeamName: teamBeta}).
 		SetDeciderTeamName(teamBeta).
-		SetConsumerListener(s.ListenerReady).
+		SetListener(s.ListenerReady).
 		Save(ctx))
 	s.ListenerApprovalRequest = must(client.ApprovalRequest.Create().
 		SetNamespace("prod").

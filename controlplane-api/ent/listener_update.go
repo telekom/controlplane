@@ -274,42 +274,19 @@ func (_u *ListenerUpdate) SetExposure(v *ApiExposure) *ListenerUpdate {
 	return _u.SetExposureID(v.ID)
 }
 
-// SetProviderApprovalID sets the "provider_approval" edge to the Approval entity by ID.
-func (_u *ListenerUpdate) SetProviderApprovalID(id int) *ListenerUpdate {
-	_u.mutation.SetProviderApprovalID(id)
+// AddApprovalIDs adds the "approvals" edge to the Approval entity by IDs.
+func (_u *ListenerUpdate) AddApprovalIDs(ids ...int) *ListenerUpdate {
+	_u.mutation.AddApprovalIDs(ids...)
 	return _u
 }
 
-// SetNillableProviderApprovalID sets the "provider_approval" edge to the Approval entity by ID if the given value is not nil.
-func (_u *ListenerUpdate) SetNillableProviderApprovalID(id *int) *ListenerUpdate {
-	if id != nil {
-		_u = _u.SetProviderApprovalID(*id)
+// AddApprovals adds the "approvals" edges to the Approval entity.
+func (_u *ListenerUpdate) AddApprovals(v ...*Approval) *ListenerUpdate {
+	ids := make([]int, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
 	}
-	return _u
-}
-
-// SetProviderApproval sets the "provider_approval" edge to the Approval entity.
-func (_u *ListenerUpdate) SetProviderApproval(v *Approval) *ListenerUpdate {
-	return _u.SetProviderApprovalID(v.ID)
-}
-
-// SetConsumerApprovalID sets the "consumer_approval" edge to the Approval entity by ID.
-func (_u *ListenerUpdate) SetConsumerApprovalID(id int) *ListenerUpdate {
-	_u.mutation.SetConsumerApprovalID(id)
-	return _u
-}
-
-// SetNillableConsumerApprovalID sets the "consumer_approval" edge to the Approval entity by ID if the given value is not nil.
-func (_u *ListenerUpdate) SetNillableConsumerApprovalID(id *int) *ListenerUpdate {
-	if id != nil {
-		_u = _u.SetConsumerApprovalID(*id)
-	}
-	return _u
-}
-
-// SetConsumerApproval sets the "consumer_approval" edge to the Approval entity.
-func (_u *ListenerUpdate) SetConsumerApproval(v *Approval) *ListenerUpdate {
-	return _u.SetConsumerApprovalID(v.ID)
+	return _u.AddApprovalIDs(ids...)
 }
 
 // AddApprovalRequestIDs adds the "approval_requests" edge to the ApprovalRequest entity by IDs.
@@ -350,16 +327,25 @@ func (_u *ListenerUpdate) ClearExposure() *ListenerUpdate {
 	return _u
 }
 
-// ClearProviderApproval clears the "provider_approval" edge to the Approval entity.
-func (_u *ListenerUpdate) ClearProviderApproval() *ListenerUpdate {
-	_u.mutation.ClearProviderApproval()
+// ClearApprovals clears all "approvals" edges to the Approval entity.
+func (_u *ListenerUpdate) ClearApprovals() *ListenerUpdate {
+	_u.mutation.ClearApprovals()
 	return _u
 }
 
-// ClearConsumerApproval clears the "consumer_approval" edge to the Approval entity.
-func (_u *ListenerUpdate) ClearConsumerApproval() *ListenerUpdate {
-	_u.mutation.ClearConsumerApproval()
+// RemoveApprovalIDs removes the "approvals" edge to Approval entities by IDs.
+func (_u *ListenerUpdate) RemoveApprovalIDs(ids ...int) *ListenerUpdate {
+	_u.mutation.RemoveApprovalIDs(ids...)
 	return _u
+}
+
+// RemoveApprovals removes "approvals" edges to Approval entities.
+func (_u *ListenerUpdate) RemoveApprovals(v ...*Approval) *ListenerUpdate {
+	ids := make([]int, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveApprovalIDs(ids...)
 }
 
 // ClearApprovalRequests clears all "approval_requests" edges to the ApprovalRequest entity.
@@ -626,12 +612,12 @@ func (_u *ListenerUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 		}
 		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
-	if _u.mutation.ProviderApprovalCleared() {
+	if _u.mutation.ApprovalsCleared() {
 		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2O,
+			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   listener.ProviderApprovalTable,
-			Columns: []string{listener.ProviderApprovalColumn},
+			Table:   listener.ApprovalsTable,
+			Columns: []string{listener.ApprovalsColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(approval.FieldID, field.TypeInt),
@@ -639,12 +625,12 @@ func (_u *ListenerUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
 	}
-	if nodes := _u.mutation.ProviderApprovalIDs(); len(nodes) > 0 {
+	if nodes := _u.mutation.RemovedApprovalsIDs(); len(nodes) > 0 && !_u.mutation.ApprovalsCleared() {
 		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2O,
+			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   listener.ProviderApprovalTable,
-			Columns: []string{listener.ProviderApprovalColumn},
+			Table:   listener.ApprovalsTable,
+			Columns: []string{listener.ApprovalsColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(approval.FieldID, field.TypeInt),
@@ -653,27 +639,14 @@ func (_u *ListenerUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 		for _, k := range nodes {
 			edge.Target.Nodes = append(edge.Target.Nodes, k)
 		}
-		_spec.Edges.Add = append(_spec.Edges.Add, edge)
-	}
-	if _u.mutation.ConsumerApprovalCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2O,
-			Inverse: false,
-			Table:   listener.ConsumerApprovalTable,
-			Columns: []string{listener.ConsumerApprovalColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(approval.FieldID, field.TypeInt),
-			},
-		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
 	}
-	if nodes := _u.mutation.ConsumerApprovalIDs(); len(nodes) > 0 {
+	if nodes := _u.mutation.ApprovalsIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2O,
+			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   listener.ConsumerApprovalTable,
-			Columns: []string{listener.ConsumerApprovalColumn},
+			Table:   listener.ApprovalsTable,
+			Columns: []string{listener.ApprovalsColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(approval.FieldID, field.TypeInt),
@@ -986,42 +959,19 @@ func (_u *ListenerUpdateOne) SetExposure(v *ApiExposure) *ListenerUpdateOne {
 	return _u.SetExposureID(v.ID)
 }
 
-// SetProviderApprovalID sets the "provider_approval" edge to the Approval entity by ID.
-func (_u *ListenerUpdateOne) SetProviderApprovalID(id int) *ListenerUpdateOne {
-	_u.mutation.SetProviderApprovalID(id)
+// AddApprovalIDs adds the "approvals" edge to the Approval entity by IDs.
+func (_u *ListenerUpdateOne) AddApprovalIDs(ids ...int) *ListenerUpdateOne {
+	_u.mutation.AddApprovalIDs(ids...)
 	return _u
 }
 
-// SetNillableProviderApprovalID sets the "provider_approval" edge to the Approval entity by ID if the given value is not nil.
-func (_u *ListenerUpdateOne) SetNillableProviderApprovalID(id *int) *ListenerUpdateOne {
-	if id != nil {
-		_u = _u.SetProviderApprovalID(*id)
+// AddApprovals adds the "approvals" edges to the Approval entity.
+func (_u *ListenerUpdateOne) AddApprovals(v ...*Approval) *ListenerUpdateOne {
+	ids := make([]int, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
 	}
-	return _u
-}
-
-// SetProviderApproval sets the "provider_approval" edge to the Approval entity.
-func (_u *ListenerUpdateOne) SetProviderApproval(v *Approval) *ListenerUpdateOne {
-	return _u.SetProviderApprovalID(v.ID)
-}
-
-// SetConsumerApprovalID sets the "consumer_approval" edge to the Approval entity by ID.
-func (_u *ListenerUpdateOne) SetConsumerApprovalID(id int) *ListenerUpdateOne {
-	_u.mutation.SetConsumerApprovalID(id)
-	return _u
-}
-
-// SetNillableConsumerApprovalID sets the "consumer_approval" edge to the Approval entity by ID if the given value is not nil.
-func (_u *ListenerUpdateOne) SetNillableConsumerApprovalID(id *int) *ListenerUpdateOne {
-	if id != nil {
-		_u = _u.SetConsumerApprovalID(*id)
-	}
-	return _u
-}
-
-// SetConsumerApproval sets the "consumer_approval" edge to the Approval entity.
-func (_u *ListenerUpdateOne) SetConsumerApproval(v *Approval) *ListenerUpdateOne {
-	return _u.SetConsumerApprovalID(v.ID)
+	return _u.AddApprovalIDs(ids...)
 }
 
 // AddApprovalRequestIDs adds the "approval_requests" edge to the ApprovalRequest entity by IDs.
@@ -1062,16 +1012,25 @@ func (_u *ListenerUpdateOne) ClearExposure() *ListenerUpdateOne {
 	return _u
 }
 
-// ClearProviderApproval clears the "provider_approval" edge to the Approval entity.
-func (_u *ListenerUpdateOne) ClearProviderApproval() *ListenerUpdateOne {
-	_u.mutation.ClearProviderApproval()
+// ClearApprovals clears all "approvals" edges to the Approval entity.
+func (_u *ListenerUpdateOne) ClearApprovals() *ListenerUpdateOne {
+	_u.mutation.ClearApprovals()
 	return _u
 }
 
-// ClearConsumerApproval clears the "consumer_approval" edge to the Approval entity.
-func (_u *ListenerUpdateOne) ClearConsumerApproval() *ListenerUpdateOne {
-	_u.mutation.ClearConsumerApproval()
+// RemoveApprovalIDs removes the "approvals" edge to Approval entities by IDs.
+func (_u *ListenerUpdateOne) RemoveApprovalIDs(ids ...int) *ListenerUpdateOne {
+	_u.mutation.RemoveApprovalIDs(ids...)
 	return _u
+}
+
+// RemoveApprovals removes "approvals" edges to Approval entities.
+func (_u *ListenerUpdateOne) RemoveApprovals(v ...*Approval) *ListenerUpdateOne {
+	ids := make([]int, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveApprovalIDs(ids...)
 }
 
 // ClearApprovalRequests clears all "approval_requests" edges to the ApprovalRequest entity.
@@ -1368,12 +1327,12 @@ func (_u *ListenerUpdateOne) sqlSave(ctx context.Context) (_node *Listener, err 
 		}
 		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
-	if _u.mutation.ProviderApprovalCleared() {
+	if _u.mutation.ApprovalsCleared() {
 		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2O,
+			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   listener.ProviderApprovalTable,
-			Columns: []string{listener.ProviderApprovalColumn},
+			Table:   listener.ApprovalsTable,
+			Columns: []string{listener.ApprovalsColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(approval.FieldID, field.TypeInt),
@@ -1381,12 +1340,12 @@ func (_u *ListenerUpdateOne) sqlSave(ctx context.Context) (_node *Listener, err 
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
 	}
-	if nodes := _u.mutation.ProviderApprovalIDs(); len(nodes) > 0 {
+	if nodes := _u.mutation.RemovedApprovalsIDs(); len(nodes) > 0 && !_u.mutation.ApprovalsCleared() {
 		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2O,
+			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   listener.ProviderApprovalTable,
-			Columns: []string{listener.ProviderApprovalColumn},
+			Table:   listener.ApprovalsTable,
+			Columns: []string{listener.ApprovalsColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(approval.FieldID, field.TypeInt),
@@ -1395,27 +1354,14 @@ func (_u *ListenerUpdateOne) sqlSave(ctx context.Context) (_node *Listener, err 
 		for _, k := range nodes {
 			edge.Target.Nodes = append(edge.Target.Nodes, k)
 		}
-		_spec.Edges.Add = append(_spec.Edges.Add, edge)
-	}
-	if _u.mutation.ConsumerApprovalCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2O,
-			Inverse: false,
-			Table:   listener.ConsumerApprovalTable,
-			Columns: []string{listener.ConsumerApprovalColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(approval.FieldID, field.TypeInt),
-			},
-		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
 	}
-	if nodes := _u.mutation.ConsumerApprovalIDs(); len(nodes) > 0 {
+	if nodes := _u.mutation.ApprovalsIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2O,
+			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   listener.ConsumerApprovalTable,
-			Columns: []string{listener.ConsumerApprovalColumn},
+			Table:   listener.ApprovalsTable,
+			Columns: []string{listener.ApprovalsColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(approval.FieldID, field.TypeInt),

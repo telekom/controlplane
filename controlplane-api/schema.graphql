@@ -338,6 +338,10 @@ type ListenerInfo implements SubscriptionInfo {
   resourceName: String
   "True when both provider and consumer approvals are granted."
   approved: Boolean!
+  "State of the provider gate: the Approval state, else the ApprovalRequest state, or null when no approval has been requested."
+  providerApprovalState: ApprovalState
+  "State of the consumer gate: the Approval state, else the ApprovalRequest state, or null when no approval has been requested."
+  consumerApprovalState: ApprovalState
   application: ApplicationInfo!
   "Owner of the consumer's API subscription, or null when the consumer has no subscription."
   consumer: ApplicationInfo
@@ -493,6 +497,10 @@ extend type Listener {
   resourceName: String @goField(forceResolver: true)
   "True when both provider and consumer approvals are granted."
   approved: Boolean! @goField(forceResolver: true)
+  "State of the provider gate: the Approval state, else the ApprovalRequest state, or null when no approval has been requested."
+  providerApprovalState: ApprovalState @goField(forceResolver: true)
+  "State of the consumer gate: the Approval state, else the ApprovalRequest state, or null when no approval has been requested."
+  consumerApprovalState: ApprovalState @goField(forceResolver: true)
   application: ApplicationInfo! @goField(forceResolver: true)
   "Owner of the consumer's API subscription, or null when the consumer has no subscription."
   consumer: ApplicationInfo @goField(forceResolver: true)

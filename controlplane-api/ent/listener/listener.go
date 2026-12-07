@@ -55,10 +55,8 @@ const (
 	EdgeSubscription = "subscription"
 	// EdgeExposure holds the string denoting the exposure edge name in mutations.
 	EdgeExposure = "exposure"
-	// EdgeProviderApproval holds the string denoting the provider_approval edge name in mutations.
-	EdgeProviderApproval = "provider_approval"
-	// EdgeConsumerApproval holds the string denoting the consumer_approval edge name in mutations.
-	EdgeConsumerApproval = "consumer_approval"
+	// EdgeApprovals holds the string denoting the approvals edge name in mutations.
+	EdgeApprovals = "approvals"
 	// EdgeApprovalRequests holds the string denoting the approval_requests edge name in mutations.
 	EdgeApprovalRequests = "approval_requests"
 	// Table holds the table name of the listener in the database.
@@ -84,20 +82,13 @@ const (
 	ExposureInverseTable = "api_exposures"
 	// ExposureColumn is the table column denoting the exposure relation/edge.
 	ExposureColumn = "api_exposure_listeners"
-	// ProviderApprovalTable is the table that holds the provider_approval relation/edge.
-	ProviderApprovalTable = "approvals"
-	// ProviderApprovalInverseTable is the table name for the Approval entity.
+	// ApprovalsTable is the table that holds the approvals relation/edge.
+	ApprovalsTable = "approvals"
+	// ApprovalsInverseTable is the table name for the Approval entity.
 	// It exists in this package in order to avoid circular dependency with the "approval" package.
-	ProviderApprovalInverseTable = "approvals"
-	// ProviderApprovalColumn is the table column denoting the provider_approval relation/edge.
-	ProviderApprovalColumn = "listener_provider_approval"
-	// ConsumerApprovalTable is the table that holds the consumer_approval relation/edge.
-	ConsumerApprovalTable = "approvals"
-	// ConsumerApprovalInverseTable is the table name for the Approval entity.
-	// It exists in this package in order to avoid circular dependency with the "approval" package.
-	ConsumerApprovalInverseTable = "approvals"
-	// ConsumerApprovalColumn is the table column denoting the consumer_approval relation/edge.
-	ConsumerApprovalColumn = "listener_consumer_approval"
+	ApprovalsInverseTable = "approvals"
+	// ApprovalsColumn is the table column denoting the approvals relation/edge.
+	ApprovalsColumn = "listener_approvals"
 	// ApprovalRequestsTable is the table that holds the approval_requests relation/edge.
 	ApprovalRequestsTable = "approval_requests"
 	// ApprovalRequestsInverseTable is the table name for the ApprovalRequest entity.
@@ -293,17 +284,17 @@ func ByExposureField(field string, opts ...sql.OrderTermOption) OrderOption {
 	}
 }
 
-// ByProviderApprovalField orders the results by provider_approval field.
-func ByProviderApprovalField(field string, opts ...sql.OrderTermOption) OrderOption {
+// ByApprovalsCount orders the results by approvals count.
+func ByApprovalsCount(opts ...sql.OrderTermOption) OrderOption {
 	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborTerms(s, newProviderApprovalStep(), sql.OrderByField(field, opts...))
+		sqlgraph.OrderByNeighborsCount(s, newApprovalsStep(), opts...)
 	}
 }
 
-// ByConsumerApprovalField orders the results by consumer_approval field.
-func ByConsumerApprovalField(field string, opts ...sql.OrderTermOption) OrderOption {
+// ByApprovals orders the results by approvals terms.
+func ByApprovals(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
 	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborTerms(s, newConsumerApprovalStep(), sql.OrderByField(field, opts...))
+		sqlgraph.OrderByNeighborTerms(s, newApprovalsStep(), append([]sql.OrderTerm{term}, terms...)...)
 	}
 }
 
@@ -341,18 +332,11 @@ func newExposureStep() *sqlgraph.Step {
 		sqlgraph.Edge(sqlgraph.M2O, true, ExposureTable, ExposureColumn),
 	)
 }
-func newProviderApprovalStep() *sqlgraph.Step {
+func newApprovalsStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
-		sqlgraph.To(ProviderApprovalInverseTable, FieldID),
-		sqlgraph.Edge(sqlgraph.O2O, false, ProviderApprovalTable, ProviderApprovalColumn),
-	)
-}
-func newConsumerApprovalStep() *sqlgraph.Step {
-	return sqlgraph.NewStep(
-		sqlgraph.From(Table, FieldID),
-		sqlgraph.To(ConsumerApprovalInverseTable, FieldID),
-		sqlgraph.Edge(sqlgraph.O2O, false, ConsumerApprovalTable, ConsumerApprovalColumn),
+		sqlgraph.To(ApprovalsInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, ApprovalsTable, ApprovalsColumn),
 	)
 }
 func newApprovalRequestsStep() *sqlgraph.Step {

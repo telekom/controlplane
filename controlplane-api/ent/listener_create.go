@@ -204,42 +204,19 @@ func (_c *ListenerCreate) SetExposure(v *ApiExposure) *ListenerCreate {
 	return _c.SetExposureID(v.ID)
 }
 
-// SetProviderApprovalID sets the "provider_approval" edge to the Approval entity by ID.
-func (_c *ListenerCreate) SetProviderApprovalID(id int) *ListenerCreate {
-	_c.mutation.SetProviderApprovalID(id)
+// AddApprovalIDs adds the "approvals" edge to the Approval entity by IDs.
+func (_c *ListenerCreate) AddApprovalIDs(ids ...int) *ListenerCreate {
+	_c.mutation.AddApprovalIDs(ids...)
 	return _c
 }
 
-// SetNillableProviderApprovalID sets the "provider_approval" edge to the Approval entity by ID if the given value is not nil.
-func (_c *ListenerCreate) SetNillableProviderApprovalID(id *int) *ListenerCreate {
-	if id != nil {
-		_c = _c.SetProviderApprovalID(*id)
+// AddApprovals adds the "approvals" edges to the Approval entity.
+func (_c *ListenerCreate) AddApprovals(v ...*Approval) *ListenerCreate {
+	ids := make([]int, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
 	}
-	return _c
-}
-
-// SetProviderApproval sets the "provider_approval" edge to the Approval entity.
-func (_c *ListenerCreate) SetProviderApproval(v *Approval) *ListenerCreate {
-	return _c.SetProviderApprovalID(v.ID)
-}
-
-// SetConsumerApprovalID sets the "consumer_approval" edge to the Approval entity by ID.
-func (_c *ListenerCreate) SetConsumerApprovalID(id int) *ListenerCreate {
-	_c.mutation.SetConsumerApprovalID(id)
-	return _c
-}
-
-// SetNillableConsumerApprovalID sets the "consumer_approval" edge to the Approval entity by ID if the given value is not nil.
-func (_c *ListenerCreate) SetNillableConsumerApprovalID(id *int) *ListenerCreate {
-	if id != nil {
-		_c = _c.SetConsumerApprovalID(*id)
-	}
-	return _c
-}
-
-// SetConsumerApproval sets the "consumer_approval" edge to the Approval entity.
-func (_c *ListenerCreate) SetConsumerApproval(v *Approval) *ListenerCreate {
-	return _c.SetConsumerApprovalID(v.ID)
+	return _c.AddApprovalIDs(ids...)
 }
 
 // AddApprovalRequestIDs adds the "approval_requests" edge to the ApprovalRequest entity by IDs.
@@ -517,28 +494,12 @@ func (_c *ListenerCreate) createSpec() (*Listener, *sqlgraph.CreateSpec) {
 		_node.api_exposure_listeners = &nodes[0]
 		_spec.Edges = append(_spec.Edges, edge)
 	}
-	if nodes := _c.mutation.ProviderApprovalIDs(); len(nodes) > 0 {
+	if nodes := _c.mutation.ApprovalsIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2O,
+			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   listener.ProviderApprovalTable,
-			Columns: []string{listener.ProviderApprovalColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(approval.FieldID, field.TypeInt),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges = append(_spec.Edges, edge)
-	}
-	if nodes := _c.mutation.ConsumerApprovalIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2O,
-			Inverse: false,
-			Table:   listener.ConsumerApprovalTable,
-			Columns: []string{listener.ConsumerApprovalColumn},
+			Table:   listener.ApprovalsTable,
+			Columns: []string{listener.ApprovalsColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(approval.FieldID, field.TypeInt),

@@ -410,8 +410,7 @@ var (
 		{Name: "api_subscription_approval", Type: field.TypeInt, Unique: true, Nullable: true},
 		{Name: "event_subscription_approval", Type: field.TypeInt, Unique: true, Nullable: true},
 		{Name: "file_subscription_approval", Type: field.TypeInt, Unique: true, Nullable: true},
-		{Name: "listener_provider_approval", Type: field.TypeInt, Unique: true, Nullable: true},
-		{Name: "listener_consumer_approval", Type: field.TypeInt, Unique: true, Nullable: true},
+		{Name: "listener_approvals", Type: field.TypeInt, Nullable: true},
 	}
 	// ApprovalsTable holds the schema information for the "approvals" table.
 	ApprovalsTable = &schema.Table{
@@ -444,14 +443,8 @@ var (
 				OnDelete:   schema.SetNull,
 			},
 			{
-				Symbol:     "approvals_listeners_provider_approval",
+				Symbol:     "approvals_listeners_approvals",
 				Columns:    []*schema.Column{ApprovalsColumns[22]},
-				RefColumns: []*schema.Column{ListenersColumns[0]},
-				OnDelete:   schema.Cascade,
-			},
-			{
-				Symbol:     "approvals_listeners_consumer_approval",
-				Columns:    []*schema.Column{ApprovalsColumns[23]},
 				RefColumns: []*schema.Column{ListenersColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
@@ -461,6 +454,16 @@ var (
 				Name:    "approval_namespace_name",
 				Unique:  true,
 				Columns: []*schema.Column{ApprovalsColumns[6], ApprovalsColumns[15]},
+			},
+			{
+				Name:    "approval_action_listener_approvals",
+				Unique:  true,
+				Columns: []*schema.Column{ApprovalsColumns[7], ApprovalsColumns[22]},
+			},
+			{
+				Name:    "approval_listener_approvals",
+				Unique:  false,
+				Columns: []*schema.Column{ApprovalsColumns[22]},
 			},
 		},
 	}
@@ -1177,7 +1180,6 @@ func init() {
 	ApprovalsTable.ForeignKeys[2].RefTable = EventSubscriptionsTable
 	ApprovalsTable.ForeignKeys[3].RefTable = FileSubscriptionsTable
 	ApprovalsTable.ForeignKeys[4].RefTable = ListenersTable
-	ApprovalsTable.ForeignKeys[5].RefTable = ListenersTable
 	ApprovalRequestsTable.ForeignKeys[0].RefTable = AgenticSubscriptionsTable
 	ApprovalRequestsTable.ForeignKeys[1].RefTable = APISubscriptionsTable
 	ApprovalRequestsTable.ForeignKeys[2].RefTable = EventSubscriptionsTable

@@ -14,6 +14,8 @@ import (
 	"github.com/99designs/gqlgen/graphql/handler/transport"
 
 	"github.com/telekom/controlplane/controlplane-api/ent"
+	"github.com/telekom/controlplane/controlplane-api/ent/approval"
+	"github.com/telekom/controlplane/controlplane-api/ent/approvalrequest"
 	"github.com/telekom/controlplane/controlplane-api/internal/resolvers"
 	gqlmodel "github.com/telekom/controlplane/controlplane-api/internal/resolvers/model"
 	"github.com/telekom/controlplane/controlplane-api/internal/service"
@@ -80,12 +82,12 @@ var _ = Describe("Listener resolvers", func() {
 		exposure, err := r.Listener().Exposure(ctx, s.ListenerReady)
 		Expect(err).NotTo(HaveOccurred())
 		Expect(exposure.ID).To(Equal(s.ExposureAlpha.ID))
-		providerApproval, err := s.ListenerReady.ProviderApproval(ctx)
+		providerState, err := r.Listener().ProviderApprovalState(ctx, s.ListenerReady)
 		Expect(err).NotTo(HaveOccurred())
-		Expect(providerApproval.ID).To(Equal(s.ListenerApproval.ID))
-		consumerApproval, err := s.ListenerReady.ConsumerApproval(ctx)
+		Expect(providerState).To(HaveValue(Equal(approval.StateGranted)))
+		consumerState, err := r.Listener().ConsumerApprovalState(ctx, s.ListenerReady)
 		Expect(err).NotTo(HaveOccurred())
-		Expect(consumerApproval.ID).To(Equal(s.ListenerConsumerApproval.ID))
+		Expect(consumerState).To(HaveValue(Equal(approval.StateGranted)))
 
 		pendingApproved, err := r.Listener().Approved(ctx, s.ListenerPending)
 		Expect(err).NotTo(HaveOccurred())
@@ -94,33 +96,87 @@ var _ = Describe("Listener resolvers", func() {
 
 	It("requires both approvals to be granted", func() {
 		ctx := testutil.AllowContext()
-		for _, approval := range []*ent.Approval{s.ListenerApproval, s.ListenerConsumerApproval} {
-			client.Approval.UpdateOne(approval).SetState("PENDING").ExecX(ctx)
+		for _, a := range []*ent.Approval{s.ListenerApproval, s.ListenerConsumerApproval} {
+			client.Approval.UpdateOne(a).SetState(approval.StatePending).ExecX(ctx)
 			approved, err := r.Listener().Approved(ctx, s.ListenerReady)
 			Expect(err).NotTo(HaveOccurred())
 			Expect(approved).To(BeFalse())
 			info, err := r.ApiSubscription().Listeners(ctx, s.Subscription)
 			Expect(err).NotTo(HaveOccurred())
 			Expect(info[0].Approved).To(BeFalse())
-			client.Approval.UpdateOne(approval).SetState("GRANTED").ExecX(ctx)
+			client.Approval.UpdateOne(a).SetState(approval.StateGranted).ExecX(ctx)
 		}
-		client.Listener.UpdateOne(s.ListenerReady).ClearConsumerApproval().ExecX(ctx)
+		client.Approval.DeleteOne(s.ListenerConsumerApproval).ExecX(ctx)
 		approved, err := r.Listener().Approved(ctx, s.ListenerReady)
 		Expect(err).NotTo(HaveOccurred())
 		Expect(approved).To(BeFalse())
 		info, err := r.ApiSubscription().Listeners(ctx, s.Subscription)
 		Expect(err).NotTo(HaveOccurred())
 		Expect(info[0].Approved).To(BeFalse())
-		consumerApproval, err := s.ListenerReady.ConsumerApproval(ctx)
-		Expect(err).NotTo(HaveOccurred())
-		Expect(consumerApproval).To(BeNil())
-		client.Listener.UpdateOne(s.ListenerReady).SetConsumerApproval(s.ListenerConsumerApproval).ClearProviderApproval().ExecX(ctx)
-		approved, err = r.Listener().Approved(ctx, s.ListenerReady)
-		Expect(err).NotTo(HaveOccurred())
-		Expect(approved).To(BeFalse())
-		info, err = r.ApiSubscription().Listeners(ctx, s.Subscription)
-		Expect(err).NotTo(HaveOccurred())
-		Expect(info[0].Approved).To(BeFalse())
+	})
+
+	It("rejects a second Approval for the same Listener gate", func() {
+		ctx := testutil.AllowContext()
+		_, err := client.Approval.Create().
+			SetNamespace("prod").SetName("listener--listener-ready--provider-2").
+			SetAction("listen-provider").
+			SetRequester(model.RequesterInfo{TeamName: "team-beta"}).
+			SetDecider(model.DeciderInfo{TeamName: "team-alpha"}).
+			SetDeciderTeamName("team-alpha").
+			SetListener(s.ListenerReady).
+			Save(ctx)
+		Expect(ent.IsConstraintError(err)).To(BeTrue())
+	})
+
+	Describe("gate states", func() {
+		createRequest := func(name, action string, state approvalrequest.State) {
+			client.ApprovalRequest.Create().
+				SetNamespace("prod").SetName(name).
+				SetAction(action).
+				SetState(state).
+				SetRequester(model.RequesterInfo{TeamName: "team-beta"}).
+				SetDecider(model.DeciderInfo{TeamName: "team-alpha"}).
+				SetDeciderTeamName("team-alpha").
+				SetListener(s.ListenerPending).
+				SaveX(testutil.AllowContext())
+		}
+
+		It("falls back to the newest ApprovalRequest when the gate has no Approval", func() {
+			ctx := testutil.AllowContext()
+			createRequest("listener-pending--provider-1", "listen-provider", approvalrequest.StateRejected)
+			createRequest("listener-pending--provider-2", "listen-provider", approvalrequest.StateSemigranted)
+
+			providerState, err := r.Listener().ProviderApprovalState(ctx, s.ListenerPending)
+			Expect(err).NotTo(HaveOccurred())
+			Expect(providerState).To(HaveValue(Equal(approval.StateSemigranted)))
+			consumerState, err := r.Listener().ConsumerApprovalState(ctx, s.ListenerPending)
+			Expect(err).NotTo(HaveOccurred())
+			Expect(consumerState).To(BeNil())
+		})
+
+		It("prefers the Approval state over a newer ApprovalRequest", func() {
+			ctx := testutil.AllowContext()
+			client.ApprovalRequest.UpdateOne(s.ListenerApprovalRequest).SetState(approvalrequest.StateRejected).ExecX(ctx)
+
+			providerState, err := r.Listener().ProviderApprovalState(ctx, s.ListenerReady)
+			Expect(err).NotTo(HaveOccurred())
+			Expect(providerState).To(HaveValue(Equal(approval.StateGranted)))
+		})
+
+		It("exposes gate states on ListenerInfo", func() {
+			ctx := testutil.AllowContext()
+			createRequest("listener-pending--consumer-1", "listen-consumer", approvalrequest.StatePending)
+
+			info, err := r.ApiSubscription().Listeners(ctx, s.Subscription)
+			Expect(err).NotTo(HaveOccurred())
+			for _, i := range info {
+				if i.ID != s.ListenerPending.ID {
+					continue
+				}
+				Expect(i.ProviderApprovalState).To(BeNil())
+				Expect(i.ConsumerApprovalState).To(HaveValue(Equal(approval.StatePending)))
+			}
+		})
 	})
 
 	It("resolves a Listener application independently from consumer and provider", func() {
@@ -349,16 +405,16 @@ var _ = Describe("Listener resolvers", func() {
 					Expect(exp).To(BeNil())
 				}
 
-				providerApproval, err := node.ProviderApproval(ctx)
+				providerState, err := r.Listener().ProviderApprovalState(ctx, node)
 				Expect(err).NotTo(HaveOccurred())
-				consumerApproval, err := node.ConsumerApproval(ctx)
+				consumerState, err := r.Listener().ConsumerApprovalState(ctx, node)
 				Expect(err).NotTo(HaveOccurred())
 				if node.ID == s.ListenerReady.ID {
-					Expect(providerApproval).NotTo(BeNil())
-					Expect(consumerApproval).NotTo(BeNil())
+					Expect(providerState).To(HaveValue(Equal(approval.StateGranted)))
+					Expect(consumerState).To(HaveValue(Equal(approval.StateGranted)))
 				} else {
-					Expect(providerApproval).To(BeNil())
-					Expect(consumerApproval).To(BeNil())
+					Expect(providerState).To(BeNil())
+					Expect(consumerState).To(BeNil())
 				}
 			}
 		}
@@ -382,8 +438,8 @@ var _ = Describe("Listener resolvers", func() {
 						apiBasePath
 						requestFilter { trigger payload }
 						responseFilter { trigger payload }
-						providerApproval { id }
-						consumerApproval { id }
+						providerApprovalState
+						consumerApprovalState
 					}
 				}
 			}
@@ -404,8 +460,8 @@ var _ = Describe("Listener resolvers", func() {
 							APIBasePath      string
 							RequestFilter    *model.ListenerFilter
 							ResponseFilter   *model.ListenerFilter
-							ProviderApproval *struct{ ID string }
-							ConsumerApproval *struct{ ID string }
+							ProviderApprovalState *string
+							ConsumerApprovalState *string
 						}
 					}
 				}
@@ -435,8 +491,8 @@ var _ = Describe("Listener resolvers", func() {
 				apiBasePath:      n.APIBasePath,
 				requestFilter:    n.RequestFilter,
 				responseFilter:   n.ResponseFilter,
-				providerApproval: n.ProviderApproval != nil,
-				consumerApproval: n.ConsumerApproval != nil,
+				providerApproval: n.ProviderApprovalState != nil,
+				consumerApproval: n.ConsumerApprovalState != nil,
 			}
 		}
 
@@ -488,7 +544,7 @@ var _ = Describe("Listener resolvers", func() {
 		Expect(consumerApproval.ID).To(Equal(s.ListenerConsumerApproval.ID))
 	})
 
-	It("rejects unknown Listener approval actions", func() {
+	It("returns no Approval for an unknown Listener approval action", func() {
 		ctx := testutil.AllowContext()
 		request := client.ApprovalRequest.Create().
 			SetNamespace("prod").SetName("listener-unknown-action").
@@ -497,8 +553,8 @@ var _ = Describe("Listener resolvers", func() {
 			SetDecider(model.DeciderInfo{TeamName: "team-alpha"}).
 			SetDeciderTeamName("team-alpha").SetListener(s.ListenerReady).SaveX(ctx)
 		matched, err := r.ApprovalRequest().Approval(ctx, request)
+		Expect(err).NotTo(HaveOccurred())
 		Expect(matched).To(BeNil())
-		Expect(err).To(MatchError(ContainSubstring("unknown listener approval action \"unexpected\"")))
 	})
 
 	It("preserves API and event approval subscription behavior", func() {

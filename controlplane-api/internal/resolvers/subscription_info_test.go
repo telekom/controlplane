@@ -93,7 +93,11 @@ var _ = Describe("SubscriptionInfo", func() {
 			Expect(schema.Types[typeName].Fields.ForName("provider").Type.String()).To(Equal("ApplicationInfo"))
 			Expect(schema.Types[typeName].Fields.ForName("consumerRef").Type.String()).To(Equal("ApplicationRef!"))
 			Expect(schema.Types[typeName].Fields.ForName("providerRef").Type.String()).To(Equal("ApplicationRef!"))
+			Expect(schema.Types[typeName].Fields.ForName("providerApprovalState").Type.String()).To(Equal("ApprovalState"))
+			Expect(schema.Types[typeName].Fields.ForName("consumerApprovalState").Type.String()).To(Equal("ApprovalState"))
 		}
+		Expect(schema.Types["Listener"].Fields.ForName("providerApproval")).To(BeNil())
+		Expect(schema.Types["Listener"].Fields.ForName("consumerApproval")).To(BeNil())
 		listenerType := schema.Types["Listener"]
 		Expect(listenerType.Fields.ForName("subscription").Type.String()).To(Equal("ApiSubscriptionInfo"))
 		Expect(listenerType.Fields.ForName("exposure").Type.String()).To(Equal("ApiExposureInfo"))

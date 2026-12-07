@@ -917,44 +917,21 @@ func HasExposureWith(preds ...predicate.ApiExposure) predicate.Listener {
 	})
 }
 
-// HasProviderApproval applies the HasEdge predicate on the "provider_approval" edge.
-func HasProviderApproval() predicate.Listener {
+// HasApprovals applies the HasEdge predicate on the "approvals" edge.
+func HasApprovals() predicate.Listener {
 	return predicate.Listener(func(s *sql.Selector) {
 		step := sqlgraph.NewStep(
 			sqlgraph.From(Table, FieldID),
-			sqlgraph.Edge(sqlgraph.O2O, false, ProviderApprovalTable, ProviderApprovalColumn),
+			sqlgraph.Edge(sqlgraph.O2M, false, ApprovalsTable, ApprovalsColumn),
 		)
 		sqlgraph.HasNeighbors(s, step)
 	})
 }
 
-// HasProviderApprovalWith applies the HasEdge predicate on the "provider_approval" edge with a given conditions (other predicates).
-func HasProviderApprovalWith(preds ...predicate.Approval) predicate.Listener {
+// HasApprovalsWith applies the HasEdge predicate on the "approvals" edge with a given conditions (other predicates).
+func HasApprovalsWith(preds ...predicate.Approval) predicate.Listener {
 	return predicate.Listener(func(s *sql.Selector) {
-		step := newProviderApprovalStep()
-		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
-			for _, p := range preds {
-				p(s)
-			}
-		})
-	})
-}
-
-// HasConsumerApproval applies the HasEdge predicate on the "consumer_approval" edge.
-func HasConsumerApproval() predicate.Listener {
-	return predicate.Listener(func(s *sql.Selector) {
-		step := sqlgraph.NewStep(
-			sqlgraph.From(Table, FieldID),
-			sqlgraph.Edge(sqlgraph.O2O, false, ConsumerApprovalTable, ConsumerApprovalColumn),
-		)
-		sqlgraph.HasNeighbors(s, step)
-	})
-}
-
-// HasConsumerApprovalWith applies the HasEdge predicate on the "consumer_approval" edge with a given conditions (other predicates).
-func HasConsumerApprovalWith(preds ...predicate.Approval) predicate.Listener {
-	return predicate.Listener(func(s *sql.Selector) {
-		step := newConsumerApprovalStep()
+		step := newApprovalsStep()
 		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
 			for _, p := range preds {
 				p(s)
