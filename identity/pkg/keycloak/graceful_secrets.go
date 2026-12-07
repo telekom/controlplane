@@ -361,7 +361,7 @@ func (k *keycloakService) ensureSecretRotationProfile(ctx context.Context, realm
 	profiles.GlobalProfiles = nil
 
 	ref := changeset.Ref{Kind: kindClientProfile, Name: secretRotationProfileName, Parents: realmParents(realmName)}
-	err := k.write(ctx, ref, profileChange(desiredProfile), profileChange(current), found, func(ctx context.Context) error {
+	err := changeset.Write(ctx, k.gate, ref, profileChange(desiredProfile), profileChange(current), found, func(ctx context.Context) error {
 		logger.V(1).Info("putting client profiles", "realm", realmName, "found", found)
 
 		// PUT replaces the full profiles list. We preserved other profiles above.
@@ -464,7 +464,7 @@ func (k *keycloakService) ensureSecretRotationPolicyEntry(ctx context.Context, r
 	policies.GlobalPolicies = nil
 
 	ref := changeset.Ref{Kind: kindClientPolicy, Name: secretRotationPolicyName, Parents: realmParents(realmName)}
-	err := k.write(ctx, ref, policyChange(desiredPolicy), policyChange(current), found, func(ctx context.Context) error {
+	err := changeset.Write(ctx, k.gate, ref, policyChange(desiredPolicy), policyChange(current), found, func(ctx context.Context) error {
 		logger.V(1).Info("putting client policies", "realm", realmName, "found", found)
 
 		putResp, err := k.Client.PutRealmClientPoliciesPoliciesWithResponse(ctx, realmName, *policies)

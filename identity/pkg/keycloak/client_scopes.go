@@ -51,7 +51,7 @@ func (k *keycloakService) ConfigureClientScopes(ctx context.Context, realmName s
 
 	if existing == nil {
 		logger.Info("initial creation of client-scope", "claimsCount", len(claims))
-		err = k.write(ctx, ref, clientScopeChange{ClientScopeRepresentation: &desired, RealmDefault: true}, nil, false,
+		err = changeset.Write(ctx, k.gate, ref, clientScopeChange{ClientScopeRepresentation: &desired, RealmDefault: true}, nil, false,
 			func(ctx context.Context) error { return k.createManagedClientScope(ctx, realmName, desired, logger) })
 		return err
 	}
@@ -69,7 +69,7 @@ func (k *keycloakService) ConfigureClientScopes(ctx context.Context, realmName s
 	if err != nil {
 		return err
 	}
-	err = k.write(ctx, ref, clientScopeChange{RealmDefault: true}, clientScopeChange{RealmDefault: alreadyDefault}, true,
+	err = changeset.Write(ctx, k.gate, ref, clientScopeChange{RealmDefault: true}, clientScopeChange{RealmDefault: alreadyDefault}, true,
 		func(ctx context.Context) error { return k.assignAsRealmDefault(ctx, realmName, existingID, logger) })
 	if err != nil {
 		return err
@@ -310,7 +310,7 @@ func (k *keycloakService) reconcileProtocolMappers(
 		em, exists := existingByName[name]
 		ref := changeset.Ref{Kind: kindProtocolMapper, Name: name, ID: em.id, Parents: parents}
 		if !exists {
-			err := k.write(ctx, ref, mapperChange(dm), nil, false, func(ctx context.Context) error {
+			err := changeset.Write(ctx, k.gate, ref, mapperChange(dm), nil, false, func(ctx context.Context) error {
 				logger.Info("creating protocol mapper", "mapper", name)
 				resp, err := k.Client.PostRealmClientScopesIdProtocolMappersModelsWithResponse(ctx, realmName, scopeID, dm)
 				if err != nil {
@@ -328,7 +328,7 @@ func (k *keycloakService) reconcileProtocolMappers(
 		}
 
 		// Existing mapper — update only if type or config changed.
-		err := k.write(ctx, ref, mapperChange(dm), mapperChange(em.mapper), true, func(ctx context.Context) error {
+		err := changeset.Write(ctx, k.gate, ref, mapperChange(dm), mapperChange(em.mapper), true, func(ctx context.Context) error {
 			logger.Info("updating protocol mapper", "mapper", name, "mapperId", em.id)
 			dm.Id = ptr.To(em.id)
 			resp, err := k.Client.PutRealmClientScopesId1ProtocolMappersModelsId2WithResponse(ctx, realmName, scopeID, em.id, dm)

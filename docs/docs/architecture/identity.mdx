@@ -71,6 +71,22 @@ Legacy Realms without `status.connection` keep system-only behavior and Realm-sc
 
 See [standalone examples](../admin-journey/environments-and-zones.md#standalone-gateway-and-identityprovider) and [Outbound TLS Clients](./outbound-tls-clients.md) for the shared factory, leases, authentication lifetime, and recovery.
 
+## Migration Mode
+
+The Identity operator takes over Keycloak from the legacy operator with the same Migration Mode as the Gateway operator: the shared change pipeline in `common/pkg/changeset` ([ADR-0006](../decisions/0006-backend-operators-share-one-change-pipeline.md)). Every Keycloak write and delete is planned first, decided on as one bundle and only then written. Modes, review, approval, `status.lastAppliedChanges`, the flags and the ignore-list format are described in [Gateway: Migration Mode](./gateway-realm-migration.mdx#migration-mode); this section lists what differs.
+
+| Bundle | Keycloak changes |
+| ------ | ---------------- |
+| Realm | realm, secret rotation client profile and policy, the managed client scope `controlplane-claims` and its protocol mappers |
+| Client | forced secret rotation, then the client |
+| Deleted Realm or Client | the deletion of the realm or client |
+
+The ignore list may name the kinds `realm`, `client`, `client_scope`, `protocol_mapper`, `client_policy`, `client_profile` and `client_secret_rotation`. The entity name is the realm name, the `clientId`, or the name of the scope, mapper, profile or policy. A sample ConfigMap is shipped as `identity/config/samples/migration_ignore_configmap.yaml`.
+
+- **What is compared.** Only the fields the operator manages. A client is compared as the operator's own equality check sees it, so Keycloak defaults are never reported.
+- **Secrets.** The client secret, client attributes and realm attributes are masked as `sha256:<hash>`. A deleted realm or client is shown masked as a whole.
+- **Client of an unready Realm.** In mode `on` or `strict`, a Client whose Realm is not ready, for example because the Realm's own changes wait for approval, still plans its changes and shows them in `status.migration`. Nothing is written, even if the hash is approved; the approval takes effect once the Realm is ready and the plan has the same hash ([ADR-0007](../decisions/0007-dependents-of-a-blocked-parent-are-planned-but-not-written.md)).
+
 ## Domain Interactions
 
 - **Admin domain** — Zones define which identity provider to use.

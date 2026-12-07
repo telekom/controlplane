@@ -257,7 +257,7 @@ func (k *keycloakService) CreateOrReplaceClient(ctx context.Context, realmName s
 func (k *keycloakService) rotateSecret(ctx context.Context, realmName string, ref changeset.Ref, existing *api.ClientRepresentation) (*api.ClientRepresentation, error) {
 	rotation := changeset.Ref{Kind: kindClientSecretRotation, Name: ref.Name, ID: ref.ID, Parents: ref.Parents}
 	refreshed := existing
-	err := k.write(ctx, rotation, map[string]bool{"rotate": true}, map[string]bool{}, true, func(ctx context.Context) error {
+	err := changeset.Write(ctx, k.gate, rotation, map[string]bool{"rotate": true}, map[string]bool{}, true, func(ctx context.Context) error {
 		logr.FromContextOrDiscard(ctx).V(1).Info("secret change detected, forcing rotation before update",
 			"clientId", ref.Name, "keycloakId", ref.ID)
 		if err := k.forceSecretRotation(ctx, realmName, ref.ID); err != nil {
@@ -443,7 +443,7 @@ func (k *keycloakService) CreateOrReplaceRealm(ctx context.Context, realm *ident
 	// Realm does not exist — create it.
 	body := util.MapToRealmRepresentation(realm)
 	result.FrontendUrl = util.RealmAttribute(util.Attributes(body.Attributes), FrontendUrlAttribute)
-	err = k.write(ctx, changeset.Ref{Kind: kindRealm, Name: realm.Name}, body, nil, false, func(ctx context.Context) error {
+	err = changeset.Write(ctx, k.gate, changeset.Ref{Kind: kindRealm, Name: realm.Name}, body, nil, false, func(ctx context.Context) error {
 		res, postErr := k.Client.PostWithResponse(ctx, body)
 		if postErr != nil {
 			return fmt.Errorf("error creating realm: %w", postErr)
@@ -477,7 +477,7 @@ func (k *keycloakService) updateRealm(ctx context.Context, realm *identityv1.Rea
 		return nil
 	}
 	ref := changeset.Ref{Kind: kindRealm, Name: realm.Name, ID: valueOrEmpty(existing.Id)}
-	return k.write(ctx, ref, util.ManagedRealmFields(&desired, &desired), util.ManagedRealmFields(existing, &desired), true, func(ctx context.Context) error {
+	return changeset.Write(ctx, k.gate, ref, util.ManagedRealmFields(&desired, &desired), util.ManagedRealmFields(existing, &desired), true, func(ctx context.Context) error {
 		merged := util.MergeRealmRepresentation(existing, &desired)
 		res, putErr := k.Client.PutRealmWithResponse(ctx, realm.Name, *merged)
 		if putErr != nil {
