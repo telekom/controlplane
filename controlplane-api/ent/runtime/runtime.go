@@ -207,19 +207,19 @@ func init() {
 	// api.NamespaceValidator is a validator for the "namespace" field. It is called by the builders before save.
 	api.NamespaceValidator = apiDescNamespace.Validators[0].(func(string) error)
 	// apiDescBasePath is the schema descriptor for base_path field.
-	apiDescBasePath := apiFields[1].Descriptor()
+	apiDescBasePath := apiFields[0].Descriptor()
 	// api.BasePathValidator is a validator for the "base_path" field. It is called by the builders before save.
 	api.BasePathValidator = apiDescBasePath.Validators[0].(func(string) error)
 	// apiDescVersion is the schema descriptor for version field.
-	apiDescVersion := apiFields[2].Descriptor()
+	apiDescVersion := apiFields[1].Descriptor()
 	// api.VersionValidator is a validator for the "version" field. It is called by the builders before save.
 	api.VersionValidator = apiDescVersion.Validators[0].(func(string) error)
 	// apiDescXVendor is the schema descriptor for x_vendor field.
-	apiDescXVendor := apiFields[5].Descriptor()
+	apiDescXVendor := apiFields[4].Descriptor()
 	// api.DefaultXVendor holds the default value on creation for the x_vendor field.
 	api.DefaultXVendor = apiDescXVendor.Default.(bool)
 	// apiDescActive is the schema descriptor for active field.
-	apiDescActive := apiFields[7].Descriptor()
+	apiDescActive := apiFields[6].Descriptor()
 	// api.DefaultActive holds the default value on creation for the active field.
 	api.DefaultActive = apiDescActive.Default.(bool)
 	apiexposureMixin := schema.ApiExposure{}.Mixin()

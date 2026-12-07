@@ -344,8 +344,8 @@ enum ListenerBlockReason {
 "Reduced Listener information used by exposure, subscription, and approval relationships."
 type ListenerInfo implements SubscriptionInfo {
   id: ID!
-  "Kubernetes resource name of the target API, or null when the exposure is missing, has no linked API, or has no projected name."
-  resourceName: String
+  apiBasePath: String!
+  statusPhase: ListenerStatusPhase
   "True when both provider and consumer approvals are granted."
   approved: Boolean!
   "State of the provider gate: the Approval state, else the ApprovalRequest state, or null when no approval has been requested."
@@ -491,20 +491,18 @@ extend type Zone {
 extend type ApiSubscription {
   "Target exposure (reduced view — cross-tenant boundary). Null when the target API is not yet exposed."
   target: ApiExposureInfo @goField(forceResolver: true)
-  "Ready Listeners attached to this subscription."
+  "Listeners attached to this subscription, in any phase."
   listeners: [ListenerInfo!]! @goField(forceResolver: true)
 }
 
 extend type ApiExposure {
   "Subscriptions to this exposure (reduced view — cross-tenant boundary)"
   subscriptions: [ApiSubscriptionInfo!]! @goField(forceResolver: true)
-  "Ready Listeners attached to this exposure."
+  "Listeners attached to this exposure, in any phase."
   listeners: [ListenerInfo!]! @goField(forceResolver: true)
 }
 
 extend type Listener {
-  "Kubernetes resource name of the target API, or null when the exposure is missing, has no linked API, or has no projected name."
-  resourceName: String @goField(forceResolver: true)
   "True when both provider and consumer approvals are granted."
   approved: Boolean! @goField(forceResolver: true)
   "State of the provider gate: the Approval state, else the ApprovalRequest state, or null when no approval has been requested."

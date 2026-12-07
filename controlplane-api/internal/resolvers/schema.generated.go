@@ -24,6 +24,7 @@ import (
 	"github.com/telekom/controlplane/controlplane-api/ent/eventsubscription"
 	"github.com/telekom/controlplane/controlplane-api/ent/fileexposure"
 	"github.com/telekom/controlplane/controlplane-api/ent/filesubscription"
+	"github.com/telekom/controlplane/controlplane-api/ent/listener"
 	"github.com/telekom/controlplane/controlplane-api/internal/resolvers/model"
 	model1 "github.com/telekom/controlplane/controlplane-api/pkg/model"
 	"github.com/vektah/gqlparser/v2/ast"
@@ -3519,27 +3520,50 @@ func (ec *executionContext) fieldContext_ListenerInfo_id(_ context.Context, fiel
 	return graphql.NewScalarFieldContext("ListenerInfo", field, false, false, errors.New("field of type ID does not have child fields"))
 }
 
-func (ec *executionContext) _ListenerInfo_resourceName(ctx context.Context, field graphql.CollectedField, obj *model.ListenerInfo) (ret graphql.Marshaler) {
+func (ec *executionContext) _ListenerInfo_apiBasePath(ctx context.Context, field graphql.CollectedField, obj *model.ListenerInfo) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_ListenerInfo_resourceName(ctx, field)
+			return ec.fieldContext_ListenerInfo_apiBasePath(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.ResourceName, nil
+			return obj.APIBasePath, nil
 		},
 		nil,
-		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
-			return ec.marshalOString2ᚖstring(ctx, selections, v)
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_ListenerInfo_apiBasePath(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("ListenerInfo", field, false, false, errors.New("field of type String does not have child fields"))
+}
+
+func (ec *executionContext) _ListenerInfo_statusPhase(ctx context.Context, field graphql.CollectedField, obj *model.ListenerInfo) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_ListenerInfo_statusPhase(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.StatusPhase, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *listener.StatusPhase) graphql.Marshaler {
+			return ec.marshalOListenerStatusPhase2ᚖgithubᚗcomᚋtelekomᚋcontrolplaneᚋcontrolplaneᚑapiᚋentᚋlistenerᚐStatusPhase(ctx, selections, v)
 		},
 		true,
 		false,
 	)
 }
-func (ec *executionContext) fieldContext_ListenerInfo_resourceName(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ListenerInfo", field, false, false, errors.New("field of type String does not have child fields"))
+func (ec *executionContext) fieldContext_ListenerInfo_statusPhase(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("ListenerInfo", field, false, false, errors.New("field of type ListenerStatusPhase does not have child fields"))
 }
 
 func (ec *executionContext) _ListenerInfo_approved(ctx context.Context, field graphql.CollectedField, obj *model.ListenerInfo) (ret graphql.Marshaler) {
@@ -7493,8 +7517,13 @@ func (ec *executionContext) _ListenerInfo(ctx context.Context, sel ast.Selection
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
-		case "resourceName":
-			out.Values[i] = ec._ListenerInfo_resourceName(ctx, field, obj)
+		case "apiBasePath":
+			out.Values[i] = ec._ListenerInfo_apiBasePath(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "statusPhase":
+			out.Values[i] = ec._ListenerInfo_statusPhase(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
 				out.Invalids++
 			}

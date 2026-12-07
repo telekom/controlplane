@@ -26,7 +26,6 @@ import (
 	"github.com/telekom/controlplane/controlplane-api/ent/eventsubscription"
 	"github.com/telekom/controlplane/controlplane-api/ent/fileexposure"
 	"github.com/telekom/controlplane/controlplane-api/ent/filesubscription"
-	"github.com/telekom/controlplane/controlplane-api/ent/listener"
 	gqlmodel "github.com/telekom/controlplane/controlplane-api/internal/resolvers/model"
 	"github.com/telekom/controlplane/controlplane-api/internal/viewer"
 	"github.com/telekom/controlplane/controlplane-api/pkg/model"
@@ -299,9 +298,7 @@ func (r *apiExposureResolver) Subscriptions(ctx context.Context, obj *ent.ApiExp
 // Listeners is the resolver for the listeners field.
 func (r *apiExposureResolver) Listeners(ctx context.Context, obj *ent.ApiExposure) ([]*gqlmodel.ListenerInfo, error) {
 	sysCtx := viewer.SystemContext(ctx)
-	listeners, err := withListenerInfo(obj.QueryListeners()).
-		Where(listener.StatusPhaseEQ(listener.StatusPhaseReady)).
-		All(sysCtx)
+	listeners, err := withListenerInfo(obj.QueryListeners()).All(sysCtx)
 	if err != nil {
 		return nil, fmt.Errorf("loading listeners for api exposure %d: %w", obj.ID, err)
 	}
@@ -346,9 +343,7 @@ func (r *apiSubscriptionResolver) Target(ctx context.Context, obj *ent.ApiSubscr
 // Listeners is the resolver for the listeners field.
 func (r *apiSubscriptionResolver) Listeners(ctx context.Context, obj *ent.ApiSubscription) ([]*gqlmodel.ListenerInfo, error) {
 	sysCtx := viewer.SystemContext(ctx)
-	listeners, err := withListenerInfo(obj.QueryListeners()).
-		Where(listener.StatusPhaseEQ(listener.StatusPhaseReady)).
-		All(sysCtx)
+	listeners, err := withListenerInfo(obj.QueryListeners()).All(sysCtx)
 	if err != nil {
 		return nil, fmt.Errorf("loading listeners for api subscription %d: %w", obj.ID, err)
 	}
@@ -904,30 +899,6 @@ func (r *fileSubscriptionInfoResolver) StatusPhase(ctx context.Context, obj *gql
 	}
 	s := filesubscription.StatusPhase(*obj.StatusPhase)
 	return &s, nil
-}
-
-// ResourceName is the resolver for the resourceName field.
-func (r *listenerResolver) ResourceName(ctx context.Context, obj *ent.Listener) (*string, error) {
-	sysCtx := viewer.SystemContext(ctx)
-	exposure, err := loadEdge(sysCtx, obj.Edges.ExposureOrErr, obj.QueryExposure().Only)
-	if ent.IsNotFound(err) {
-		return nil, nil
-	}
-	if err != nil {
-		return nil, fmt.Errorf("loading exposure for listener %d: %w", obj.ID, err)
-	}
-	apiDefinition, err := loadEdge(sysCtx, exposure.Edges.APIOrErr, exposure.QueryAPI().Only)
-	if ent.IsNotFound(err) {
-		return nil, nil
-	}
-	if err != nil {
-		return nil, fmt.Errorf("loading api for listener %d: %w", obj.ID, err)
-	}
-	if apiDefinition.Name == nil || *apiDefinition.Name == "" {
-		return nil, nil
-	}
-	name := *apiDefinition.Name
-	return &name, nil
 }
 
 // Approved is the resolver for the approved field.

@@ -869,7 +869,6 @@ type ComplexityRoot struct {
 		ProviderApprovalState func(childComplexity int) int
 		ProviderRef           func(childComplexity int) int
 		RequestFilter         func(childComplexity int) int
-		ResourceName          func(childComplexity int) int
 		ResponseFilter        func(childComplexity int) int
 		StatusMessage         func(childComplexity int) int
 		StatusPhase           func(childComplexity int) int
@@ -893,6 +892,7 @@ type ComplexityRoot struct {
 	}
 
 	ListenerInfo struct {
+		APIBasePath           func(childComplexity int) int
 		Application           func(childComplexity int) int
 		Approved              func(childComplexity int) int
 		Consumer              func(childComplexity int) int
@@ -903,7 +903,7 @@ type ComplexityRoot struct {
 		Provider              func(childComplexity int) int
 		ProviderApprovalState func(childComplexity int) int
 		ProviderRef           func(childComplexity int) int
-		ResourceName          func(childComplexity int) int
+		StatusPhase           func(childComplexity int) int
 	}
 
 	Machine2MachineAuthentication struct {
@@ -4521,12 +4521,6 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Listener.RequestFilter(childComplexity), true
-	case "Listener.resourceName":
-		if e.ComplexityRoot.Listener.ResourceName == nil {
-			break
-		}
-
-		return e.ComplexityRoot.Listener.ResourceName(childComplexity), true
 	case "Listener.responseFilter":
 		if e.ComplexityRoot.Listener.ResponseFilter == nil {
 			break
@@ -4597,6 +4591,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 
 		return e.ComplexityRoot.ListenerFilter.Trigger(childComplexity), true
 
+	case "ListenerInfo.apiBasePath":
+		if e.ComplexityRoot.ListenerInfo.APIBasePath == nil {
+			break
+		}
+
+		return e.ComplexityRoot.ListenerInfo.APIBasePath(childComplexity), true
 	case "ListenerInfo.application":
 		if e.ComplexityRoot.ListenerInfo.Application == nil {
 			break
@@ -4657,12 +4657,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.ListenerInfo.ProviderRef(childComplexity), true
-	case "ListenerInfo.resourceName":
-		if e.ComplexityRoot.ListenerInfo.ResourceName == nil {
+	case "ListenerInfo.statusPhase":
+		if e.ComplexityRoot.ListenerInfo.StatusPhase == nil {
 			break
 		}
 
-		return e.ComplexityRoot.ListenerInfo.ResourceName(childComplexity), true
+		return e.ComplexityRoot.ListenerInfo.StatusPhase(childComplexity), true
 
 	case "Machine2MachineAuthentication.basic":
 		if e.ComplexityRoot.Machine2MachineAuthentication.Basic == nil {
@@ -13225,8 +13225,8 @@ enum ListenerBlockReason {
 "Reduced Listener information used by exposure, subscription, and approval relationships."
 type ListenerInfo implements SubscriptionInfo {
   id: ID!
-  "Kubernetes resource name of the target API, or null when the exposure is missing, has no linked API, or has no projected name."
-  resourceName: String
+  apiBasePath: String!
+  statusPhase: ListenerStatusPhase
   "True when both provider and consumer approvals are granted."
   approved: Boolean!
   "State of the provider gate: the Approval state, else the ApprovalRequest state, or null when no approval has been requested."
@@ -13372,20 +13372,18 @@ extend type Zone {
 extend type ApiSubscription {
   "Target exposure (reduced view — cross-tenant boundary). Null when the target API is not yet exposed."
   target: ApiExposureInfo @goField(forceResolver: true)
-  "Ready Listeners attached to this subscription."
+  "Listeners attached to this subscription, in any phase."
   listeners: [ListenerInfo!]! @goField(forceResolver: true)
 }
 
 extend type ApiExposure {
   "Subscriptions to this exposure (reduced view — cross-tenant boundary)"
   subscriptions: [ApiSubscriptionInfo!]! @goField(forceResolver: true)
-  "Ready Listeners attached to this exposure."
+  "Listeners attached to this exposure, in any phase."
   listeners: [ListenerInfo!]! @goField(forceResolver: true)
 }
 
 extend type Listener {
-  "Kubernetes resource name of the target API, or null when the exposure is missing, has no linked API, or has no projected name."
-  resourceName: String @goField(forceResolver: true)
   "True when both provider and consumer approvals are granted."
   approved: Boolean! @goField(forceResolver: true)
   "State of the provider gate: the Approval state, else the ApprovalRequest state, or null when no approval has been requested."
@@ -15092,8 +15090,6 @@ func (ec *executionContext) childFields_Listener(ctx context.Context, field grap
 		return ec.fieldContext_Listener_requestFilter(ctx, field)
 	case "responseFilter":
 		return ec.fieldContext_Listener_responseFilter(ctx, field)
-	case "resourceName":
-		return ec.fieldContext_Listener_resourceName(ctx, field)
 	case "approved":
 		return ec.fieldContext_Listener_approved(ctx, field)
 	case "providerApprovalState":
@@ -15156,8 +15152,10 @@ func (ec *executionContext) childFields_ListenerInfo(ctx context.Context, field 
 	switch field.Name {
 	case "id":
 		return ec.fieldContext_ListenerInfo_id(ctx, field)
-	case "resourceName":
-		return ec.fieldContext_ListenerInfo_resourceName(ctx, field)
+	case "apiBasePath":
+		return ec.fieldContext_ListenerInfo_apiBasePath(ctx, field)
+	case "statusPhase":
+		return ec.fieldContext_ListenerInfo_statusPhase(ctx, field)
 	case "approved":
 		return ec.fieldContext_ListenerInfo_approved(ctx, field)
 	case "providerApprovalState":

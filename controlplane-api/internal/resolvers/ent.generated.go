@@ -104,7 +104,6 @@ type FileSubscriptionResolver interface {
 	Target(ctx context.Context, obj *ent.FileSubscription) (*model.FileExposureInfo, error)
 }
 type ListenerResolver interface {
-	ResourceName(ctx context.Context, obj *ent.Listener) (*string, error)
 	Approved(ctx context.Context, obj *ent.Listener) (bool, error)
 	ProviderApprovalState(ctx context.Context, obj *ent.Listener) (*approval.State, error)
 	ConsumerApprovalState(ctx context.Context, obj *ent.Listener) (*approval.State, error)
@@ -11939,29 +11938,6 @@ func (ec *executionContext) fieldContext_Listener_responseFilter(_ context.Conte
 		},
 	}
 	return fc, nil
-}
-
-func (ec *executionContext) _Listener_resourceName(ctx context.Context, field graphql.CollectedField, obj *ent.Listener) (ret graphql.Marshaler) {
-	return graphql.ResolveField(
-		ctx,
-		ec.OperationContext,
-		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_Listener_resourceName(ctx, field)
-		},
-		func(ctx context.Context) (any, error) {
-			return ec.Resolvers.Listener().ResourceName(ctx, obj)
-		},
-		nil,
-		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
-			return ec.marshalOString2ᚖstring(ctx, selections, v)
-		},
-		true,
-		false,
-	)
-}
-func (ec *executionContext) fieldContext_Listener_resourceName(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("Listener", field, true, true, errors.New("field of type String does not have child fields"))
 }
 
 func (ec *executionContext) _Listener_approved(ctx context.Context, field graphql.CollectedField, obj *ent.Listener) (ret graphql.Marshaler) {
@@ -42051,44 +42027,6 @@ func (ec *executionContext) _Listener(ctx context.Context, sel ast.SelectionSet,
 			if out.Values[i] == graphql.RequiredNull {
 				atomic.AddUint32(&out.Invalids, 1)
 			}
-		case "resourceName":
-			field := field
-
-			innerFunc := func(ctx context.Context, fs *graphql.FieldSet) (res graphql.Marshaler) {
-				defer func() {
-					if r := recover(); r != nil {
-						ec.Error(ctx, ec.Recover(ctx, r))
-					}
-				}()
-				res = ec._Listener_resourceName(ctx, field, obj)
-				if res == graphql.RequiredNull {
-					atomic.AddUint32(&fs.Invalids, 1)
-				}
-				return res
-			}
-
-			if field.IsDeferred() {
-				deferredFieldSet.AddField(field)
-				fieldIndex := len(deferredFieldSet.Values) - 1
-				deferredFieldSet.Concurrently(fieldIndex, func(ctx context.Context) graphql.Marshaler {
-					return innerFunc(ctx, deferredFieldSet)
-				})
-
-				for _, deferrable := range field.Deferrables {
-					view, ok := deferLabelToView[deferrable.Label]
-					if !ok {
-						view = deferredFieldSet.NewView()
-						deferLabelToView[deferrable.Label] = view
-					}
-					view.AddIndices(fieldIndex)
-				}
-
-				// don't run the out.Concurrently() call below
-				out.Values[i] = graphql.Null
-				continue
-			}
-
-			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return innerFunc(ctx, out) })
 		case "approved":
 			field := field
 

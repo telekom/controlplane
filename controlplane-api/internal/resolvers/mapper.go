@@ -405,29 +405,14 @@ func mapListenerInfo(ctx context.Context, listener *ent.Listener) (*gqlmodel.Lis
 	if err != nil {
 		return nil, fmt.Errorf("loading provider application info for listener %d: %w", listener.ID, err)
 	}
-	var resourceName *string
-	exposure, err := listener.Edges.ExposureOrErr()
-	if err != nil && !ent.IsNotFound(err) {
-		return nil, fmt.Errorf("loading exposure edge for listener %d: %w", listener.ID, err)
-	}
-	if exposure != nil {
-		apiDefinition, err := exposure.Edges.APIOrErr()
-		if err != nil && !ent.IsNotFound(err) {
-			return nil, fmt.Errorf("loading api edge for listener %d: %w", listener.ID, err)
-		}
-		if apiDefinition != nil && apiDefinition.Name != nil && *apiDefinition.Name != "" {
-			name := *apiDefinition.Name
-			resourceName = &name
-		}
-	}
-
 	gates, err := loadListenerGates(sysCtx, listener)
 	if err != nil {
 		return nil, err
 	}
 	return &gqlmodel.ListenerInfo{
 		ID:                    listener.ID,
-		ResourceName:          resourceName,
+		APIBasePath:           listener.APIBasePath,
+		StatusPhase:           listener.StatusPhase,
 		Approved:              gates.approved(),
 		ProviderApprovalState: gates.state(listenerProviderAction),
 		ConsumerApprovalState: gates.state(listenerConsumerAction),
@@ -451,7 +436,6 @@ func withListenerInfo(query *ent.ListenerQuery) *ent.ListenerQuery {
 			q.WithOwner(withAppInfo)
 		}).
 		WithExposure(func(q *ent.ApiExposureQuery) {
-			q.WithAPI()
 			q.WithOwner(withAppInfo)
 		}).
 		WithApprovals().

@@ -4481,7 +4481,6 @@ type APIMutation struct {
 	status_phase        *api.StatusPhase
 	status_message      *string
 	namespace           *string
-	name                *string
 	base_path           *string
 	version             *string
 	category            *string
@@ -4803,55 +4802,6 @@ func (m *APIMutation) OldNamespace(ctx context.Context) (v string, err error) {
 // ResetNamespace resets all changes to the "namespace" field.
 func (m *APIMutation) ResetNamespace() {
 	m.namespace = nil
-}
-
-// SetName sets the "name" field.
-func (m *APIMutation) SetName(s string) {
-	m.name = &s
-}
-
-// Name returns the value of the "name" field in the mutation.
-func (m *APIMutation) Name() (r string, exists bool) {
-	v := m.name
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldName returns the old "name" field's value of the Api entity.
-// If the Api object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *APIMutation) OldName(ctx context.Context) (v *string, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldName is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldName requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldName: %w", err)
-	}
-	return oldValue.Name, nil
-}
-
-// ClearName clears the value of the "name" field.
-func (m *APIMutation) ClearName() {
-	m.name = nil
-	m.clearedFields[api.FieldName] = struct{}{}
-}
-
-// NameCleared returns if the "name" field was cleared in this mutation.
-func (m *APIMutation) NameCleared() bool {
-	_, ok := m.clearedFields[api.FieldName]
-	return ok
-}
-
-// ResetName resets all changes to the "name" field.
-func (m *APIMutation) ResetName() {
-	m.name = nil
-	delete(m.clearedFields, api.FieldName)
 }
 
 // SetBasePath sets the "base_path" field.
@@ -5288,7 +5238,7 @@ func (m *APIMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *APIMutation) Fields() []string {
-	fields := make([]string, 0, 13)
+	fields := make([]string, 0, 12)
 	if m.created_at != nil {
 		fields = append(fields, api.FieldCreatedAt)
 	}
@@ -5303,9 +5253,6 @@ func (m *APIMutation) Fields() []string {
 	}
 	if m.namespace != nil {
 		fields = append(fields, api.FieldNamespace)
-	}
-	if m.name != nil {
-		fields = append(fields, api.FieldName)
 	}
 	if m.base_path != nil {
 		fields = append(fields, api.FieldBasePath)
@@ -5346,8 +5293,6 @@ func (m *APIMutation) Field(name string) (ent.Value, bool) {
 		return m.StatusMessage()
 	case api.FieldNamespace:
 		return m.Namespace()
-	case api.FieldName:
-		return m.Name()
 	case api.FieldBasePath:
 		return m.BasePath()
 	case api.FieldVersion:
@@ -5381,8 +5326,6 @@ func (m *APIMutation) OldField(ctx context.Context, name string) (ent.Value, err
 		return m.OldStatusMessage(ctx)
 	case api.FieldNamespace:
 		return m.OldNamespace(ctx)
-	case api.FieldName:
-		return m.OldName(ctx)
 	case api.FieldBasePath:
 		return m.OldBasePath(ctx)
 	case api.FieldVersion:
@@ -5440,13 +5383,6 @@ func (m *APIMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetNamespace(v)
-		return nil
-	case api.FieldName:
-		v, ok := value.(string)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetName(v)
 		return nil
 	case api.FieldBasePath:
 		v, ok := value.(string)
@@ -5533,9 +5469,6 @@ func (m *APIMutation) ClearedFields() []string {
 	if m.FieldCleared(api.FieldStatusMessage) {
 		fields = append(fields, api.FieldStatusMessage)
 	}
-	if m.FieldCleared(api.FieldName) {
-		fields = append(fields, api.FieldName)
-	}
 	if m.FieldCleared(api.FieldCategory) {
 		fields = append(fields, api.FieldCategory)
 	}
@@ -5564,9 +5497,6 @@ func (m *APIMutation) ClearField(name string) error {
 		return nil
 	case api.FieldStatusMessage:
 		m.ClearStatusMessage()
-		return nil
-	case api.FieldName:
-		m.ClearName()
 		return nil
 	case api.FieldCategory:
 		m.ClearCategory()
@@ -5599,9 +5529,6 @@ func (m *APIMutation) ResetField(name string) error {
 		return nil
 	case api.FieldNamespace:
 		m.ResetNamespace()
-		return nil
-	case api.FieldName:
-		m.ResetName()
 		return nil
 	case api.FieldBasePath:
 		m.ResetBasePath()

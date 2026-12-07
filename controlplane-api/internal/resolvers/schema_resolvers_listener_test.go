@@ -42,12 +42,20 @@ var _ = Describe("Listener resolvers", func() {
 
 	AfterEach(func() { client.Close() })
 
+	createRequest := func(name, action string, state approvalrequest.State) *ent.ApprovalRequest {
+		return client.ApprovalRequest.Create().
+			SetNamespace("prod").SetName(name).
+			SetAction(action).
+			SetState(state).
+			SetRequester(model.RequesterInfo{TeamName: "team-beta"}).
+			SetDecider(model.DeciderInfo{TeamName: "team-alpha"}).
+			SetDeciderTeamName("team-alpha").
+			SetListener(s.ListenerPending).
+			SaveX(testutil.AllowContext())
+	}
+
 	It("resolves Listener fields and relationships", func() {
 		ctx := testutil.AllowContext()
-		resourceName, err := r.Listener().ResourceName(ctx, s.ListenerReady)
-		Expect(err).NotTo(HaveOccurred())
-		Expect(resourceName).To(HaveValue(Equal("api-alpha")))
-
 		approved, err := r.Listener().Approved(ctx, s.ListenerReady)
 		Expect(err).NotTo(HaveOccurred())
 		Expect(approved).To(BeTrue())
@@ -59,7 +67,7 @@ var _ = Describe("Listener resolvers", func() {
 
 		consumer, err := r.Listener().Consumer(ctx, s.ListenerReady)
 		Expect(err).NotTo(HaveOccurred())
-		Expect(consumer.Name).To(Equal("app-beta"))
+		Expect(consumer.ID).To(Equal(s.AppBeta.ID))
 		Expect(consumer.OwnerTeam.Name).To(Equal("team-beta"))
 		consumerRef, err := r.Listener().ConsumerRef(ctx, s.ListenerReady)
 		Expect(err).NotTo(HaveOccurred())
@@ -67,15 +75,16 @@ var _ = Describe("Listener resolvers", func() {
 
 		application, err := r.Listener().Application(ctx, s.ListenerReady)
 		Expect(err).NotTo(HaveOccurred())
-		Expect(application.ID).To(Equal(consumer.ID))
-		Expect(application.Name).To(Equal(consumer.Name))
-		Expect(application.OwnerTeam.ID).To(Equal(consumer.OwnerTeam.ID))
-		Expect(application.Zone.ID).To(Equal(consumer.Zone.ID))
+		Expect(application.ID).To(Equal(s.AppBeta.ID))
+		Expect(application.Zone.ID).To(Equal(s.ZoneEU.ID))
 
 		provider, err := r.Listener().Provider(ctx, s.ListenerReady)
 		Expect(err).NotTo(HaveOccurred())
-		Expect(provider.Name).To(Equal("app-alpha"))
+		Expect(provider.ID).To(Equal(s.AppAlpha.ID))
 		Expect(provider.OwnerTeam.Name).To(Equal("team-alpha"))
+		providerRef, err := r.Listener().ProviderRef(ctx, s.ListenerReady)
+		Expect(err).NotTo(HaveOccurred())
+		Expect(providerRef).To(Equal(&gqlmodel.ApplicationRef{ApplicationName: "app-alpha", TeamName: "team-alpha"}))
 
 		subscription, err := r.Listener().Subscription(ctx, s.ListenerReady)
 		Expect(err).NotTo(HaveOccurred())
@@ -83,12 +92,17 @@ var _ = Describe("Listener resolvers", func() {
 		exposure, err := r.Listener().Exposure(ctx, s.ListenerReady)
 		Expect(err).NotTo(HaveOccurred())
 		Expect(exposure.ID).To(Equal(s.ExposureAlpha.ID))
+
 		providerState, err := r.Listener().ProviderApprovalState(ctx, s.ListenerReady)
 		Expect(err).NotTo(HaveOccurred())
 		Expect(providerState).To(HaveValue(Equal(approval.StateGranted)))
 		consumerState, err := r.Listener().ConsumerApprovalState(ctx, s.ListenerReady)
 		Expect(err).NotTo(HaveOccurred())
 		Expect(consumerState).To(HaveValue(Equal(approval.StateGranted)))
+
+		reasons, err := r.Listener().BlockedReasons(ctx, s.ListenerReady)
+		Expect(err).NotTo(HaveOccurred())
+		Expect(reasons).To(BeEmpty())
 
 		pendingApproved, err := r.Listener().Approved(ctx, s.ListenerPending)
 		Expect(err).NotTo(HaveOccurred())
@@ -104,7 +118,7 @@ var _ = Describe("Listener resolvers", func() {
 			Expect(approved).To(BeFalse())
 			info, err := r.ApiSubscription().Listeners(ctx, s.Subscription)
 			Expect(err).NotTo(HaveOccurred())
-			Expect(info[0].Approved).To(BeFalse())
+			Expect(listenerInfoByID(info, s.ListenerReady.ID).Approved).To(BeFalse())
 			client.Approval.UpdateOne(a).SetState(approval.StateGranted).ExecX(ctx)
 		}
 		client.Approval.DeleteOne(s.ListenerConsumerApproval).ExecX(ctx)
@@ -113,7 +127,7 @@ var _ = Describe("Listener resolvers", func() {
 		Expect(approved).To(BeFalse())
 		info, err := r.ApiSubscription().Listeners(ctx, s.Subscription)
 		Expect(err).NotTo(HaveOccurred())
-		Expect(info[0].Approved).To(BeFalse())
+		Expect(listenerInfoByID(info, s.ListenerReady.ID).Approved).To(BeFalse())
 	})
 
 	It("rejects a second Approval for the same Listener gate", func() {
@@ -130,18 +144,6 @@ var _ = Describe("Listener resolvers", func() {
 	})
 
 	Describe("gate states", func() {
-		createRequest := func(name, action string, state approvalrequest.State) {
-			client.ApprovalRequest.Create().
-				SetNamespace("prod").SetName(name).
-				SetAction(action).
-				SetState(state).
-				SetRequester(model.RequesterInfo{TeamName: "team-beta"}).
-				SetDecider(model.DeciderInfo{TeamName: "team-alpha"}).
-				SetDeciderTeamName("team-alpha").
-				SetListener(s.ListenerPending).
-				SaveX(testutil.AllowContext())
-		}
-
 		It("falls back to the newest ApprovalRequest when the gate has no Approval", func() {
 			ctx := testutil.AllowContext()
 			createRequest("listener-pending--provider-1", "listen-provider", approvalrequest.StateRejected)
@@ -173,19 +175,19 @@ var _ = Describe("Listener resolvers", func() {
 			Expect(reasons).To(ConsistOf(gqlmodel.ListenerBlockReasonConsumerApprovalPending))
 		})
 
-		It("exposes gate states on ListenerInfo", func() {
+		It("exposes gate states and phase on ListenerInfo", func() {
 			ctx := testutil.AllowContext()
 			createRequest("listener-pending--consumer-1", "listen-consumer", approvalrequest.StatePending)
 
-			info, err := r.ApiSubscription().Listeners(ctx, s.Subscription)
+			info, err := r.ApiExposure().Listeners(ctx, s.ExposureAlpha)
 			Expect(err).NotTo(HaveOccurred())
-			for _, i := range info {
-				if i.ID != s.ListenerPending.ID {
-					continue
-				}
-				Expect(i.ProviderApprovalState).To(BeNil())
-				Expect(i.ConsumerApprovalState).To(HaveValue(Equal(approval.StatePending)))
-			}
+			pending := listenerInfoByID(info, s.ListenerPending.ID)
+			Expect(pending.APIBasePath).To(Equal("/alpha"))
+			Expect(pending.StatusPhase).To(HaveValue(Equal(listener.StatusPhasePending)))
+			Expect(pending.ProviderApprovalState).To(BeNil())
+			Expect(pending.ConsumerApprovalState).To(HaveValue(Equal(approval.StatePending)))
+			Expect(pending.ConsumerRef).To(Equal(&gqlmodel.ApplicationRef{ApplicationName: "app-beta", TeamName: "team-beta"}))
+			Expect(pending.ProviderRef).To(Equal(&gqlmodel.ApplicationRef{ApplicationName: "app-alpha", TeamName: "team-alpha"}))
 		})
 	})
 
@@ -200,12 +202,23 @@ var _ = Describe("Listener resolvers", func() {
 		})
 
 		It("reports a missing subscription and exposure when both applications exist", func() {
-			reasons, err := r.Listener().BlockedReasons(testutil.AllowContext(), s.ListenerPending)
+			ctx := testutil.AllowContext()
+			reasons, err := r.Listener().BlockedReasons(ctx, s.ListenerPending)
 			Expect(err).NotTo(HaveOccurred())
 			Expect(reasons).To(ConsistOf(
 				gqlmodel.ListenerBlockReasonSubscriptionMissing,
 				gqlmodel.ListenerBlockReasonExposureMissing,
 			))
+
+			consumer, err := r.Listener().Consumer(ctx, s.ListenerPending)
+			Expect(err).NotTo(HaveOccurred())
+			Expect(consumer).To(BeNil())
+			provider, err := r.Listener().Provider(ctx, s.ListenerPending)
+			Expect(err).NotTo(HaveOccurred())
+			Expect(provider).To(BeNil())
+			consumerRef, err := r.Listener().ConsumerRef(ctx, s.ListenerPending)
+			Expect(err).NotTo(HaveOccurred())
+			Expect(consumerRef.ApplicationName).To(Equal("app-beta"))
 		})
 
 		It("reports a missing application instead of its subscription or exposure", func() {
@@ -223,6 +236,20 @@ var _ = Describe("Listener resolvers", func() {
 				gqlmodel.ListenerBlockReasonProviderAppMissing,
 			))
 		})
+
+		It("keeps blocked Listeners on the observer and in approval targets", func() {
+			ctx := testutil.AllowContext()
+			request := createRequest("listener-pending--provider-1", "listen-provider", approvalrequest.StatePending)
+			target, err := r.ApprovalRequest().Subscription(ctx, request)
+			Expect(err).NotTo(HaveOccurred())
+			info := target.(*gqlmodel.ListenerInfo)
+			Expect(info.ID).To(Equal(s.ListenerPending.ID))
+			Expect(info.StatusPhase).To(HaveValue(Equal(listener.StatusPhaseBlocked)))
+			Expect(info.Consumer).To(BeNil())
+			Expect(info.Provider).To(BeNil())
+			Expect(info.ConsumerRef.ApplicationName).To(Equal("app-beta"))
+			Expect(info.ProviderRef.ApplicationName).To(Equal("app-alpha"))
+		})
 	})
 
 	It("resolves a Listener application independently from consumer and provider", func() {
@@ -237,17 +264,11 @@ var _ = Describe("Listener resolvers", func() {
 		listenerApplication, err := r.Listener().Application(ctx, s.ListenerReady)
 		Expect(err).NotTo(HaveOccurred())
 		Expect(listenerApplication.ID).To(Equal(application.ID))
-		Expect(listenerApplication.Name).To(Equal("app-listener"))
 		Expect(listenerApplication.OwnerTeam.ID).To(Equal(team.ID))
-		Expect(listenerApplication.Zone.ID).To(Equal(s.ZoneEU.ID))
 
 		consumer, err := r.Listener().Consumer(ctx, s.ListenerReady)
 		Expect(err).NotTo(HaveOccurred())
 		Expect(consumer.Name).To(Equal("app-beta"))
-
-		provider, err := r.Listener().Provider(ctx, s.ListenerReady)
-		Expect(err).NotTo(HaveOccurred())
-		Expect(provider.Name).To(Equal("app-alpha"))
 
 		applicationListeners, err := r.Application().Listeners(ctx, application, nil, nil, nil, nil, nil)
 		Expect(err).NotTo(HaveOccurred())
@@ -261,19 +282,15 @@ var _ = Describe("Listener resolvers", func() {
 
 		info, err := r.ApiSubscription().Listeners(ctx, s.Subscription)
 		Expect(err).NotTo(HaveOccurred())
-		Expect(info).To(HaveLen(1))
-		Expect(info[0].Application.ID).To(Equal(application.ID))
-		Expect(info[0].Application.Name).To(Equal("app-listener"))
-		Expect(info[0].Application.Zone.ID).To(Equal(s.ZoneEU.ID))
-		Expect(info[0].OwnerApplication.ID).To(Equal(application.ID))
-		Expect(info[0].OwnerApplication.OwnerTeam.ID).To(Equal(team.ID))
-		Expect(info[0].Consumer.ID).To(Equal(s.AppBeta.ID))
-		Expect(info[0].Provider.ID).To(Equal(s.AppAlpha.ID))
+		ready := listenerInfoByID(info, s.ListenerReady.ID)
+		Expect(ready.Application.ID).To(Equal(application.ID))
+		Expect(ready.OwnerApplication.OwnerTeam.ID).To(Equal(team.ID))
+		Expect(ready.Consumer.ID).To(Equal(s.AppBeta.ID))
+		Expect(ready.Provider.ID).To(Equal(s.AppAlpha.ID))
 
-		for _, approval := range []*ent.Approval{s.ListenerApproval, s.ListenerConsumerApproval} {
-			subscription, subErr := r.Approval().Subscription(ctx, approval)
+		for _, a := range []*ent.Approval{s.ListenerApproval, s.ListenerConsumerApproval} {
+			subscription, subErr := r.Approval().Subscription(ctx, a)
 			Expect(subErr).NotTo(HaveOccurred())
-			Expect(subscription.(*gqlmodel.ListenerInfo).Application.ID).To(Equal(application.ID))
 			Expect(subscription.GetOwnerApplication().ID).To(Equal(application.ID))
 		}
 		requestSubscription, err := r.ApprovalRequest().Subscription(ctx, s.ListenerApprovalRequest)
@@ -281,93 +298,17 @@ var _ = Describe("Listener resolvers", func() {
 		Expect(requestSubscription.GetOwnerApplication().ID).To(Equal(application.ID))
 	})
 
-	It("returns only ready Listeners from exposure and subscription fields", func() {
+	It("returns Listeners in every phase from exposure and subscription fields", func() {
 		ctx := testutil.AllowContext()
 		exposureListeners, err := r.ApiExposure().Listeners(ctx, s.ExposureAlpha)
 		Expect(err).NotTo(HaveOccurred())
-		Expect(exposureListeners).To(HaveLen(1))
-		Expect(exposureListeners[0].ID).To(Equal(s.ListenerReady.ID))
-		Expect(exposureListeners[0].ResourceName).To(HaveValue(Equal("api-alpha")))
-		Expect(exposureListeners[0].Approved).To(BeTrue())
+		Expect(exposureListeners).To(HaveLen(2))
+		Expect(listenerInfoByID(exposureListeners, s.ListenerReady.ID).Approved).To(BeTrue())
+		Expect(listenerInfoByID(exposureListeners, s.ListenerPending.ID).Approved).To(BeFalse())
 
 		subscriptionListeners, err := r.ApiSubscription().Listeners(ctx, s.Subscription)
 		Expect(err).NotTo(HaveOccurred())
-		Expect(subscriptionListeners).To(HaveLen(1))
-		Expect(subscriptionListeners[0].ID).To(Equal(s.ListenerReady.ID))
-	})
-
-	It("returns nil resourceName without failing when API name is missing or exposure is unlinked", func() {
-		ctx := testutil.AllowContext()
-
-		assertNilResourceName := func() {
-			resourceName, err := r.Listener().ResourceName(ctx, s.ListenerReady)
-			Expect(err).NotTo(HaveOccurred())
-			Expect(resourceName).To(BeNil())
-
-			exposureListeners, err := r.ApiExposure().Listeners(ctx, s.ExposureAlpha)
-			Expect(err).NotTo(HaveOccurred())
-			Expect(exposureListeners).To(HaveLen(1))
-			Expect(exposureListeners[0].ResourceName).To(BeNil())
-
-			subscriptionListeners, err := r.ApiSubscription().Listeners(ctx, s.Subscription)
-			Expect(err).NotTo(HaveOccurred())
-			Expect(subscriptionListeners).To(HaveLen(1))
-			Expect(subscriptionListeners[0].ResourceName).To(BeNil())
-
-			approvalTarget, err := r.Approval().Subscription(ctx, s.ListenerApproval)
-			Expect(err).NotTo(HaveOccurred())
-			Expect(approvalTarget.(*gqlmodel.ListenerInfo).ResourceName).To(BeNil())
-
-			requestTarget, err := r.ApprovalRequest().Subscription(ctx, s.ListenerApprovalRequest)
-			Expect(err).NotTo(HaveOccurred())
-			Expect(requestTarget.(*gqlmodel.ListenerInfo).ResourceName).To(BeNil())
-		}
-
-		// Case 1: Api exists, but its Kubernetes name has not been projected yet.
-		client.Api.UpdateOne(s.APIAlpha).ClearName().ExecX(ctx)
-		assertNilResourceName()
-
-		// Case 2: ApiExposure has no linked Api catalogue row (e.g. inactive exposure or deleted Api).
-		client.ApiExposure.UpdateOne(s.ExposureAlpha).ClearAPI().ExecX(ctx)
-		assertNilResourceName()
-
-		// Case 3: Listener has no linked ApiExposure or ApiSubscription yet (blocked Listener).
-		client.Listener.UpdateOne(s.ListenerReady).ClearSubscription().ClearExposure().ExecX(ctx)
-		s.ListenerReady = client.Listener.GetX(ctx, s.ListenerReady.ID)
-		resourceName, err := r.Listener().ResourceName(ctx, s.ListenerReady)
-		Expect(err).NotTo(HaveOccurred())
-		Expect(resourceName).To(BeNil())
-
-		subscription, err := r.Listener().Subscription(ctx, s.ListenerReady)
-		Expect(err).NotTo(HaveOccurred())
-		Expect(subscription).To(BeNil())
-
-		exposure, err := r.Listener().Exposure(ctx, s.ListenerReady)
-		Expect(err).NotTo(HaveOccurred())
-		Expect(exposure).To(BeNil())
-
-		consumer, err := r.Listener().Consumer(ctx, s.ListenerReady)
-		Expect(err).NotTo(HaveOccurred())
-		Expect(consumer).To(BeNil())
-		consumerRef, err := r.Listener().ConsumerRef(ctx, s.ListenerReady)
-		Expect(err).NotTo(HaveOccurred())
-		Expect(consumerRef).To(Equal(&gqlmodel.ApplicationRef{ApplicationName: "app-beta", TeamName: "team-beta"}))
-
-		provider, err := r.Listener().Provider(ctx, s.ListenerReady)
-		Expect(err).NotTo(HaveOccurred())
-		Expect(provider).To(BeNil())
-		providerRef, err := r.Listener().ProviderRef(ctx, s.ListenerReady)
-		Expect(err).NotTo(HaveOccurred())
-		Expect(providerRef).To(Equal(&gqlmodel.ApplicationRef{ApplicationName: "app-alpha", TeamName: "team-alpha"}))
-
-		approvalTarget, err := r.Approval().Subscription(ctx, s.ListenerApproval)
-		Expect(err).NotTo(HaveOccurred())
-		listenerInfo := approvalTarget.(*gqlmodel.ListenerInfo)
-		Expect(listenerInfo.ResourceName).To(BeNil())
-		Expect(listenerInfo.Consumer).To(BeNil())
-		Expect(listenerInfo.Provider).To(BeNil())
-		Expect(listenerInfo.ConsumerRef.ApplicationName).To(Equal("app-beta"))
-		Expect(listenerInfo.ProviderRef.ApplicationName).To(Equal("app-alpha"))
+		Expect(subscriptionListeners).To(HaveLen(2))
 	})
 
 	It("includes non-ready Listeners on the listener application", func() {
@@ -407,17 +348,16 @@ var _ = Describe("Listener resolvers", func() {
 		for _, conn := range []*ent.ListenerConnection{queryConn, appConn} {
 			for _, edge := range conn.Edges {
 				node := edge.Node
-				resourceName, err := r.Listener().ResourceName(ctx, node)
-				Expect(err).NotTo(HaveOccurred())
-				if node.ID == s.ListenerReady.ID {
-					Expect(resourceName).To(HaveValue(Equal("api-alpha")))
-				} else {
-					Expect(resourceName).To(BeNil())
-				}
+				isReady := node.ID == s.ListenerReady.ID
 
 				approved, err := r.Listener().Approved(ctx, node)
 				Expect(err).NotTo(HaveOccurred())
-				Expect(approved).To(Equal(node.ID == s.ListenerReady.ID))
+				Expect(approved).To(Equal(isReady))
+
+				providerState, err := r.Listener().ProviderApprovalState(ctx, node)
+				Expect(err).NotTo(HaveOccurred())
+				consumerState, err := r.Listener().ConsumerApprovalState(ctx, node)
+				Expect(err).NotTo(HaveOccurred())
 
 				app, err := r.Listener().Application(ctx, node)
 				Expect(err).NotTo(HaveOccurred())
@@ -427,46 +367,37 @@ var _ = Describe("Listener resolvers", func() {
 				Expect(err).NotTo(HaveOccurred())
 				provider, err := r.Listener().Provider(ctx, node)
 				Expect(err).NotTo(HaveOccurred())
-				if node.ID == s.ListenerReady.ID {
-					Expect(consumer.Name).To(Equal("app-beta"))
-					Expect(provider.Name).To(Equal("app-alpha"))
-					Expect(provider.OwnerTeam.GroupName).To(BeEmpty())
-				} else {
-					Expect(consumer).To(BeNil())
-					Expect(provider).To(BeNil())
-				}
-
 				sub, err := r.Listener().Subscription(ctx, node)
 				Expect(err).NotTo(HaveOccurred())
 				exp, err := r.Listener().Exposure(ctx, node)
 				Expect(err).NotTo(HaveOccurred())
-				if node.ID == s.ListenerReady.ID {
-					Expect(sub).NotTo(BeNil())
-					Expect(sub.ID).To(Equal(s.Subscription.ID))
-					Expect(exp).NotTo(BeNil())
-					Expect(exp.ID).To(Equal(s.ExposureAlpha.ID))
-					Expect(exp.OwnerTeam.GroupName).To(BeEmpty())
-				} else {
-					Expect(sub).To(BeNil())
-					Expect(exp).To(BeNil())
-				}
 
-				providerState, err := r.Listener().ProviderApprovalState(ctx, node)
-				Expect(err).NotTo(HaveOccurred())
-				consumerState, err := r.Listener().ConsumerApprovalState(ctx, node)
-				Expect(err).NotTo(HaveOccurred())
-				if node.ID == s.ListenerReady.ID {
+				if isReady {
 					Expect(providerState).To(HaveValue(Equal(approval.StateGranted)))
 					Expect(consumerState).To(HaveValue(Equal(approval.StateGranted)))
+					Expect(consumer.Name).To(Equal("app-beta"))
+					Expect(provider.Name).To(Equal("app-alpha"))
+					Expect(provider.OwnerTeam.GroupName).To(BeEmpty())
+					Expect(sub.ID).To(Equal(s.Subscription.ID))
+					Expect(exp.ID).To(Equal(s.ExposureAlpha.ID))
+					Expect(exp.OwnerTeam.GroupName).To(BeEmpty())
+
+					reasons, err := r.Listener().BlockedReasons(ctx, node)
+					Expect(err).NotTo(HaveOccurred())
+					Expect(reasons).To(BeEmpty())
 				} else {
 					Expect(providerState).To(BeNil())
 					Expect(consumerState).To(BeNil())
+					Expect(consumer).To(BeNil())
+					Expect(provider).To(BeNil())
+					Expect(sub).To(BeNil())
+					Expect(exp).To(BeNil())
 				}
 			}
 		}
 	})
 
-	It("serializes filter trigger and nil payload via GraphQL", func() {
+	It("serializes Listener fields via GraphQL", func() {
 		ctx := testutil.AllowContext()
 		client.Listener.UpdateOne(s.ListenerPending).
 			SetRequestFilter(&model.ListenerFilter{Trigger: map[string]any{"method": "POST"}}).
@@ -482,10 +413,14 @@ var _ = Describe("Listener resolvers", func() {
 					node {
 						name
 						apiBasePath
+						statusPhase
 						requestFilter { trigger payload }
 						responseFilter { trigger payload }
 						providerApprovalState
 						consumerApprovalState
+						blockedReasons
+						consumerRef { applicationName teamName }
+						providerRef { applicationName teamName }
 					}
 				}
 			}
@@ -497,19 +432,22 @@ var _ = Describe("Listener resolvers", func() {
 		server.ServeHTTP(recorder, req)
 		Expect(recorder.Code).To(Equal(http.StatusOK))
 
+		type node struct {
+			Name                  string
+			APIBasePath           string
+			StatusPhase           string
+			RequestFilter         *model.ListenerFilter
+			ResponseFilter        *model.ListenerFilter
+			ProviderApprovalState *string
+			ConsumerApprovalState *string
+			BlockedReasons        []string
+			ConsumerRef           gqlmodel.ApplicationRef
+			ProviderRef           gqlmodel.ApplicationRef
+		}
 		var result struct {
 			Data struct {
 				Listeners struct {
-					Edges []struct {
-						Node struct {
-							Name                  string
-							APIBasePath           string
-							RequestFilter         *model.ListenerFilter
-							ResponseFilter        *model.ListenerFilter
-							ProviderApprovalState *string
-							ConsumerApprovalState *string
-						}
-					}
+					Edges []struct{ Node node }
 				}
 			}
 			Errors []any
@@ -518,44 +456,29 @@ var _ = Describe("Listener resolvers", func() {
 		Expect(result.Errors).To(BeEmpty(), recorder.Body.String())
 		Expect(result.Data.Listeners.Edges).To(HaveLen(2))
 
-		byName := make(map[string]struct {
-			apiBasePath      string
-			requestFilter    *model.ListenerFilter
-			responseFilter   *model.ListenerFilter
-			providerApproval bool
-			consumerApproval bool
-		})
+		byName := make(map[string]node)
 		for _, edge := range result.Data.Listeners.Edges {
-			n := edge.Node
-			byName[n.Name] = struct {
-				apiBasePath      string
-				requestFilter    *model.ListenerFilter
-				responseFilter   *model.ListenerFilter
-				providerApproval bool
-				consumerApproval bool
-			}{
-				apiBasePath:      n.APIBasePath,
-				requestFilter:    n.RequestFilter,
-				responseFilter:   n.ResponseFilter,
-				providerApproval: n.ProviderApprovalState != nil,
-				consumerApproval: n.ConsumerApprovalState != nil,
-			}
+			byName[edge.Node.Name] = edge.Node
 		}
 
 		ready := byName["listener-ready"]
-		Expect(ready.apiBasePath).To(Equal("/alpha"))
-		Expect(ready.requestFilter.Trigger).To(Equal(map[string]any{"method": "GET"}))
-		Expect(ready.requestFilter.Payload).To(Equal([]string{"request.id"}))
-		Expect(ready.responseFilter.Payload).To(Equal([]string{"response.id"}))
-		Expect(ready.providerApproval).To(BeTrue())
-		Expect(ready.consumerApproval).To(BeTrue())
+		Expect(ready.APIBasePath).To(Equal("/alpha"))
+		Expect(ready.StatusPhase).To(Equal("READY"))
+		Expect(ready.RequestFilter.Trigger).To(Equal(map[string]any{"method": "GET"}))
+		Expect(ready.RequestFilter.Payload).To(Equal([]string{"request.id"}))
+		Expect(ready.ResponseFilter.Payload).To(Equal([]string{"response.id"}))
+		Expect(ready.ProviderApprovalState).To(HaveValue(Equal("GRANTED")))
+		Expect(ready.ConsumerApprovalState).To(HaveValue(Equal("GRANTED")))
+		Expect(ready.BlockedReasons).To(BeEmpty())
+		Expect(ready.ConsumerRef).To(Equal(gqlmodel.ApplicationRef{ApplicationName: "app-beta", TeamName: "team-beta"}))
+		Expect(ready.ProviderRef).To(Equal(gqlmodel.ApplicationRef{ApplicationName: "app-alpha", TeamName: "team-alpha"}))
 
 		pending := byName["listener-pending"]
-		Expect(pending.requestFilter.Trigger).To(Equal(map[string]any{"method": "POST"}))
-		Expect(pending.requestFilter.Payload).NotTo(BeNil())
-		Expect(pending.requestFilter.Payload).To(BeEmpty())
-		Expect(pending.providerApproval).To(BeFalse())
-		Expect(pending.consumerApproval).To(BeFalse())
+		Expect(pending.RequestFilter.Trigger).To(Equal(map[string]any{"method": "POST"}))
+		Expect(pending.RequestFilter.Payload).NotTo(BeNil())
+		Expect(pending.RequestFilter.Payload).To(BeEmpty())
+		Expect(pending.ProviderApprovalState).To(BeNil())
+		Expect(pending.ConsumerApprovalState).To(BeNil())
 	})
 
 	It("resolves Listener approval subscriptions", func() {
@@ -647,8 +570,21 @@ var _ = Describe("Listener resolvers", func() {
 		exp, err := r.Listener().Exposure(ctx, reloaded)
 		Expect(err).NotTo(HaveOccurred())
 		Expect(exp).To(BeNil())
+		consumerRef, err := r.Listener().ConsumerRef(ctx, reloaded)
+		Expect(err).NotTo(HaveOccurred())
+		Expect(consumerRef.ApplicationName).To(Equal("app-beta"))
 		Expect(client.Approval.Get(ctx, s.ListenerApproval.ID)).NotTo(BeNil())
 		Expect(client.Approval.Get(ctx, s.ListenerConsumerApproval.ID)).NotTo(BeNil())
 		Expect(client.ApprovalRequest.Get(ctx, s.ListenerApprovalRequest.ID)).NotTo(BeNil())
 	})
 })
+
+func listenerInfoByID(infos []*gqlmodel.ListenerInfo, id int) *gqlmodel.ListenerInfo {
+	for _, info := range infos {
+		if info.ID == id {
+			return info
+		}
+	}
+	Fail("listener info not found")
+	return nil
+}

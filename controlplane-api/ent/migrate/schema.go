@@ -182,7 +182,6 @@ var (
 		{Name: "status_phase", Type: field.TypeEnum, Nullable: true, Enums: []string{"READY", "PENDING", "ERROR", "UNKNOWN"}},
 		{Name: "status_message", Type: field.TypeString, Nullable: true, Size: 2147483647},
 		{Name: "namespace", Type: field.TypeString, Size: 2147483647},
-		{Name: "name", Type: field.TypeString, Nullable: true, Size: 2147483647},
 		{Name: "base_path", Type: field.TypeString, Size: 2147483647},
 		{Name: "version", Type: field.TypeString, Size: 2147483647},
 		{Name: "category", Type: field.TypeString, Nullable: true, Size: 2147483647},
@@ -200,7 +199,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "apis_teams_apis",
-				Columns:    []*schema.Column{ApisColumns[14]},
+				Columns:    []*schema.Column{ApisColumns[13]},
 				RefColumns: []*schema.Column{TeamsColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
@@ -209,7 +208,7 @@ var (
 			{
 				Name:    "api_base_path_team_apis",
 				Unique:  true,
-				Columns: []*schema.Column{ApisColumns[7], ApisColumns[14]},
+				Columns: []*schema.Column{ApisColumns[6], ApisColumns[13]},
 			},
 		},
 	}

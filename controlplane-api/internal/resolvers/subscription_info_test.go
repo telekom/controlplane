@@ -85,10 +85,10 @@ var _ = Describe("SubscriptionInfo", func() {
 		}
 	})
 
-	It("exposes Listener resourceName, consumer, provider, subscription, and exposure as nullable with non-null refs", func() {
+	It("exposes Listener consumer, provider, subscription, and exposure as nullable with non-null refs", func() {
 		schema := resolvers.NewExecutableSchema(resolvers.Config{}).Schema()
 		for _, typeName := range []string{"Listener", "ListenerInfo"} {
-			Expect(schema.Types[typeName].Fields.ForName("resourceName").Type.String()).To(Equal("String"))
+			Expect(schema.Types[typeName].Fields.ForName("resourceName")).To(BeNil())
 			Expect(schema.Types[typeName].Fields.ForName("consumer").Type.String()).To(Equal("ApplicationInfo"))
 			Expect(schema.Types[typeName].Fields.ForName("provider").Type.String()).To(Equal("ApplicationInfo"))
 			Expect(schema.Types[typeName].Fields.ForName("consumerRef").Type.String()).To(Equal("ApplicationRef!"))
@@ -96,12 +96,12 @@ var _ = Describe("SubscriptionInfo", func() {
 			Expect(schema.Types[typeName].Fields.ForName("providerApprovalState").Type.String()).To(Equal("ApprovalState"))
 			Expect(schema.Types[typeName].Fields.ForName("consumerApprovalState").Type.String()).To(Equal("ApprovalState"))
 		}
-		Expect(schema.Types["Listener"].Fields.ForName("providerApproval")).To(BeNil())
-		Expect(schema.Types["Listener"].Fields.ForName("consumerApproval")).To(BeNil())
-		Expect(schema.Types["Listener"].Fields.ForName("blockedReasons").Type.String()).To(Equal("[ListenerBlockReason!]!"))
 		listenerType := schema.Types["Listener"]
 		Expect(listenerType.Fields.ForName("subscription").Type.String()).To(Equal("ApiSubscriptionInfo"))
 		Expect(listenerType.Fields.ForName("exposure").Type.String()).To(Equal("ApiExposureInfo"))
+		Expect(listenerType.Fields.ForName("providerApproval")).To(BeNil())
+		Expect(listenerType.Fields.ForName("consumerApproval")).To(BeNil())
+		Expect(listenerType.Fields.ForName("blockedReasons").Type.String()).To(Equal("[ListenerBlockReason!]!"))
 	})
 
 	Describe("GraphQL execution", func() {
@@ -274,7 +274,7 @@ var _ = Describe("SubscriptionInfo", func() {
 							... on EventSubscriptionInfo { eventType }
 							... on AgenticSubscriptionInfo { basePath }
 							... on FileSubscriptionInfo { fileType serviceUrl serviceExternalUrl }
-							... on ListenerInfo { resourceName }
+							... on ListenerInfo { apiBasePath }
 						} } }
 					}
 				} %s`, field, selection, fragment)
@@ -295,7 +295,7 @@ var _ = Describe("SubscriptionInfo", func() {
 					FileType           string
 					ServiceURL         string
 					ServiceExternalURL string
-					ResourceName       string
+					APIBasePath        string
 					OwnerApplication   struct{ ID, Name string }
 				}
 				var response struct {
@@ -318,7 +318,7 @@ var _ = Describe("SubscriptionInfo", func() {
 						ServiceURL:         "subscription.internal.example.com:8080",
 						ServiceExternalURL: "subscription.external.example.com:8080",
 					},
-					"ListenerInfo": {ID: strconv.Itoa(seed.ListenerReady.ID), ResourceName: "api-alpha"},
+					"ListenerInfo": {ID: strconv.Itoa(seed.ListenerReady.ID), APIBasePath: "/alpha"},
 				}
 				remaining := map[string]int{
 					"ApiSubscriptionInfo":     1,

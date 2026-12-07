@@ -93,7 +93,7 @@ func SeedStandard(client *ent.Client) *SeedData {
 
 	// API Exposures
 	s.APIAlpha = must(client.Api.Create().
-		SetNamespace("default").SetName("api-alpha").SetBasePath("/alpha").SetVersion("v1").SetOwner(s.TeamAlpha).Save(ctx))
+		SetNamespace("default").SetBasePath("/alpha").SetVersion("v1").SetOwner(s.TeamAlpha).Save(ctx))
 	s.ExposureAlpha = must(client.ApiExposure.Create().
 		SetNamespace("default").SetBasePath("/alpha").SetOwner(s.AppAlpha).SetAPI(s.APIAlpha).Save(ctx))
 	s.ExposureBeta = must(client.ApiExposure.Create().

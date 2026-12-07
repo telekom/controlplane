@@ -141,7 +141,7 @@ erDiagram
 
 Each entity carries common fields such as `id`, `createdAt`, `lastModifiedAt`, `statusPhase` (Ready, Pending, Error, or Unknown), `statusMessage`, `environment`, and `namespace`.
 
-API, event, and agentic subscriptions can exist without a target exposure. In that case, their GraphQL `target` field returns `null` without an error. Listeners can likewise exist before a consumer `ApiSubscription` or provider `ApiExposure` is created, or after the consumer or provider application is deleted (for example while blocked in Spectre): their `subscription`, `exposure`, `resourceName`, `consumer`, and `provider` fields return `null`, while `statusPhase`, `statusMessage`, `consumerRef`, and `providerRef` remain available.
+API, event, and agentic subscriptions can exist without a target exposure. In that case, their GraphQL `target` field returns `null` without an error. Listeners can likewise exist before a consumer `ApiSubscription` or provider `ApiExposure` is created, or after the consumer or provider application is deleted (for example while blocked in Spectre): their `subscription`, `exposure`, `consumer`, and `provider` fields return `null`, while `statusPhase`, `statusMessage`, `consumerRef`, and `providerRef` remain available.
 
 File subscription and exposure details are returned through the reduced `FileSubscriptionInfo` and `FileExposureInfo` views. Their `serviceUrl` and `serviceExternalUrl` fields are nullable: GraphQL returns `null` when the corresponding URL is unset on the file subscription or exposure.
 
@@ -228,11 +228,11 @@ This filtering is applied transparently — the GraphQL schema is the same for a
 
 For approvals and approval requests, the isolation uses an **OR** rule: a resource is visible if the caller's team is *either* the subscriber's team *or* the exposure owner's team. This allows both sides of an approval to see the workflow.
 
-For Listeners, isolation uses an **OR** rule: a Listener is visible if the caller's team owns the listener application or is named as the consumer or provider team. The consumer and provider teams come from the references on the Listener, so all three parties keep seeing it while `subscription` or `exposure` is `null`, and after the consumer or provider application is deleted. A Listener approval gate (`Approval` or `ApprovalRequest`) is visible to its decider team and to the listener application's team, which requested it. The consumer team does not see the provider gate, and the provider team does not see the consumer gate.
+For Listeners, isolation uses an **OR** rule: a Listener is visible if the caller's team owns the listener application or is named as the consumer or provider team. The consumer and provider teams come from the references on the Listener, so all three parties keep seeing it while `subscription` or `exposure` is `null`, and after the consumer or provider application is deleted. Each Listener approval gate is a separate `Approval` and `ApprovalRequest`, distinguished by `action` (`listen-provider` or `listen-consumer`). A gate is visible to its decider team and to the listener application's team, which requested it. The consumer team does not see the provider gate, and the provider team does not see the consumer gate.
 
 `Listener.application` identifies the application that declared the Listener and receives captured events. `Listener.consumerRef` and `Listener.providerRef` hold the consumer and provider application and team names as declared on the Listener. `Listener.consumer` and `Listener.provider` resolve to the owners of the Listener's `subscription` and `exposure`, and are `null` without them. `Application.listeners` follows the listener-application relationship, not the consumer relationship.
 
-`ApiExposure.listeners` and `ApiSubscription.listeners` return only Listeners whose projected `Ready` condition is true. `Application.listeners` and top-level Listener queries include non-ready Listeners. API-specific values such as `apiBasePath`, `requestFilter`, and `responseFilter` are flat Listener fields. Each gate is a separate `Approval` and `ApprovalRequest`, distinguished by `action` (`listen-provider` or `listen-consumer`). `providerApprovalState` and `consumerApprovalState` report the state of each gate: the `Approval` state, else the state of the newest `ApprovalRequest`, or `null` when nothing has been requested. They are also available on `ListenerInfo`. `approved` is true only when both gate Approvals are granted. Monitoring state is not stored or exposed; clients derive it from projected state.
+`ApiExposure.listeners`, `ApiSubscription.listeners`, `Application.listeners`, and top-level Listener queries return Listeners in every phase. API-specific values such as `apiBasePath`, `requestFilter`, and `responseFilter` are flat Listener fields. `providerApprovalState` and `consumerApprovalState` report the state of each gate: the `Approval` state, else the state of the newest `ApprovalRequest`, or `null` when nothing has been requested. They are also available on `ListenerInfo`, together with `apiBasePath` and `statusPhase`. `approved` is true only when both gate Approvals are granted. Monitoring state is not stored or exposed; clients derive it from projected state.
 
 The Listener `statusPhase` has an additional `BLOCKED` value. The projector sets it while Spectre reports the Listener as not ready with a `Processing` condition of reason `Blocked`: for example, the consumer has no `ApiSubscription`, the consumer or provider application is deleted, or an approval gate is pending. `Listener.blockedReasons` lists the causes that the API can derive: `CONSUMER_APP_MISSING`, `PROVIDER_APP_MISSING`, `SUBSCRIPTION_MISSING`, `EXPOSURE_MISSING`, `PROVIDER_APPROVAL_PENDING`, and `CONSUMER_APPROVAL_PENDING`. A missing application is reported instead of the subscription or exposure it would own. The list is empty when Spectre blocks the Listener for another reason, such as a zone that is not ready; `statusMessage` then carries Spectre's reason.
 
@@ -253,7 +253,7 @@ query {
           ... on ApiSubscriptionInfo { basePath }
           ... on EventSubscriptionInfo { eventType }
           ... on AgenticSubscriptionInfo { basePath }
-          ... on ListenerInfo { resourceName approved }
+          ... on ListenerInfo { apiBasePath approved }
         }
       }
     }
