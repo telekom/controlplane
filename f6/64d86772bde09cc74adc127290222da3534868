@@ -1,0 +1,60 @@
+.gitleaksignore
+  s_d5d1221e27e688::t_7562c0b64dd274 8
+rover-server/internal/server/validation.go
+  s_d5d1221e27e688::t_768192d82ab945 18
+  s_d5d1221e27e688::t_6b5fb7f722ecae 1-17,19-84,89-118
+  s_d5d1221e27e688::t_3c3dd504223e80 85-88
+rover-server/api/openapi.yaml
+  s_d5d1221e27e688::t_a6c8990245917f 2394,2416,2430,2592,2691,2779,2797,2815,2847,2905,2912,2929,3023,3044,3158,3177,3190,3212,3224,3237,3262,3306,3319,3522,3547,3578,3595,3641,3657,3675,3687,3703,3721,3760,3825,3887,3942,3972,4028,4040,4052,4067,4080,4088,4094,4110,4125
+rover-server/internal/server/strict.go
+  s_d5d1221e27e688::t_978e75814e4404 31-32,34-77,109
+  s_d5d1221e27e688::t_5c51927882c827 1-10,28-30,78-108,110-137
+  s_d5d1221e27e688::t_d05ef8efa850e2 27,33
+  s_d5d1221e27e688::t_06ce28bc6da356 11-26
+rover-server/internal/config/config.go
+  s_d5d1221e27e688::t_44e88874dfc386 23-29,122-123
+  s_d5d1221e27e688::t_68d6023b06298a 18-22
+  s_d5d1221e27e688::t_04c870d671a83c 124
+rover-server/internal/controller/suite_controller_test.go
+  s_d5d1221e27e688::t_82dd72228b4727 119-123,126,130,160-161,173-176
+rover-server/internal/controller/unknown_fields_test.go
+  s_d5d1221e27e688::t_68d6023b06298a 23-26,28-29
+  s_d5d1221e27e688::t_9ac1d94108f02f 13,18-19,27,57-70
+  s_d5d1221e27e688::t_a6066666d12115 1-12,14-17,20-22,30-56,71-73
+rover-server/internal/controller/testdata/unknown_fields.yaml
+  s_d5d1221e27e688::t_b22ef48b55e335 1-8,14-27,29-53,55-122,124-155,157-158,161-164,166-168,195-203
+  s_d5d1221e27e688::t_540ba80cb883a5 28,54,123,160,194,219,282
+  s_d5d1221e27e688::t_81f07070a794b3 307,309-321
+  s_d5d1221e27e688::t_7036c322d063c5 308
+  s_d5d1221e27e688::t_7e192c77a4d0e1 10-11,156,159,165,169-193,204-218,220-281,283-306
+  s_d5d1221e27e688::t_62a09d4aea2661 322-339
+  s_d5d1221e27e688::t_273d5f7c9916be 9,12-13
+docs/docs/architecture/rover.mdx
+  s_d5d1221e27e688::t_4eb3e623db856b 44,47
+  s_d5d1221e27e688::t_b7491d967b0892 41-42,48
+  s_d5d1221e27e688::t_7b1076d7eee6c4 45-46
+  s_d5d1221e27e688::t_eeacd8438d716c 23-40,43
+rover-server/internal/server/server.go
+  s_d5d1221e27e688::t_9c3ecf89b5527b 142
+  s_d5d1221e27e688::t_b52b1d92746fd0 144
+rover-server/internal/api/server.gen.go
+  s_d5d1221e27e688::t_a6c8990245917f 2837-3034
+rover-server/internal/controller/__snapshots__/suite_controller_test.snap
+  s_d5d1221e27e688::t_284e1b8c8cdfd6 586-592,595-596,635-641,644-645,904-910,913-914,1935-2206
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.14",
+  "base_commit_sha": "f664d86772bde09cc74adc127290222da3534868",
+  "prompts": {},
+  "sessions": {
+    "s_d5d1221e27e688": {
+      "agent_id": {
+        "tool": "github-copilot-cli",
+        "id": "244fcd40-9cce-498f-ba3d-088ca9b8460f",
+        "model": "unknown"
+      },
+      "human_author": "Ron Gummich <ron.gummich@telekom.de>"
+    }
+  }
+}
