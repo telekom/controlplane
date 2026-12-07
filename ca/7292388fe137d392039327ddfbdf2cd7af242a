@@ -1,0 +1,45 @@
+controlplane-api/ent/api.go
+  s_dd7e30b3199367::t_6bf454b3648486 100
+controlplane-api/internal/resolvers/model/info_types.go
+  s_dd7e30b3199367::t_6bf454b3648486 10,27-38
+controlplane-api/internal/resolvers/schema_resolvers_listener_test.go
+  s_dd7e30b3199367::t_6bf454b3648486 45-56,70,78-79,83,85-87,95,103-106,121,130,178,182,184-190,205-206,212-221,239-252,285-292,301,305-307,311,351,355-360,374-380,385-387,391-394,400,416,421-423,435-446,450,459,461,465-474,477-481,573-575,581-590
+controlplane-api/schema.graphql
+  s_dd7e30b3199367::t_6bf454b3648486 347-348,494,501
+docs/docs/architecture/controlplane-api.mdx
+  s_dd7e30b3199367::t_6bf454b3648486 144,231,235,256
+controlplane-api/internal/resolvers/mapper.go
+  s_dd7e30b3199367::t_b38454fb86defa 414-415
+controlplane-api/internal/resolvers/schema.resolvers.go
+  s_dd7e30b3199367::t_6bf454b3648486 301,346
+controlplane-api/internal/resolvers/subscription_info_test.go
+  s_dd7e30b3199367::t_6bf454b3648486 88,91,102-104,277,298,321
+controlplane-api/ent/runtime/runtime.go
+  s_dd7e30b3199367::t_6bf454b3648486 210,214,218,222
+controlplane-api/ent/migrate/schema.go
+  s_dd7e30b3199367::t_6bf454b3648486 202,211
+controlplane-api/ent/mutation.go
+  s_dd7e30b3199367::t_6bf454b3648486 5241
+controlplane-api/internal/testutil/seed.go
+  s_dd7e30b3199367::t_6bf454b3648486 96
+controlplane-api/internal/resolvers/root_.generated.go
+  s_dd7e30b3199367::t_1bc1e9c9d06c2e 895,906,4594-4599,4660-4661,4665,13228-13229,13375,13382,15155-15158
+controlplane-api/internal/resolvers/schema.generated.go
+  s_dd7e30b3199367::t_940246676cd999 27,3523,3529,3532,3535-3536,3539,3542,3546-3568,7520-7526
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "ca7292388fe137d392039327ddfbdf2cd7af242a",
+  "prompts": {},
+  "sessions": {
+    "s_dd7e30b3199367": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_dbf6d6b85ffeKJT0ja8lwSvSr8",
+        "model": "claude-opus-5.5"
+      },
+      "human_author": "Miká Juznik <mika.juznik@telekom.de>"
+    }
+  }
+}
