@@ -56,6 +56,9 @@ func (v *ZoneCustomValidator) ValidateUpdate(ctx context.Context, oldZone, newZo
 	if err := invalidZone(newZone.Name, errs); err != nil {
 		return failoverWarnings(newZone), err
 	}
+	if newZone.DeletionTimestamp != nil {
+		return failoverWarnings(newZone), nil
+	}
 	return failoverWarnings(newZone), v.validateRoverCredential(ctx, newZone)
 }
 

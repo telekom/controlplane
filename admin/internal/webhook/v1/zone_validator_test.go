@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/stretchr/testify/mock"
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -22,16 +23,11 @@ import (
 	ctypes "github.com/telekom/controlplane/common/pkg/types"
 	identityv1 "github.com/telekom/controlplane/identity/api/v1"
 	secretsapi "github.com/telekom/controlplane/secret-manager/api"
+	"github.com/telekom/controlplane/secret-manager/api/fake"
 
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
 )
-
-type validatorSecretManager struct {
-	secretsapi.SecretManager
-	values map[string]string
-	err    error
-}
 
 type failingZoneReader struct {
 	client.Reader
@@ -40,17 +36,6 @@ type failingZoneReader struct {
 
 func (r *failingZoneReader) Get(_ context.Context, _ client.ObjectKey, _ client.Object, _ ...client.GetOption) error {
 	return r.err
-}
-
-func (s *validatorSecretManager) Get(_ context.Context, ref string) (string, error) {
-	if s.err != nil {
-		return "", s.err
-	}
-	value, ok := s.values[ref]
-	if !ok {
-		return "", secretsapi.ErrNotFound
-	}
-	return value, nil
 }
 
 func identityProvider(name, password string) adminv1.IdentityProviderConfig {
@@ -139,7 +124,15 @@ var _ = Describe("Zone validation", func() {
 		zone.Labels = map[string]string{config.EnvironmentLabelKey: zone.Namespace}
 		ref := "$<credential-test:::zones/test-zone/admin/rover/clientSecret:>"
 		zone.Spec.IdentityProviders[0].RoverClientSecretRef = ref
-		sm := &validatorSecretManager{values: map[string]string{ref: "matching-password"}}
+		values := map[string]string{ref: "matching-password"}
+		sm := fake.NewMockSecretManager(GinkgoT())
+		sm.EXPECT().Get(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, key string) (string, error) {
+			value, ok := values[key]
+			if !ok {
+				return "", secretsapi.ErrNotFound
+			}
+			return value, nil
+		})
 		reader, err := client.New(cfg, client.Options{Scheme: k8sClient.Scheme()})
 		Expect(err).NotTo(HaveOccurred())
 		credentialValidator := ZoneCustomValidator{reader: reader, secretManager: sm}
@@ -160,7 +153,7 @@ var _ = Describe("Zone validation", func() {
 		_, err = credentialValidator.ValidateUpdate(ctx, zone.DeepCopy(), zone)
 		Expect(err).NotTo(HaveOccurred())
 		previousRef := "$<credential-test:::previous:>"
-		sm.values[previousRef] = "matching-password"
+		values[previousRef] = "matching-password"
 		existing.Spec.ClientSecret = previousRef
 		Expect(reader.Update(ctx, existing)).To(Succeed())
 		_, err = credentialValidator.ValidateUpdate(ctx, zone.DeepCopy(), zone)
@@ -171,7 +164,7 @@ var _ = Describe("Zone validation", func() {
 		Expect(apierrors.IsInvalid(err)).To(BeTrue())
 		existing.Spec.ClientSecret = previousRef
 		Expect(reader.Update(ctx, existing)).To(Succeed())
-		sm.values[ref] = "different-password"
+		values[ref] = "different-password"
 		_, err = credentialValidator.ValidateUpdate(ctx, zone.DeepCopy(), zone)
 		Expect(apierrors.IsInvalid(err)).To(BeTrue())
 		Expect(err.Error()).NotTo(ContainSubstring("different-password"))
@@ -185,7 +178,11 @@ var _ = Describe("Zone validation", func() {
 		zone.Namespace = "env"
 		zone.Labels = map[string]string{config.EnvironmentLabelKey: "env"}
 		ref := "$<env:::zones/test-zone/admin/rover/clientSecret:>"
-		sm := &validatorSecretManager{values: map[string]string{ref: ""}}
+		sm := fake.NewMockSecretManager(GinkgoT())
+		secretErr := error(nil)
+		sm.EXPECT().Get(mock.Anything, ref).RunAndReturn(func(context.Context, string) (string, error) {
+			return "", secretErr
+		})
 		credentialValidator := ZoneCustomValidator{reader: k8sClient, secretManager: sm}
 		for _, invalidRef := range []string{"inline-secret", "$<other:::zones/test-zone/admin/rover/clientSecret:>", "$<env:team::zones/test-zone/admin/rover/clientSecret:>", "$<env:::wrong:>", ref} {
 			zone.Spec.IdentityProviders[0].RoverClientSecretRef = invalidRef
@@ -193,15 +190,14 @@ var _ = Describe("Zone validation", func() {
 			Expect(apierrors.IsInvalid(err)).To(BeTrue(), "reference %s", invalidRef)
 			Expect(err.Error()).To(ContainSubstring("spec.identityProviders[0].roverClientSecretRef"))
 		}
-		delete(sm.values, ref)
+		secretErr = secretsapi.ErrNotFound
 		zone.Spec.IdentityProviders[0].RoverClientSecretRef = ref
 		_, err := credentialValidator.ValidateCreate(ctx, zone)
 		Expect(apierrors.IsInvalid(err)).To(BeTrue())
-		sm.err = fmt.Errorf("unavailable")
+		secretErr = errors.New("unavailable")
 		_, err = credentialValidator.ValidateCreate(ctx, zone)
 		Expect(err).To(HaveOccurred())
 		Expect(apierrors.IsInvalid(err)).To(BeFalse())
-		sm.err = nil
 		zone.Namespace = "other"
 		_, err = credentialValidator.ValidateCreate(ctx, zone)
 		Expect(apierrors.IsInvalid(err)).To(BeTrue())
@@ -218,6 +214,51 @@ var _ = Describe("Zone validation", func() {
 		Expect(apierrors.IsInvalid(err)).To(BeTrue())
 	})
 
+	DescribeTable("allows finalizer removal without resolving credentials",
+		func(enabled bool, secretErr error) {
+			var restore func()
+			if enabled {
+				restore = enableSecretManager()
+			} else {
+				restore = disableSecretManager()
+			}
+			DeferCleanup(restore)
+			oldZone := validZone()
+			oldZone.Namespace = "env"
+			oldZone.Labels = map[string]string{config.EnvironmentLabelKey: "env"}
+			oldZone.Spec.IdentityProviders[0].RoverClientSecretRef = "$<env:::zones/test-zone/admin/rover/clientSecret:>"
+			oldZone.Spec.Presets = append(oldZone.Spec.Presets, aiDefaultPreset(), aiFailoverPreset())
+			now := metav1.Now()
+			oldZone.DeletionTimestamp = &now
+			oldZone.Finalizers = []string{"admin.cp.ei.telekom.de/finalizer"}
+			newZone := oldZone.DeepCopy()
+			newZone.Finalizers = nil
+
+			sm := fake.NewMockSecretManager(GinkgoT())
+			sm.EXPECT().Get(mock.Anything, mock.Anything).Return("", secretErr).Maybe()
+			credentialValidator := ZoneCustomValidator{reader: k8sClient, secretManager: sm}
+			warnings, err := credentialValidator.ValidateUpdate(ctx, oldZone, newZone)
+			Expect(err).NotTo(HaveOccurred())
+			Expect(warnings).To(ConsistOf(ContainSubstring("\"ai-failover\" enables ConsumerFailover for gateway type \"AI\"")))
+			sm.AssertNotCalled(GinkgoT(), "Get", mock.Anything, mock.Anything)
+		},
+		Entry("when the secret is missing", true, secretsapi.ErrNotFound),
+		Entry("when secret-manager is unavailable", true, errors.New("unavailable")),
+		Entry("when secret-manager is disabled", false, nil),
+	)
+
+	It("still validates fields when a deleting Zone is updated", func() {
+		oldZone := validZone()
+		now := metav1.Now()
+		oldZone.DeletionTimestamp = &now
+		oldZone.Finalizers = []string{"admin.cp.ei.telekom.de/finalizer"}
+		newZone := oldZone.DeepCopy()
+		newZone.Finalizers = nil
+		newZone.Spec.IdentityProviders = nil
+		_, err := validator.ValidateUpdate(ctx, oldZone, newZone)
+		Expect(apierrors.IsInvalid(err)).To(BeTrue())
+	})
+
 	It("surfaces client read failures during credential validation", func() {
 		restore := enableSecretManager()
 		DeferCleanup(restore)
@@ -227,9 +268,11 @@ var _ = Describe("Zone validation", func() {
 		ref := "$<env:::zones/test-zone/admin/rover/clientSecret:>"
 		zone.Spec.IdentityProviders[0].RoverClientSecretRef = ref
 		readErr := errors.New("client read unavailable")
+		sm := fake.NewMockSecretManager(GinkgoT())
+		sm.EXPECT().Get(mock.Anything, ref).Return("password", nil).Once()
 		credentialValidator := ZoneCustomValidator{
 			reader:        &failingZoneReader{Reader: k8sClient, err: readErr},
-			secretManager: &validatorSecretManager{values: map[string]string{ref: "password"}},
+			secretManager: sm,
 		}
 		_, err := credentialValidator.ValidateCreate(ctx, zone)
 		Expect(errors.Is(err, readErr)).To(BeTrue())
