@@ -140,7 +140,7 @@ var _ = Describe("GetZone", func() {
 		Expect(err.Error()).To(ContainSubstring("connection refused"))
 	})
 
-	It("should return BlockedError when zone is not ready", func() {
+	It("should return the zone even when it is not ready", func() {
 		notReady := &adminv1.Zone{
 			ObjectMeta: metav1.ObjectMeta{Name: "zone-a", Namespace: "default"},
 		}
@@ -153,11 +153,8 @@ var _ = Describe("GetZone", func() {
 			Return(nil)
 
 		result, err := util.GetZone(ctx, ref)
-		Expect(err).To(HaveOccurred())
-		Expect(result).To(BeNil())
-		rootCause := unwrapAll(err)
-		Expect(rootCause).To(Satisfy(isBlockedError))
-		Expect(err.Error()).To(ContainSubstring("not ready"))
+		Expect(err).NotTo(HaveOccurred())
+		Expect(result.Name).To(Equal("zone-a"))
 	})
 })
 
