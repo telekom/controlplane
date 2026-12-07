@@ -1,0 +1,86 @@
+controlplane-api/internal/resolvers/subscription_info_test.go
+  s_dd7e30b3199367::t_8277e82598ddbd 88,92-95
+controlplane-api/schema.graphql
+  s_dd7e30b3199367::t_aeedca8818deb9 328-333,342-347
+  s_dd7e30b3199367::t_fa91ead72fc128 497-502
+controlplane-api/internal/testutil/seed.go
+  s_dd7e30b3199367::t_90cf7c0adda9d6 139-142,152-155
+controlplane-api/ent/application.go
+  s_dd7e30b3199367::t_90cf7c0adda9d6 100,223
+controlplane-api/ent/listener_query.go
+  s_dd7e30b3199367::t_90cf7c0adda9d6 568,577
+controlplane-api/internal/resolvers/schema_resolvers_listener_test.go
+  s_dd7e30b3199367::t_678d3cbc6b13f5 328-335
+  s_dd7e30b3199367::t_2befd15e6550e9 249-252,256-259,265-268
+  s_dd7e30b3199367::t_d87979d08dba31 61-63
+docs/docs/architecture/controlplane-api.mdx
+  s_dd7e30b3199367::t_9d169b8791cab8 145
+  s_dd7e30b3199367::t_7f978498859f83 230,232-234
+controlplane-api/ent/migrate/schema.go
+  s_dd7e30b3199367::t_90cf7c0adda9d6 897-900,915,921,927,941,944,946,949,954,956,959,961
+controlplane-api/internal/resolvers/mapper.go
+  s_dd7e30b3199367::t_61ec1d3438fc06 211-216,218-234,236,238-245,247-260,262,268-272,276-280
+  s_dd7e30b3199367::t_1ac130354b2c58 308,310
+controlplane-api/internal/resolvers/model/info_types.go
+  s_dd7e30b3199367::t_ac7aa3526fb01d 29-32
+controlplane-api/ent/listener/listener.go
+  s_dd7e30b3199367::t_90cf7c0adda9d6 40-47,121-124,172-179,255-257,260-272,275-276,278
+projector/internal/domain/approval/repository_test.go
+  s_dd7e30b3199367::t_93df93ce99087c 226-227,330-331
+controlplane-api/ent/listener_update.go
+  s_dd7e30b3199367::t_90cf7c0adda9d6 148-203,450-463,465-468,470-471,518-529,860-915,1175-1188,1190-1193,1195-1196,1260-1271
+projector/README.md
+  s_dd7e30b3199367::t_4ab497530179e1 107
+  s_dd7e30b3199367::t_5dcd6d264facde 39
+controlplane-api/ent/schema/listener.go
+  s_dd7e30b3199367::t_abcbba8f283dba 39-50
+  s_dd7e30b3199367::t_6f90670e3817f4 96,101-103
+controlplane-api/internal/resolvers/schema.resolvers.go
+  s_dd7e30b3199367::t_a2bc33f2c64d26 988,990,992-997,1003,1005,1007-1012
+controlplane-api/ent/listener_create.go
+  s_dd7e30b3199367::t_90cf7c0adda9d6 122-145,351-360,362-365,367-384,445-460,722-769,970-1025,1398-1452
+  s_dd7e30b3199367::t_7a85d6f0fa86e3 1453
+controlplane-api/ent/mutation.go
+  s_dd7e30b3199367::t_90cf7c0adda9d6 11194,11310,11405,23315-23348,23776-23919,24301,24326-24337,24368-24375,24405-24412,24482-24509,24630-24641,24654,24712,24735
+projector/internal/domain/approvalrequest/repository_test.go
+  s_dd7e30b3199367::t_a9c7002adcafee 224-225,309-310
+projector/internal/domain/listener/repository_test.go
+  s_dd7e30b3199367::t_a9c7002adcafee 85-88,110-111,128-129,178,182-188,194-203,210-211
+controlplane-api/ent/listener.go
+  s_dd7e30b3199367::t_90cf7c0adda9d6 45-52,59-63,82,105,116,127,138,147,162,244-267,401-412
+controlplane-api/ent/runtime/runtime.go
+  s_dd7e30b3199367::t_90cf7c0adda9d6 795-810
+projector/internal/domain/listener/repository.go
+  s_dd7e30b3199367::t_a9c7002adcafee 55-60,95-98
+controlplane-api/ent/application_query.go
+  s_dd7e30b3199367::t_90cf7c0adda9d6 793
+controlplane-api/ent/listener/where.go
+  s_dd7e30b3199367::t_90cf7c0adda9d6 96-115,571-830
+controlplane-api/internal/interceptor/team_filter.go
+  s_dd7e30b3199367::t_90cf7c0adda9d6 88,140-141,194
+  s_dd7e30b3199367::t_e1ef3013a3e60e 52,56-57
+controlplane-api/internal/resolvers/ent.generated.go
+  s_dd7e30b3199367::t_11ff9b03f0818f 111,113,12096,12099,12115-12146,12160,12163,12179-12210,42246-42283,42322-42359
+controlplane-api/internal/resolvers/model/models.generated.go
+  s_dd7e30b3199367::t_b43475d8d7fe43 28-33
+controlplane-api/internal/resolvers/root_.generated.go
+  s_dd7e30b3199367::t_3ce51d9eb92720 425-429,859,869,898,902,2712-2724,4443-4448,4503-4508,4609-4614,4633-4638,13189-13194,13203-13208,13358-13363,14175-14184,15067-15068,15071-15072,15125-15126,15129-15130
+controlplane-api/internal/resolvers/schema.generated.go
+  s_dd7e30b3199367::t_6ae4432a15f3a7 1561-1606,3613,3616,3632-3663,3677,3680,3696-3727,5921-5963,7467-7471,7477-7481,8563-8576,8861-8867
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "d46a27180939830f4cdc8de9fe780fd01e852623",
+  "prompts": {},
+  "sessions": {
+    "s_dd7e30b3199367": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_dbf6d6b85ffeKJT0ja8lwSvSr8",
+        "model": "claude-opus-5.5"
+      },
+      "human_author": "Miká Juznik <mika.juznik@telekom.de>"
+    }
+  }
+}
