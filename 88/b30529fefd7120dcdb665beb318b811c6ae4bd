@@ -1,0 +1,25 @@
+controlplane-api/internal/interceptor/team_filter_test.go
+  s_dd7e30b3199367::t_54f156652bdc74 174,315,324-331,334-335,337-340,342-346,348-362,415-416
+controlplane-api/internal/interceptor/team_filter.go
+  s_dd7e30b3199367::t_54f156652bdc74 59-62,144-150,203-209
+controlplane-api/internal/resolvers/subscription_info_test.go
+  s_dd7e30b3199367::t_636afbf2b795e7 200,254
+docs/docs/architecture/controlplane-api.mdx
+  s_dd7e30b3199367::t_560f1d47423d2b 231
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "88b30529fefd7120dcdb665beb318b811c6ae4bd",
+  "prompts": {},
+  "sessions": {
+    "s_dd7e30b3199367": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_dbf6d6b85ffeKJT0ja8lwSvSr8",
+        "model": "claude-opus-5.5"
+      },
+      "human_author": "Miká Juznik <mika.juznik@telekom.de>"
+    }
+  }
+}
