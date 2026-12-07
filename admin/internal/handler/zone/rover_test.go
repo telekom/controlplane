@@ -147,6 +147,20 @@ func ensureEnvironment(name string) {
 	}
 }
 
+// useLegacyRoverSecret stores value at the zone's environment-scoped rover path and points the
+// rover Client at it, as before the secret moved to the shared scope.
+func useLegacyRoverSecret(sm *memorySecretManager, zone *adminv1.Zone, value string) string {
+	GinkgoHelper()
+	path := roverSecretManagerPath(zone.Name)
+	available, err := sm.UpsertEnvironment(ctx, zone.Labels[config.EnvironmentLabelKey], secretsapi.WithSecretValue(path, value))
+	Expect(err).NotTo(HaveOccurred())
+	legacyRef := secretsapi.ToRef(available[path])
+	roverClient := getRoverClient(zone)
+	roverClient.Spec.ClientSecret = legacyRef
+	Expect(k8sClient.Update(ctx, roverClient)).To(Succeed())
+	return legacyRef
+}
+
 var zoneCounter int
 
 // uniqueZone creates a new zone in the API server so that it has a UID.
@@ -165,11 +179,6 @@ var _ = Describe("Zone rover admin client", func() {
 	var sm *memorySecretManager
 	h := &ZoneHandler{}
 	BeforeEach(func() { h.Client = k8sClient })
-
-	It("constructs a checksum-less environment secret reference", func() {
-		Expect(environmentSecretRef("env-1", roverSecretManagerPath("zone-a"))).
-			To(Equal("$<env-1:::zones/zone-a/admin/rover/clientSecret:>"))
-	})
 
 	Context("with the secret-manager enabled", func() {
 		BeforeEach(func() {
@@ -196,13 +205,13 @@ var _ = Describe("Zone rover admin client", func() {
 			Expect(clients.Items).To(HaveLen(1))
 		})
 
-		It("stores a new secret under the zone-scoped rover path of the environment", func() {
+		It("stores a new secret under the shared rover scope", func() {
 			zone := uniqueZone("rover-path")
 			provision(h, zone)
 
 			id, ok := secretsapi.FromRef(getRoverClient(zone).Spec.ClientSecret)
 			Expect(ok).To(BeTrue())
-			Expect(id).To(HavePrefix(testEnvironment + ":::zones/" + zone.Name + "/admin/rover/clientSecret:"))
+			Expect(id).To(Equal("shared:::zones/" + zone.Name + "/admin/rover/clientSecret:"))
 		})
 
 		It("keeps the credentials stable across repeated reconciliation and gateway add, reorder and removal", func() {
@@ -262,6 +271,43 @@ var _ = Describe("Zone rover admin client", func() {
 			for _, gw := range gatewaysOf(zone) {
 				Expect(gw.Spec.Admin.ClientSecret).To(Equal("$<existing-ref>"))
 			}
+		})
+
+		It("keeps a legacy environment-scoped secret when the shared secret differs", func() {
+			zone := uniqueZone("rover-mismatch")
+			provision(h, zone)
+			legacyRef := useLegacyRoverSecret(sm, zone, "legacy-secret")
+
+			Expect(h.CreateOrUpdate(newTestContext(zone), zone)).To(Succeed())
+
+			Expect(getRoverClient(zone).Spec.ClientSecret).To(Equal(legacyRef))
+			Expect(sm.valueOf(legacyRef)).To(Equal("legacy-secret"))
+		})
+
+		It("switches a legacy environment-scoped secret to an equal shared secret", func() {
+			zone := uniqueZone("rover-migrate")
+			provision(h, zone)
+			sharedRef := getRoverClient(zone).Spec.ClientSecret
+			useLegacyRoverSecret(sm, zone, sm.valueOf(sharedRef))
+
+			Expect(h.CreateOrUpdate(newTestContext(zone), zone)).To(Succeed())
+
+			Expect(getRoverClient(zone).Spec.ClientSecret).To(Equal(sharedRef))
+		})
+
+		It("seeds a missing shared secret from a legacy environment-scoped secret", func() {
+			zone := uniqueZone("rover-seed")
+			provision(h, zone)
+			sharedRef := getRoverClient(zone).Spec.ClientSecret
+			useLegacyRoverSecret(sm, zone, "legacy-secret")
+			sm.mu.Lock()
+			delete(sm.values, memoryKey(sharedRef))
+			sm.mu.Unlock()
+
+			Expect(h.CreateOrUpdate(newTestContext(zone), zone)).To(Succeed())
+
+			Expect(getRoverClient(zone).Spec.ClientSecret).To(Equal(sharedRef))
+			Expect(sm.valueOf(sharedRef)).To(Equal("legacy-secret"))
 		})
 
 		It("isolates clients and secrets between zones and environments", func() {

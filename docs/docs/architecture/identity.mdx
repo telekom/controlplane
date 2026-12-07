@@ -71,6 +71,27 @@ Legacy Realms without `status.connection` keep system-only behavior and Realm-sc
 
 See [standalone examples](../admin-journey/environments-and-zones.md#standalone-gateway-and-identityprovider) and [Outbound TLS Clients](./outbound-tls-clients.md) for the shared factory, leases, authentication lifetime, and recovery.
 
+## Shared Realms and Leader Election
+
+When multiple Environments point at the same Keycloak (identical `adminUrl` on their IdentityProviders), Realms with the same name share one Keycloak realm. The oldest Realm resource is elected **leader** and manages Keycloak; the others are **followers** that mirror the leader's issuer and readiness.
+
+```mermaid
+flowchart TD
+    Group["Realms with the same name<br/>on the same Keycloak adminUrl"] --> Oldest{"Oldest resource?"}
+    Oldest -->|yes| Leader["<b>Leader</b><br/>manages the Keycloak realm"]
+    Oldest -->|no| Follower["<b>Follower</b><br/>no Keycloak writes"]
+    Leader -->|"issuer and readiness"| Follower
+    Leader -->|"deleted"| Next["Next-oldest Realm<br/>becomes leader"]
+    Next --> Leader
+    Follower -->|"last Realm deleted"| Removed["Keycloak realm removed"]
+```
+
+- **Follower settings are ignored.** Claims, attributes, and secret rotation on a follower Realm are not applied; a warning event names the leader. Tokens therefore carry the leader's claims.
+- **Clients follow the same rule.** Clients with the same `clientId` in a shared realm elect a leader the same way. A follower Client is ready only when its secret matches the leader's.
+- **Only exact URL matches are grouped.** `adminUrl` values that differ by case, port, or a trailing slash form separate groups, even if they reach the same Keycloak.
+- **The `rover` realm is shared.** It is configured without claims so that Zone-specific claims do not leak across Environments. Zones on one Keycloak must use the same Zone name; see [rover client lifecycle](./admin.mdx#identity-realms-and-the-rover-client).
+- **Status shows the leader.** Realm and Client status expose the currently elected leader.
+
 ## Domain Interactions
 
 - **Admin domain** — Zones define which identity provider to use.
