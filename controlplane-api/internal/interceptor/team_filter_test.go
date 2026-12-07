@@ -171,7 +171,7 @@ var _ = Describe("TeamFilterInterceptor", func() {
 			Entry("approvals (team-alpha is target provider)", func(ctx context.Context) (int, error) {
 				r, e := client.Approval.Query().All(ctx)
 				return len(r), e
-			}, 4),
+			}, 3),
 			Entry("approval requests (team-alpha is target provider)", func(ctx context.Context) (int, error) {
 				r, e := client.ApprovalRequest.Query().All(ctx)
 				return len(r), e
@@ -312,26 +312,7 @@ var _ = Describe("TeamFilterInterceptor", func() {
 		)
 	})
 
-	Context("when viewer is the Listener consumer", func() {
-		BeforeEach(func() { seed() })
-
-		It("should see Listeners and Listener approval workflows", func() {
-			ctx := viewerCtx(&viewer.Viewer{Teams: []string{"team-beta"}})
-			listeners, err := client.Listener.Query().All(ctx)
-			Expect(err).NotTo(HaveOccurred())
-			Expect(listeners).To(HaveLen(2))
-
-			approvals, err := client.Approval.Query().All(ctx)
-			Expect(err).NotTo(HaveOccurred())
-			Expect(approvals).To(HaveLen(4))
-
-			requests, err := client.ApprovalRequest.Query().All(ctx)
-			Expect(err).NotTo(HaveOccurred())
-			Expect(requests).To(HaveLen(3))
-		})
-	})
-
-	Context("when viewer owns only the Listener application", func() {
+	Context("when observer, consumer and provider are different teams", func() {
 		BeforeEach(func() {
 			s := testutil.SeedStandard(client)
 			ctx := testutil.AllowContext()
@@ -340,22 +321,45 @@ var _ = Describe("TeamFilterInterceptor", func() {
 			application := client.Application.Create().
 				SetNamespace("default").SetName("app-listener").SetOwnerTeam(team).SetZone(s.ZoneEU).SaveX(ctx)
 			client.Listener.Update().SetApplication(application).ExecX(ctx)
+			client.ApprovalRequest.Create().
+				SetNamespace("prod").SetName("listener--listener-ready--consumer-req-1").
+				SetAction("listen-consumer").
+				SetRequester(model.RequesterInfo{TeamName: "team-listener"}).
+				SetDecider(model.DeciderInfo{TeamName: "team-beta"}).
+				SetDeciderTeamName("team-beta").
+				SetListener(s.ListenerReady).
+				SaveX(ctx)
 		})
 
-		It("should see Listeners and their approval workflows", func() {
-			ctx := viewerCtx(&viewer.Viewer{Teams: []string{"team-listener"}})
-			listeners, err := client.Listener.Query().All(ctx)
+		listenerGateActions := func(ctx context.Context) (approvalActions, requestActions []string) {
+			approvals, err := client.Approval.Query().Where(approval.HasListener()).All(ctx)
 			Expect(err).NotTo(HaveOccurred())
-			Expect(listeners).To(HaveLen(2))
+			for _, a := range approvals {
+				approvalActions = append(approvalActions, a.Action)
+			}
+			requests, err := client.ApprovalRequest.Query().Where(approvalrequest.HasListener()).All(ctx)
+			Expect(err).NotTo(HaveOccurred())
+			for _, r := range requests {
+				requestActions = append(requestActions, r.Action)
+			}
+			return approvalActions, requestActions
+		}
 
-			approvals, err := client.Approval.Query().All(ctx)
-			Expect(err).NotTo(HaveOccurred())
-			Expect(approvals).To(HaveLen(2))
+		DescribeTable("should show Listeners to all parties and each gate to its decider and the observer",
+			func(teamName string, expectedActions []string) {
+				ctx := viewerCtx(&viewer.Viewer{Teams: []string{teamName}})
+				listeners, err := client.Listener.Query().All(ctx)
+				Expect(err).NotTo(HaveOccurred())
+				Expect(listeners).To(HaveLen(2))
 
-			requests, err := client.ApprovalRequest.Query().All(ctx)
-			Expect(err).NotTo(HaveOccurred())
-			Expect(requests).To(HaveLen(1))
-		})
+				approvalActions, requestActions := listenerGateActions(ctx)
+				Expect(approvalActions).To(ConsistOf(expectedActions))
+				Expect(requestActions).To(ConsistOf(expectedActions))
+			},
+			Entry("observer sees both gates", "team-listener", []string{"listen-provider", "listen-consumer"}),
+			Entry("consumer sees only the consumer gate", "team-beta", []string{"listen-consumer"}),
+			Entry("provider sees only the provider gate", "team-alpha", []string{"listen-provider"}),
+		)
 	})
 
 	Context("when viewer is unrelated to the Listener", func() {
@@ -408,8 +412,8 @@ var _ = Describe("TeamFilterInterceptor", func() {
 				Expect(requests).To(HaveLen(expectedRequests))
 			},
 			Entry("observer team", "team-observer", 2, 1),
-			Entry("consumer team", "team-beta", 4, 3),
-			Entry("provider team", "team-alpha", 4, 3),
+			Entry("consumer team", "team-beta", 3, 2),
+			Entry("provider team", "team-alpha", 3, 3),
 		)
 
 		It("should remain hidden from an unrelated team", func() {

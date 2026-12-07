@@ -56,6 +56,10 @@ func TeamFilterInterceptor() ent.Interceptor {
 				listener.ConsumerTeamNameIn(teams...),
 				listener.ProviderTeamNameIn(teams...),
 			)
+			// A Listener gate is visible to its decider and to the observer that requested it.
+			listenerObservedByTeam := listener.HasApplicationWith(
+				application.HasOwnerTeamWith(team.NameIn(teams...)),
+			)
 
 			switch q := query.(type) {
 			case *entgen.TeamQuery:
@@ -137,7 +141,13 @@ func TeamFilterInterceptor() ent.Interceptor {
 							),
 						),
 					),
-					approval.HasListenerWith(listenerVisibleToTeam),
+					approval.And(
+						approval.HasListener(),
+						approval.Or(
+							approval.DeciderTeamNameIn(teams...),
+							approval.HasListenerWith(listenerObservedByTeam),
+						),
+					),
 				))
 
 			case *entgen.ApprovalRequestQuery:
@@ -190,7 +200,13 @@ func TeamFilterInterceptor() ent.Interceptor {
 							),
 						),
 					),
-					approvalrequest.HasListenerWith(listenerVisibleToTeam),
+					approvalrequest.And(
+						approvalrequest.HasListener(),
+						approvalrequest.Or(
+							approvalrequest.DeciderTeamNameIn(teams...),
+							approvalrequest.HasListenerWith(listenerObservedByTeam),
+						),
+					),
 				))
 
 			case *entgen.MemberQuery:
