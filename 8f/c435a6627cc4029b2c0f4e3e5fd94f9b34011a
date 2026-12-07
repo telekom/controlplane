@@ -1,0 +1,25 @@
+event/internal/handler/util/getters.go
+  s_1c43488d30adf6::t_f8a9721434182e 34-35
+event/internal/handler/util/getters_test.go
+  s_1c43488d30adf6::t_ff8a4d3d467a4b 143,156-157
+event/internal/handler/eventconfig/list_mesh_peer_zones_test.go
+  s_1c43488d30adf6::t_ff8a4d3d467a4b 28
+event/internal/handler/eventconfig/handler_test.go
+  s_1c43488d30adf6::t_531690fa4b0913 398-416
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.14",
+  "base_commit_sha": "8fc435a6627cc4029b2c0f4e3e5fd94f9b34011a",
+  "prompts": {},
+  "sessions": {
+    "s_1c43488d30adf6": {
+      "agent_id": {
+        "tool": "github-copilot-cli",
+        "id": "ea8d0434-2368-4fc2-9501-486fb78e3417",
+        "model": "claude-opus-5.5"
+      },
+      "human_author": "Ron Gummich <ron.gummich@telekom.de>"
+    }
+  }
+}
