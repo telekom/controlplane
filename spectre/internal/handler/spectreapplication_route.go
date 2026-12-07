@@ -262,7 +262,7 @@ func createSpectreSSEProxyRoute(
 	// Legacy alias requests on the proxy are forwarded to the backend's canonical path.
 	hostnames, paths := resolveSSEPaths(appPreset, appId)
 
-	routeName := makeSpectreSSEProxyRouteName(appId)
+	routeName := makeSpectreSSERouteName(appId)
 	route := &gatewayv1.Route{
 		ObjectMeta: metav1.ObjectMeta{
 			Name:      routeName,
@@ -382,14 +382,11 @@ func gatewayUpstream(preset *adminv1.Preset, path string) (gatewayv1.Upstream, e
 	return gatewayv1.ParseUpstream(full)
 }
 
-// makeSpectreSSERouteName returns a deterministic Route name for a Spectre listener's SSE endpoint.
+// makeSpectreSSERouteName returns the deterministic name of a Spectre listener's SSE
+// primary and proxy Routes. Both live in different zone namespaces and share the
+// legacy-compatible Kong base name, so the Gateway can adopt existing entities.
 func makeSpectreSSERouteName(appId string) string {
 	return labelutil.NormalizeNameValue("spectre-sse--" + appId)
-}
-
-// makeSpectreSSEProxyRouteName returns a deterministic Route name for a Spectre SSE proxy route.
-func makeSpectreSSEProxyRouteName(appId string) string {
-	return labelutil.NormalizeNameValue("spectre-sse-proxy--" + appId)
 }
 
 // makeSpectreSSERoutePath builds the canonical SSE path for a Spectre listener event type.

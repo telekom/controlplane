@@ -125,6 +125,7 @@ Legacy routes, services and plugins carry the tag `ei__telekom__de--realm---<leg
 | `voyager--<zone>` | `horizon-voyager-<zone>` |
 | `sse--<eventTypeName>` | `horizon-sse--<eventTypeName>` |
 
+The Spectre domain names both its primary and proxy SSE Routes `spectre-sse--<appId>`, the legacy-compatible base name. The proxy Route was formerly named `spectre-sse-proxy--<appId>`.
 The CP `horizon-events` Route also has the path `/horizon/publish/v1`, which no legacy route has. The normal reconcile adds it after adoption.
 
 The `Migrator` turns these names into an ordered list of candidate names, one per legacy realm `P + suffix`. Candidates equal to `P--R` or `R` are dropped; a candidate named `R` adds its owner tag to the pre-migration step instead. With the [sample configuration](#legacy-naming-configuration):

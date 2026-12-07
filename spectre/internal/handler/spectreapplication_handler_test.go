@@ -1025,7 +1025,7 @@ var _ = Describe("SpectreApplicationHandler", func() {
 				// still runs for Routes — this handles SSE→callback transition.
 				obj := setupHappyPath("callback")
 				obj.Status.ListenerRoute = &ctypes.ObjectRef{Name: "spectre-sse--old", Namespace: testZoneStatusNs}
-				obj.Status.ProxyRoute = &ctypes.ObjectRef{Name: "spectre-sse-proxy--old", Namespace: testZoneStatusNs}
+				obj.Status.ProxyRoute = &ctypes.ObjectRef{Name: "spectre-sse--old", Namespace: "env-ns--proxy"}
 				obj.Status.SseUrl = "https://gateway.example.com:443" + testCanonicalSSEPath + "/" + testSubscriptionId
 				fakeClient.EXPECT().AnyChanged().Return(false).Once()
 				fakeClient.EXPECT().AllReady().Return(true).Once()
@@ -1282,6 +1282,7 @@ var _ = Describe("SpectreApplicationHandler", func() {
 
 				// Proxy route should be in the app zone namespace
 				Expect(capturedProxyRoute).ToNot(BeNil())
+				Expect(capturedProxyRoute.Name).To(Equal("spectre-sse--pandora--my-app"))
 				Expect(capturedProxyRoute.Namespace).To(Equal(testZoneStatusNs))
 				Expect(capturedProxyRoute.Spec.Type).To(Equal(gatewayv1.RouteTypeProxy))
 				Expect(capturedProxyRoute.Spec.GatewayRef.Name).To(Equal("gateway-aws"))
