@@ -611,28 +611,49 @@ var _ = Describe("SubscriberHandler", func() {
 			eventStore = newTestEventStore()
 		})
 
-		It("writes nothing when the backend already holds the subscription", func() {
-			handler.Gate = newGate(changeset.ModeStrict)
-			obj := newTestSubscriber()
-			obj.Spec.AppliedScopes = []string{}
-			current := stored(obj)
-			current.Spec.Subscription.AppliedScopes = nil
-			current.Spec.Subscription.CreatedAt = "2026-01-01T00:00:00Z"
+		DescribeTable("writes nothing when the backend already holds the subscription",
+			func(adjust func(obj *pubsubv1.Subscriber, current *service.SubscriptionResource)) {
+				handler.Gate = newGate(changeset.ModeStrict)
+				obj := newTestSubscriber()
+				current := stored(obj)
+				current.Spec.Subscription.CreatedAt = "2026-01-01T00:00:00Z"
+				adjust(obj, current)
 
-			expectResolve(obj)
-			configSvcMock.EXPECT().GetSubscription(mock.Anything, current.Metadata.Name).Return(current, nil).Once()
+				expectResolve(obj)
+				configSvcMock.EXPECT().GetSubscription(mock.Anything, current.Metadata.Name).Return(current, nil).Once()
 
-			Expect(handler.CreateOrUpdate(ctx, obj)).To(Succeed())
-			Expect(obj.Status.Migration).To(BeNil())
-			Expect(obj.Status.LastAppliedChanges).To(BeNil())
-			Expect(meta.IsStatusConditionTrue(obj.GetConditions(), condition.ConditionTypeReady)).To(BeTrue())
-		})
+				Expect(handler.CreateOrUpdate(ctx, obj)).To(Succeed())
+				Expect(obj.Status.Migration).To(BeNil())
+				Expect(obj.Status.LastAppliedChanges).To(BeNil())
+				Expect(meta.IsStatusConditionTrue(obj.GetConditions(), condition.ConditionTypeReady)).To(BeTrue())
+			},
+			Entry("with an empty list desired and a missing one held",
+				func(obj *pubsubv1.Subscriber, current *service.SubscriptionResource) {
+					obj.Spec.AppliedScopes = []string{}
+					current.Spec.Subscription.AppliedScopes = nil
+				}),
+			Entry("with an empty trigger desired and a missing one held",
+				func(obj *pubsubv1.Subscriber, current *service.SubscriptionResource) {
+					obj.Spec.Trigger = &pubsubv1.Trigger{}
+					obj.Spec.PublisherTrigger = &pubsubv1.Trigger{}
+					current.Spec.Subscription.Trigger = nil
+					current.Spec.Subscription.PublisherTrigger = nil
+				}),
+			Entry("with a missing trigger desired and an empty one held",
+				func(obj *pubsubv1.Subscriber, current *service.SubscriptionResource) {
+					obj.Spec.Trigger = nil
+					obj.Spec.PublisherTrigger = nil
+					current.Spec.Subscription.Trigger = &service.SubscriptionTriggerPayload{}
+					current.Spec.Subscription.PublisherTrigger = &service.SubscriptionTriggerPayload{}
+				}),
+		)
 
 		It("blocks an unexpected change until its hash is approved", func() {
 			handler.Gate = newGate(changeset.ModeOn)
 			obj := newTestSubscriber()
 			current := stored(obj)
 			current.Spec.Subscription.Callback = "https://legacy.example.com/events"
+			current.Spec.Subscription.CreatedAt = "2026-01-01T00:00:00Z"
 
 			By("blocking the change without writing it")
 			expectResolve(obj)
@@ -653,6 +674,7 @@ var _ = Describe("SubscriberHandler", func() {
 			configSvcMock.EXPECT().PutSubscription(mock.Anything, current.Metadata.Name, mock.AnythingOfType("service.SubscriptionResource")).
 				Run(func(_ context.Context, _ string, resource service.SubscriptionResource) {
 					Expect(resource.Spec.Subscription.Callback).To(Equal(obj.Spec.Delivery.Callback))
+					Expect(resource.Spec.Subscription.CreatedAt).To(Equal("2026-01-01T00:00:00Z"))
 				}).Return(nil).Once()
 
 			Expect(handler.CreateOrUpdate(ctx, obj)).To(Succeed())

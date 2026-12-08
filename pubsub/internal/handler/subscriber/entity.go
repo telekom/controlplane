@@ -6,7 +6,6 @@ package subscriber
 
 import (
 	"context"
-	"encoding/json"
 
 	"github.com/pkg/errors"
 
@@ -22,9 +21,9 @@ const KindSubscription = "subscription"
 var EntityKinds = []string{KindSubscription}
 
 var (
-	_ changeset.Entity[service.SubscriptionResource, service.SubscriptionResource] = subscriptionEntity{}
-	_ changeset.Comparer[service.SubscriptionResource]                             = subscriptionEntity{}
-	_ changeset.Namer[service.SubscriptionResource]                                = subscriptionEntity{}
+	_ changeset.Entity[service.SubscriptionResource, service.SubscriptionResource] = &subscriptionEntity{}
+	_ changeset.Comparer[service.SubscriptionResource]                             = &subscriptionEntity{}
+	_ changeset.Namer[service.SubscriptionResource]                                = &subscriptionEntity{}
 )
 
 // subscriptionEntity is a subscription in the configuration backend. It carries no secrets,
@@ -32,52 +31,50 @@ var (
 type subscriptionEntity struct {
 	svc service.ConfigService
 	id  string
+	// createdAt is the creation time the backend holds, read by Get and kept by Write.
+	createdAt string
 }
 
-func (e subscriptionEntity) Kind() string { return KindSubscription }
+func (e *subscriptionEntity) Kind() string { return KindSubscription }
 
-func (e subscriptionEntity) NameOf(service.SubscriptionResource) string { return e.id }
+func (e *subscriptionEntity) NameOf(service.SubscriptionResource) string { return e.id }
 
-func (e subscriptionEntity) Get(ctx context.Context) (*service.SubscriptionResource, bool, error) {
+func (e *subscriptionEntity) Get(ctx context.Context) (*service.SubscriptionResource, bool, error) {
 	current, err := e.svc.GetSubscription(ctx, e.id)
 	if errors.Is(err, service.ErrSubscriptionNotFound) {
+		e.createdAt = ""
 		return nil, false, nil
 	}
 	if err != nil {
 		return nil, false, errors.Wrap(err, "failed to read subscription from configuration backend")
 	}
+	e.createdAt = current.Spec.Subscription.CreatedAt
 	return current, true, nil
 }
 
-// Project normalizes current like the desired body (see normalize).
-func (e subscriptionEntity) Project(current *service.SubscriptionResource) (service.SubscriptionResource, error) {
-	return normalize(*current)
+func (e *subscriptionEntity) Project(current *service.SubscriptionResource) (service.SubscriptionResource, error) {
+	return *current, nil
 }
 
-func (e subscriptionEntity) Write(ctx context.Context, desired *service.SubscriptionResource) (*service.SubscriptionResource, error) {
+// Write keeps the creation time the backend holds: a PUT replaces the whole subscription.
+func (e *subscriptionEntity) Write(ctx context.Context, desired *service.SubscriptionResource) (*service.SubscriptionResource, error) {
+	if desired.Spec.Subscription.CreatedAt == "" {
+		desired.Spec.Subscription.CreatedAt = e.createdAt
+	}
 	if err := e.svc.PutSubscription(ctx, e.id, *desired); err != nil {
 		return nil, errors.Wrap(err, "failed to register subscription in configuration backend")
 	}
 	return desired, nil
 }
 
-// Comparable drops createdAt, which the backend sets and the operator does not manage.
-func (e subscriptionEntity) Comparable(desired, current service.SubscriptionResource) (service.SubscriptionResource, service.SubscriptionResource) { //nolint:gocritic // hugeParam: signature of changeset.Comparer
+// Comparable drops createdAt, which the backend sets and the operator does not manage. Bodies
+// without a diff in the pipeline's comparison, which treats empty values such as an empty
+// trigger like missing ones, are returned as equal, so that no change without a diff is planned.
+func (e *subscriptionEntity) Comparable(desired, current service.SubscriptionResource) (service.SubscriptionResource, service.SubscriptionResource) { //nolint:gocritic // hugeParam: signature of changeset.Comparer
 	current.Spec.Subscription.CreatedAt = desired.Spec.Subscription.CreatedAt
+	// A comparison error is reported by the gate, which compares the bodies again.
+	if diffs, err := changeset.Compare(desired, current); err == nil && len(diffs) == 0 {
+		return desired, desired
+	}
 	return desired, current
-}
-
-// normalize returns resource as the backend stores it: in its JSON form, where an empty and
-// a missing list are the same. The desired and the current body are both normalized, so such
-// a difference is never reported as a change.
-func normalize(resource service.SubscriptionResource) (service.SubscriptionResource, error) { //nolint:gocritic // hugeParam: returns a modified copy
-	raw, err := json.Marshal(resource)
-	if err != nil {
-		return service.SubscriptionResource{}, errors.Wrap(err, "failed to serialize subscription")
-	}
-	out := service.SubscriptionResource{}
-	if err := json.Unmarshal(raw, &out); err != nil {
-		return service.SubscriptionResource{}, errors.Wrap(err, "failed to deserialize subscription")
-	}
-	return out, nil
 }

@@ -44,6 +44,10 @@ EventStore is created exclusively by EventConfig. Spectre reads it but does not 
 
 The Subscriber controller writes subscriptions to the Configuration Backend ([Quasar](https://github.com/telekom/pubsub-horizon-quasar)) only through the shared change pipeline ([ADR-0006](../decisions/0006-backend-operators-share-one-change-pipeline.md)). Each reconcile first reads the subscription from the backend and compares it with the desired one. An unchanged subscription is not written again. A deleted Subscriber deletes its subscription only if the backend still holds it.
 
+:::warning Read access to the Configuration Backend
+The read happens in every mode, including `off`. Before upgrading, make sure the operator's client may call `GET` on the subscriptions of the Configuration Backend. If the read fails, the Subscriber is not written and reports the error.
+:::
+
 ### Migration Mode
 
 Migration Mode makes the switch from the legacy operator safe. It works like the [Migration Mode of the Gateway operator](./gateway-realm-migration.mdx#migration-mode), with one entity kind, `subscription`:

@@ -61,11 +61,8 @@ func (h *SubscriberHandler) CreateOrUpdate(ctx context.Context, obj *pubsubv1.Su
 	}
 
 	subscriptionID := getOrGenerateSubscriptionID(obj, environment, publisher.Spec.EventType)
-	resource, err := normalize(BuildSubscriptionResource(obj, publisher, subscriptionID, environment))
-	if err != nil {
-		return err
-	}
-	entity := subscriptionEntity{svc: getConfigService(eventStore), id: subscriptionID}
+	resource := BuildSubscriptionResource(obj, publisher, subscriptionID, environment)
+	entity := &subscriptionEntity{svc: getConfigService(eventStore), id: subscriptionID}
 
 	// The backend change is planned, decided on by the gate and only then written.
 	err = changeset.Run(ctx, h.Gate, obj, "Subscriber", func(ctx context.Context, _ *pubsubv1.Subscriber) error {
@@ -120,7 +117,7 @@ func (h *SubscriberHandler) Delete(ctx context.Context, obj *pubsubv1.Subscriber
 	resource := BuildSubscriptionResource(obj, publisher, subscriptionID, environment)
 
 	configSvc := getConfigService(eventStore)
-	entity := subscriptionEntity{svc: configSvc, id: subscriptionID}
+	entity := &subscriptionEntity{svc: configSvc, id: subscriptionID}
 
 	return changeset.Run(ctx, h.Gate, obj, "Subscriber", func(ctx context.Context, _ *pubsubv1.Subscriber) error {
 		current, found, getErr := entity.Get(ctx)
