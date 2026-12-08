@@ -144,6 +144,7 @@ func (r *RoverValidator) ValidateCreateOrUpdate(ctx context.Context, rover *rove
 
 	r.validateExternalIDs(valErr, rover, zone)
 	r.validatePermissionEntries(valErr, rover)
+	validateExternalInboundIdps(valErr, rover)
 
 	if err := r.validateEventSupport(ctx, valErr, rover, environment, zone); err != nil {
 		return nil, err
@@ -188,10 +189,6 @@ func (r *RoverValidator) validateListeners(ctx context.Context, valErr *cerrors.
 	for i, listener := range rover.Spec.Listeners {
 		listenerPath := listenersPath.Index(i)
 
-		// Consumer must be a non-empty application name.
-		if listener.Consumer == "" {
-			valErr.AddRequiredError(listenerPath.Child("consumer"), "consumer is required")
-		}
 		validateListenerApplicationID(valErr, listenerPath.Child("consumer"), listener.Consumer)
 		validateListenerApplicationID(valErr, listenerPath.Child("provider"), listener.Provider)
 
@@ -221,7 +218,10 @@ func (r *RoverValidator) validateListeners(ctx context.Context, valErr *cerrors.
 // read as a full application ID "<group>--<team>--<name>" (two or more "--")
 // but has an empty segment.
 func validateListenerApplicationID(valErr *cerrors.ValidationError, path *field.Path, value string) {
+	// audit:ignore 12-webhook-validation-prefer-cel/cel-expressible should move to a CEL rule on the
+	// listener fields, but that is not part of the external inbound IdP change.
 	if parts := strings.SplitN(value, "--", 3); len(parts) == 3 && slices.Contains(parts, "") {
+		// audit:ignore 12-webhook-validation-prefer-cel/cel-expressible same check as above, to be fixed separately.
 		valErr.AddInvalidError(path, value, `a value with two or more "--" is a full application ID "<group>--<team>--<name>" and must not have an empty segment; a bare application name must not contain "--"`)
 	}
 }

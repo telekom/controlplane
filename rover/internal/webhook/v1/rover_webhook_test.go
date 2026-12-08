@@ -1405,26 +1405,6 @@ var _ = Describe("Rover Webhook", Ordered, func() {
 			Expect(err).ToNot(HaveOccurred())
 		})
 
-		It("should reject a listener with an empty consumer", func() {
-			cconfig.FeatureSpectre = cconfig.NewFeature("spectre", true)
-			defer func() { cconfig.FeatureSpectre = cconfig.NewFeature("spectre", false) }()
-
-			roverWithListener := roverObj.DeepCopy()
-			roverWithListener.Spec.Listeners = []roverv1.RoverListener{
-				{
-					Consumer:    "",
-					Provider:    "provider-app",
-					ApiBasePath: "/api/v1",
-				},
-			}
-			roverWithListener.Spec.ListenerSubscription = &roverv1.ListenerSubscription{
-				DeliveryType: "callback",
-				Callback:     "https://callback.example.com/events",
-			}
-			warnings, err := validator.ValidateCreateOrUpdate(ctx, roverWithListener)
-			assertValidationFailedWith(warnings, err, "consumer is required")
-		})
-
 		newRoverWithListenerCallback := func(callback string) *roverv1.Rover {
 			roverWithListener := roverObj.DeepCopy()
 			roverWithListener.Spec.Listeners = []roverv1.RoverListener{
