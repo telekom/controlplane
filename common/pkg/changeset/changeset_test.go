@@ -133,12 +133,6 @@ var _ = Describe("Gate", func() {
 		Expect(status).To(BeNil())
 	})
 
-	It("writes without a check while a plan is applied", func() {
-		apply := changeset.WithApply(context.Background())
-		Expect(guard(changeset.ModeStrict).CheckWrite(apply, changeset.Ref{Kind: "route", Name: "r"}, body{Name: ptr("a")}, nil, false)).To(BeTrue())
-		Expect(guard(changeset.ModeStrict).CheckDelete(apply, changeset.Ref{Kind: "route", Name: "r"}, nil)).To(BeTrue())
-	})
-
 	It("records the whole bundle and blocks it on an unexpected diff", func() {
 		g := guard(changeset.ModeOn, changeset.Rule{Kind: "route", Paths: []string{"$.tags"}})
 		record(g)

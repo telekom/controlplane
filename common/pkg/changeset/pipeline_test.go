@@ -238,14 +238,6 @@ var _ = Describe("Reconcile", func() {
 		Expect(plan.Changes()).To(ConsistOf(HaveField("Operation", changeset.OperationCreate)))
 	})
 
-	It("writes while the plan is applied", func() {
-		e := &stubEntity{current: &response{ID: "1", Name: "r", Value: "java"}}
-		_, outcome, err := changeset.Reconcile(changeset.WithApply(context.Background()), gate, e, request{Name: "r", Value: "go"})
-		Expect(err).NotTo(HaveOccurred())
-		Expect(outcome).To(Equal(changeset.OutcomeWritten))
-		Expect(e.writes).To(Equal(1))
-	})
-
 	It("writes directly without a gate", func() {
 		e := &stubEntity{}
 		_, outcome, err := changeset.Reconcile(context.Background(), nil, e, request{Name: "r"})
@@ -270,7 +262,7 @@ var _ = Describe("Reconcile", func() {
 
 	DescribeTable("writes nothing when reading the backend fails",
 		func(e failingEntity, message string) {
-			_, outcome, err := changeset.Reconcile(changeset.WithApply(context.Background()), gate, e, request{Name: "r", Value: "go"})
+			_, outcome, err := changeset.Reconcile(context.Background(), gate, e, request{Name: "r", Value: "go"})
 			Expect(err).To(MatchError(message))
 			Expect(outcome).To(Equal(changeset.OutcomeError))
 			Expect(e.writes).To(BeZero())
@@ -279,14 +271,16 @@ var _ = Describe("Reconcile", func() {
 		Entry("projection", failingEntity{stubEntity: &stubEntity{current: &response{ID: "1"}}, projectErr: errors.New("projection failed")}, "projection failed"),
 	)
 
-	It("deletes only while the plan is applied", func() {
+	It("deletes only when the gate allows it", func() {
 		deleted := 0
 		del := func(context.Context) error { deleted++; return nil }
 		Expect(changeset.Delete(ctx, gate, changeset.Ref{Kind: "route", Name: "r"}, nil, del)).To(Succeed())
 		Expect(deleted).To(BeZero())
 		Expect(plan.Changes()).To(ConsistOf(HaveField("Operation", changeset.OperationDelete)))
 
-		Expect(changeset.Delete(changeset.WithApply(context.Background()), gate, changeset.Ref{Kind: "route", Name: "r"}, nil, del)).To(Succeed())
+		off, err := changeset.New(changeset.Options{Operator: "test", Mode: changeset.ModeOff, Kinds: kinds}, changeset.Config{})
+		Expect(err).NotTo(HaveOccurred())
+		Expect(changeset.Delete(context.Background(), off, changeset.Ref{Kind: "route", Name: "r"}, nil, del)).To(Succeed())
 		Expect(deleted).To(Equal(1))
 	})
 
@@ -455,6 +449,51 @@ var _ = Describe("Run", func() {
 		Expect(entity.writes).To(Equal(1))
 		Expect(obj.Status.Applied.Changes).To(ConsistOf(HaveField("Diffs",
 			ConsistOf(types.Diff{Path: "$.value", Desired: `"go"`, Current: `"rust"`}))))
+	})
+
+	It("records the changes written before a change that is not planned", func() {
+		other := &stubEntity{current: &response{ID: "2", Name: "s", Value: "java"}}
+		twoEntities := func(ctx context.Context, _ *testObject) error {
+			builds++
+			if builds == 2 {
+				other.current = nil
+			}
+			if _, _, err := changeset.Reconcile(ctx, gateFrom(ctx), entity, request{Name: "r", Value: "go"}); err != nil {
+				return err
+			}
+			_, _, err := changeset.Reconcile(ctx, gateFrom(ctx), other, request{Name: "s", Value: "go"})
+			return err
+		}
+		g := gate(changeset.ModeOff)
+		err := changeset.Run(withGate(ctx, g), g, obj, "Route", twoEntities)
+		var retryable interface{ IsRetryable() bool }
+		Expect(errors.As(err, &retryable) && retryable.IsRetryable()).To(BeTrue())
+		Expect(entity.writes).To(Equal(1))
+		Expect(other.writes).To(BeZero())
+		Expect(obj.Status.Applied.Changes).To(ConsistOf(HaveField("Name", "r")))
+		Expect(recorder.Events).To(Receive(ContainSubstring("Applied 1 backend change(s)")))
+	})
+
+	It("writes a created parent and a child that refers to it by its placeholder ID", func() {
+		entity.current = nil
+		child := &stubEntity{}
+		withChild := func(ctx context.Context, target *testObject) error {
+			parent, _, err := changeset.Reconcile(ctx, gateFrom(ctx), entity, request{Name: "r", Value: "go"})
+			if err != nil {
+				return err
+			}
+			_, _, err = changeset.Reconcile(ctx, gateFrom(ctx), boundEntity{child, parent.ID}, request{Name: "acl", Value: parent.ID})
+			return err
+		}
+		g := gate(changeset.ModeOff)
+		Expect(changeset.Run(withGate(ctx, g), g, obj, "Route", withChild)).To(Succeed())
+		Expect(entity.writes).To(Equal(1))
+		Expect(child.writes).To(Equal(1))
+		Expect(child.current.Value).To(Equal("kong-id"))
+		Expect(obj.Status.Applied.Changes).To(ConsistOf(
+			HaveField("Name", "r"),
+			SatisfyAll(HaveField("Name", "acl"), HaveField("Parents", HaveKeyWithValue("consumer", "kong-id"))),
+		))
 	})
 })
 

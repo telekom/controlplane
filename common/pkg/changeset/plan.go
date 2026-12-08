@@ -74,18 +74,10 @@ func NewPlan() *Plan {
 
 type planKey struct{}
 
-type applyKey struct{}
-
 // WithPlan returns a ctx in which backend writes and deletes are recorded in plan instead
 // of being executed.
 func WithPlan(ctx context.Context, plan *Plan) context.Context {
 	return context.WithValue(ctx, planKey{}, plan)
-}
-
-// WithApply returns a ctx in which backend writes and deletes are executed without a
-// check. Run does not use it: it writes only the changes of the allowed or approved plan.
-func WithApply(ctx context.Context) context.Context {
-	return context.WithValue(ctx, applyKey{}, true)
 }
 
 func planFrom(ctx context.Context) *Plan {
@@ -93,11 +85,6 @@ func planFrom(ctx context.Context) *Plan {
 		return plan
 	}
 	return nil
-}
-
-func applying(ctx context.Context) bool {
-	apply, ok := ctx.Value(applyKey{}).(bool)
-	return ok && apply
 }
 
 // PlannedID registers an entity the plan in ctx would create and returns its placeholder
