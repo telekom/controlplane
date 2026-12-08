@@ -31,8 +31,6 @@ flowchart LR
 - An Identity Client of an unready Realm plans its changes, then stays blocked on the Realm. The Realm must still give a valid admin URL and credentials, so Keycloak can be read.
 - With Migration Mode `off`, a dependent stops at its unready parent, as before.
 
-Details are in [Identity: Migration Mode](../architecture/identity.mdx#migration-mode).
-
 ## Options considered
 
 - **Plan dependents of a blocked parent, never write them** (chosen): their diffs can be compared during the migration, and the runtime stays unchanged.
