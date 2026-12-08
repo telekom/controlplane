@@ -27,28 +27,49 @@ func configureUnknownFields(doc *openapi3.T, reject bool) {
 // rejectUnknownFields makes every object schema reachable from a request body reject
 // unknown properties. kin-openapi checks additionalProperties only against a schema's own
 // properties and validates each allOf member against the whole object, so OpenAPI 3.0
-// cannot close an allOf composition in the spec itself. Instead, a composition gets the
-// property names of its members, while the members themselves stay open. Where an allOf
-// member is also used on its own, that use is wrapped in a closed single-member allOf.
+// cannot close an allOf composition (or a oneOf/anyOf composition that also declares
+// shared properties on the parent) in the spec itself. Instead, compositions get the
+// property names of their members, while the members themselves stay open. Where such a
+// member is also used on its own or inside another oneOf/anyOf, that use is wrapped in a
+// closed single-member allOf.
 func rejectUnknownFields(doc *openapi3.T) {
-	reachable, allOfMembers := requestSchemas(doc)
+	reachable, composedMembers := requestSchemas(doc)
 
 	var toClose []*openapi3.Schema
-	wrap := func(ref *openapi3.SchemaRef) *openapi3.SchemaRef {
-		if ref == nil || !allOfMembers[ref.Value] {
+	wrap := func(ref *openapi3.SchemaRef, extraProps []string) *openapi3.SchemaRef {
+		if ref == nil || ref.Value == nil || isClosed(ref.Value) {
+			return ref
+		}
+		if !composedMembers[ref.Value] && len(extraProps) == 0 {
 			return ref
 		}
 		wrapper := &openapi3.Schema{AllOf: openapi3.SchemaRefs{ref}}
+		if len(extraProps) > 0 {
+			wrapper.Properties = make(openapi3.Schemas, len(extraProps))
+			for _, name := range extraProps {
+				wrapper.Properties[name] = openapi3.NewSchemaRef("", &openapi3.Schema{})
+			}
+		}
 		toClose = append(toClose, wrapper)
-		return openapi3.NewSchemaRef("", wrapper)
+		return openapi3.NewSchemaRef(ref.Ref, wrapper)
 	}
 	for s := range reachable {
 		for name, p := range s.Properties {
-			s.Properties[name] = wrap(p)
+			s.Properties[name] = wrap(p, nil)
 		}
-		s.Items = wrap(s.Items)
-		s.AdditionalProperties.Schema = wrap(s.AdditionalProperties.Schema)
-		if !allOfMembers[s] {
+		s.Items = wrap(s.Items, nil)
+		s.AdditionalProperties.Schema = wrap(s.AdditionalProperties.Schema, nil)
+		var parentProps []string
+		for name := range s.Properties {
+			parentProps = append(parentProps, name)
+		}
+		for i, m := range s.OneOf {
+			s.OneOf[i] = wrap(m, parentProps)
+		}
+		for i, m := range s.AnyOf {
+			s.AnyOf[i] = wrap(m, parentProps)
+		}
+		if !composedMembers[s] {
 			toClose = append(toClose, s)
 		}
 	}
@@ -71,10 +92,11 @@ func rejectUnknownFields(doc *openapi3.T) {
 }
 
 // requestSchemas returns all schemas reachable from a request body and those among them
-// that are allOf members.
-func requestSchemas(doc *openapi3.T) (reachable, allOfMembers map[*openapi3.Schema]bool) {
+// that must remain open because they are composed via allOf or via oneOf/anyOf beneath a
+// parent schema that declares shared properties.
+func requestSchemas(doc *openapi3.T) (reachable, composedMembers map[*openapi3.Schema]bool) {
 	reachable = map[*openapi3.Schema]bool{}
-	allOfMembers = map[*openapi3.Schema]bool{}
+	composedMembers = map[*openapi3.Schema]bool{}
 	var walk func(ref *openapi3.SchemaRef)
 	walk = func(ref *openapi3.SchemaRef) {
 		if ref == nil || ref.Value == nil || reachable[ref.Value] {
@@ -89,10 +111,13 @@ func requestSchemas(doc *openapi3.T) (reachable, allOfMembers map[*openapi3.Sche
 		walk(s.AdditionalProperties.Schema)
 		walk(s.Not)
 		for _, m := range s.AllOf {
-			allOfMembers[m.Value] = true
+			composedMembers[m.Value] = true
 			walk(m)
 		}
 		for _, m := range append(s.OneOf, s.AnyOf...) {
+			if len(s.Properties) > 0 && m != nil && m.Value != nil && !isClosed(m.Value) {
+				composedMembers[m.Value] = true
+			}
 			walk(m)
 		}
 	}
@@ -106,7 +131,7 @@ func requestSchemas(doc *openapi3.T) (reachable, allOfMembers map[*openapi3.Sche
 			}
 		}
 	}
-	return reachable, allOfMembers
+	return reachable, composedMembers
 }
 
 // propertyNames returns the properties declared by s and, recursively, its allOf members.
@@ -134,4 +159,9 @@ func propertyNames(s *openapi3.Schema) (names []string, ok bool) {
 func isOpen(s *openapi3.Schema) bool {
 	has := s.AdditionalProperties.Has
 	return (has != nil && *has) || s.AdditionalProperties.Schema != nil
+}
+
+func isClosed(s *openapi3.Schema) bool {
+	has := s.AdditionalProperties.Has
+	return has != nil && !*has
 }

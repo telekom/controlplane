@@ -7,6 +7,7 @@
         Scopes:      nil,
         Claims:      (*v1.Claims)(nil),
     },
+    ExternalInboundIdentityProviders: (*v1.ExposureExternalInboundIdentityProviders)(nil),
 }
 ---
 
@@ -24,6 +25,7 @@
         Scopes: nil,
         Claims: (*v1.Claims)(nil),
     },
+    ExternalInboundIdentityProviders: (*v1.ExposureExternalInboundIdentityProviders)(nil),
 }
 ---
 
@@ -41,6 +43,7 @@
         Scopes: nil,
         Claims: (*v1.Claims)(nil),
     },
+    ExternalInboundIdentityProviders: (*v1.ExposureExternalInboundIdentityProviders)(nil),
 }
 ---
 
@@ -52,6 +55,7 @@
         Scopes:      {"read", "write"},
         Claims:      (*v1.Claims)(nil),
     },
+    ExternalInboundIdentityProviders: (*v1.ExposureExternalInboundIdentityProviders)(nil),
 }
 ---
 
@@ -65,5 +69,6 @@
             Aud: &v1.Claim{Value:"my-audience", ValueFrom:""},
         },
     },
+    ExternalInboundIdentityProviders: (*v1.ExposureExternalInboundIdentityProviders)(nil),
 }
 ---

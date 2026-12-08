@@ -185,49 +185,78 @@ func mapApiSubscription(in *roverv1.ApiSubscription) (api.ApiSubscription, error
 }
 
 func mapSubscriptionSecurity(in *roverv1.ApiSubscription, out *api.ApiSubscription) error {
-	if in.Security == nil || in.Security.M2M == nil {
+	if in.Security == nil {
 		return nil
 	}
 
-	m2m := in.Security.M2M
-	if usesBackendBasicAuth(m2m) {
-		basicAuth := api.BasicAuth{
-			Username: m2m.Basic.Username,
-			Password: m2m.Basic.Password,
+	var (
+		sec         api.ApiSubscriptionSecurity
+		hasSecurity bool
+	)
+
+	if len(in.Security.ExternalInboundIdentityProviders) > 0 {
+		idps := make([]api.ExternalInboundIdentityProvider, len(in.Security.ExternalInboundIdentityProviders))
+		for i, idp := range in.Security.ExternalInboundIdentityProviders {
+			idps[i] = api.ExternalInboundIdentityProvider{
+				Name:     idp.Name,
+				ClientId: idp.ClientId,
+			}
 		}
-		out.Security = api.Security{}
-		return out.Security.FromBasicAuth(basicAuth)
+		sec.ExternalInboundIdentityProviders = idps
+		hasSecurity = true
 	}
 
-	oauth2 := api.Oauth2{}
+	if in.Security.M2M != nil {
+		m2m := in.Security.M2M
+		if usesBackendBasicAuth(m2m) {
+			basicAuth := api.BasicAuth{
+				Type:     api.BasicAuthTypeBasicAuth,
+				Username: m2m.Basic.Username,
+				Password: m2m.Basic.Password,
+			}
+			if err := sec.FromBasicAuth(basicAuth); err != nil {
+				return err
+			}
+			hasSecurity = true
+		} else {
+			oauth2 := api.Oauth2{}
 
-	if m2m.Client != nil {
-		oauth2.ClientId = m2m.Client.ClientId
-		oauth2.ClientSecret = m2m.Client.ClientSecret
-		oauth2.ClientKey = m2m.Client.ClientKey
-		oauth2.RefreshToken = m2m.Client.RefreshToken
+			if m2m.Client != nil {
+				oauth2.ClientId = m2m.Client.ClientId
+				oauth2.ClientSecret = m2m.Client.ClientSecret
+				oauth2.ClientKey = m2m.Client.ClientKey
+				oauth2.RefreshToken = m2m.Client.RefreshToken
+			}
+
+			if m2m.Basic != nil {
+				oauth2.Username = m2m.Basic.Username
+				oauth2.Password = m2m.Basic.Password
+			}
+
+			if len(m2m.Scopes) > 0 {
+				oauth2.Scopes = m2m.Scopes
+			}
+
+			if m2m.GrantType != "" {
+				oauth2.GrantType = api.GrantType(m2m.GrantType)
+			}
+
+			if m2m.TokenRequest != "" {
+				oauth2.TokenRequest = tokenRequestCRDToAPI(m2m.TokenRequest)
+			}
+
+			if !reflect.ValueOf(oauth2).IsZero() {
+				oauth2.Type = api.Oauth2TypeOauth2
+				if err := sec.FromOauth2(oauth2); err != nil {
+					return err
+				}
+				hasSecurity = true
+			}
+		}
 	}
 
-	if m2m.Basic != nil {
-		oauth2.Username = m2m.Basic.Username
-		oauth2.Password = m2m.Basic.Password
-	}
-
-	if len(m2m.Scopes) > 0 {
-		oauth2.Scopes = m2m.Scopes
-	}
-
-	if m2m.GrantType != "" {
-		oauth2.GrantType = api.GrantType(m2m.GrantType)
-	}
-
-	if m2m.TokenRequest != "" {
-		oauth2.TokenRequest = tokenRequestCRDToAPI(m2m.TokenRequest)
-	}
-
-	if !reflect.ValueOf(oauth2).IsZero() {
-		out.Security = api.Security{}
-		return out.Security.FromOauth2(oauth2)
+	if hasSecurity {
+		out.Security = sec
 	}
 
 	return nil

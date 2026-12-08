@@ -355,6 +355,8 @@ func (s *Subscription) Type() Type {
 }
 
 // ApiExposure defines an API that is exposed by this Rover
+// +kubebuilder:validation:XValidation:rule="!(has(self.security) && has(self.security.externalInboundIdentityProviders) && has(self.security.externalInboundIdentityProviders.allowed) && self.security.externalInboundIdentityProviders.allowed) || self.visibility == 'Zone'",fieldPath=".visibility",message="an API that accepts external inbound identity providers must have visibility \"Zone\""
+// +kubebuilder:validation:XValidation:rule="!(has(self.security) && has(self.security.externalInboundIdentityProviders) && has(self.security.externalInboundIdentityProviders.allowed) && self.security.externalInboundIdentityProviders.allowed) || !has(self.traffic) || !has(self.traffic.failover) || !has(self.traffic.failover.zones) || size(self.traffic.failover.zones) == 0",fieldPath=".traffic.failover",message="an API that accepts external inbound identity providers must not use provider failover"
 type ApiExposure struct {
 	// BasePath is the base path of the API (must start with /)
 	// +kubebuilder:validation:Required
@@ -420,6 +422,7 @@ type EventExposure struct {
 }
 
 // ApiSubscription defines an API that this Rover consumes
+// +kubebuilder:validation:XValidation:rule="!(has(self.security) && has(self.security.externalInboundIdentityProviders) && size(self.security.externalInboundIdentityProviders) > 0) || !has(self.traffic) || !has(self.traffic.failover) || !has(self.traffic.failover.enabled) || !self.traffic.failover.enabled",fieldPath=".traffic.failover.enabled",messageExpression="'subscription \"' + (size(self.basePath) > 256 ? self.basePath.substring(0, 256) + '...' : self.basePath) + '\" uses external inbound identity provider' + (size(self.security.externalInboundIdentityProviders) > 1 ? 's \"' + self.security.externalInboundIdentityProviders[0].name + '\", \"' + self.security.externalInboundIdentityProviders[1].name + (size(self.security.externalInboundIdentityProviders) > 2 ? '\" (and others)' : '\"') : ' \"' + self.security.externalInboundIdentityProviders[0].name + '\"') + '. Failover is not supported for subscriptions with an external inbound identity provider. failoverEnabled enables failover on every API subscription, so it cannot be set while \"' + (size(self.basePath) > 256 ? self.basePath.substring(0, 256) + '...' : self.basePath) + '\" uses an external inbound identity provider'"
 type ApiSubscription struct {
 	// BasePath is the base path of the API to consume (must start with /)
 	// +kubebuilder:validation:Required
@@ -493,6 +496,7 @@ const (
 )
 
 // AgenticExposure defines an AI/MCP server that is exposed by this Rover
+// +kubebuilder:validation:XValidation:rule="!has(self.security) || !has(self.security.externalInboundIdentityProviders)",fieldPath=".security.externalInboundIdentityProviders",message="externalInboundIdentityProviders is only supported for API exposures"
 type AgenticExposure struct {
 	// BasePath is the base path of the MCP server endpoint (must start with /)
 	// +kubebuilder:validation:Required
@@ -531,6 +535,7 @@ type AgenticExposure struct {
 }
 
 // AgenticSubscription defines an AI/MCP server that this Rover subscribes to
+// +kubebuilder:validation:XValidation:rule="!has(self.security) || !has(self.security.externalInboundIdentityProviders)",fieldPath=".security.externalInboundIdentityProviders",message="externalInboundIdentityProviders is only supported for API subscriptions"
 type AgenticSubscription struct {
 	// BasePath is the base path of the MCP server to subscribe to (must start with /)
 	// +kubebuilder:validation:Required

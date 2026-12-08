@@ -5,6 +5,8 @@
 package in
 
 import (
+	"encoding/json"
+
 	"github.com/gkampitakis/go-snaps/snaps"
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
@@ -20,11 +22,14 @@ var _ = Describe("Exposure Security Mapper", func() {
 
 			BeforeEach(func() {
 				mapSecurity = func(oauth2 api.Oauth2) *roverv1.Security {
-					security := api.Security{}
-					Expect(security.FromOauth2(oauth2)).To(Succeed())
+					oauth2.Type = api.Oauth2TypeOauth2
 					if exposureType == "ai" {
+						security := api.Security{}
+						Expect(security.FromOauth2(oauth2)).To(Succeed())
 						return mapAiExposure(api.AiExposure{Security: security}).Security
 					}
+					security := api.ApiExposureSecurity{}
+					Expect(security.FromOauth2(oauth2)).To(Succeed())
 					return mapApiExposure(api.ApiExposure{Security: security}).Security
 				}
 			})
@@ -87,10 +92,11 @@ var _ = Describe("Exposure Security Mapper", func() {
 				BasePath: "/test",
 			}
 			basicAuth := api.BasicAuth{
+				Type:     api.BasicAuthTypeBasicAuth,
 				Username: "testuser",
 				Password: "testpass",
 			}
-			input.Security = api.Security{}
+			input.Security = api.ApiExposureSecurity{}
 			err := input.Security.FromBasicAuth(basicAuth)
 			Expect(err).To(BeNil())
 
@@ -114,6 +120,7 @@ var _ = Describe("Exposure Security Mapper", func() {
 				BasePath: "/test",
 			}
 			oauth2 := api.Oauth2{
+				Type:          api.Oauth2TypeOauth2,
 				TokenEndpoint: "https://test.com/token",
 				TokenRequest:  "basic",
 				GrantType:     "client_credentials",
@@ -122,7 +129,7 @@ var _ = Describe("Exposure Security Mapper", func() {
 				ClientKey:     "client-key",
 				RefreshToken:  "refreshToken",
 			}
-			input.Security = api.Security{}
+			input.Security = api.ApiExposureSecurity{}
 			err := input.Security.FromOauth2(oauth2)
 			Expect(err).To(BeNil())
 
@@ -150,13 +157,14 @@ var _ = Describe("Exposure Security Mapper", func() {
 				BasePath: "/test",
 			}
 			oauth2 := api.Oauth2{
+				Type:          api.Oauth2TypeOauth2,
 				TokenEndpoint: "https://test.com/token",
 				TokenRequest:  "basic",
 				GrantType:     "password",
 				Username:      "testuser",
 				Password:      "testpass",
 			}
-			input.Security = api.Security{}
+			input.Security = api.ApiExposureSecurity{}
 			err := input.Security.FromOauth2(oauth2)
 			Expect(err).To(BeNil())
 
@@ -181,9 +189,10 @@ var _ = Describe("Exposure Security Mapper", func() {
 				BasePath: "/test",
 			}
 			oauth2 := api.Oauth2{
+				Type:   api.Oauth2TypeOauth2,
 				Scopes: []string{"read", "write"},
 			}
-			input.Security = api.Security{}
+			input.Security = api.ApiExposureSecurity{}
 			err := input.Security.FromOauth2(oauth2)
 			Expect(err).To(BeNil())
 
@@ -203,9 +212,10 @@ var _ = Describe("Exposure Security Mapper", func() {
 			// Given
 			input := api.ApiExposure{BasePath: "/test"}
 			oauth2 := api.Oauth2{
+				Type:   api.Oauth2TypeOauth2,
 				Claims: api.Claims{Aud: api.Claim{Value: "my-audience"}},
 			}
-			input.Security = api.Security{}
+			input.Security = api.ApiExposureSecurity{}
 			Expect(input.Security.FromOauth2(oauth2)).To(Succeed())
 
 			output := &roverv1.ApiExposure{}
@@ -228,10 +238,11 @@ var _ = Describe("Exposure Security Mapper", func() {
 				// Given
 				input := api.ApiExposure{BasePath: "/test"}
 				oauth2 := api.Oauth2{
+					Type:   api.Oauth2TypeOauth2,
 					Scopes: []string{"read"},
 					Claims: api.Claims{Aud: api.Claim{ValueFrom: apiValue}},
 				}
-				input.Security = api.Security{}
+				input.Security = api.ApiExposureSecurity{}
 				Expect(input.Security.FromOauth2(oauth2)).To(Succeed())
 
 				output := &roverv1.ApiExposure{}
@@ -253,8 +264,8 @@ var _ = Describe("Exposure Security Mapper", func() {
 		It("must not set claims when aud is empty", func() {
 			// Given
 			input := api.ApiExposure{BasePath: "/test"}
-			oauth2 := api.Oauth2{Scopes: []string{"read"}}
-			input.Security = api.Security{}
+			oauth2 := api.Oauth2{Type: api.Oauth2TypeOauth2, Scopes: []string{"read"}}
+			input.Security = api.ApiExposureSecurity{}
 			Expect(input.Security.FromOauth2(oauth2)).To(Succeed())
 
 			output := &roverv1.ApiExposure{}
@@ -272,7 +283,9 @@ var _ = Describe("Exposure Security Mapper", func() {
 			input := api.ApiExposure{
 				BasePath: "/test",
 			}
-			input.Security = api.Security{} // Invalid security without proper initialization
+			Expect(json.Unmarshal([]byte(`{"type":123}`), &input.Security)).To(Succeed())
+			_, err := input.Security.Discriminator()
+			Expect(err).To(HaveOccurred())
 
 			output := &roverv1.ApiExposure{}
 

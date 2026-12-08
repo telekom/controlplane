@@ -9,6 +9,7 @@ import (
 
 	"github.com/stretchr/testify/mock"
 	"k8s.io/apimachinery/pkg/api/errors"
+	"k8s.io/utils/ptr"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	apiapi "github.com/telekom/controlplane/api/api/v1"
@@ -528,6 +529,88 @@ var _ = Describe("Rover Controller", Ordered, func() {
 				g.Expect(apiExposure.Spec.Security.M2M.ExternalIDP.TokenRequest).To(Equal(apiapi.TokenRequestClientSecretBasic))
 				g.Expect(apiExposure.Spec.Security.M2M.ExternalIDP.TokenEndpoint).To(Equal("https://idp.example.com/token"))
 				g.Expect(apiExposure.Spec.Security.M2M.ExternalIDP.GrantType).To(Equal(apiapi.GrantTypeClientCredentials))
+			}, timeout, interval).Should(Succeed())
+		})
+	})
+
+	Context("Rover with external inbound identity providers", func() {
+		It("should map standalone externalInboundIdentityProviders to ApiExposure and ApiSubscription", func() {
+			spec := roverv1.RoverSpec{
+				Zone:         testEnvironment,
+				ClientSecret: "topsecret",
+				Subscriptions: []roverv1.Subscription{
+					{
+						Api: &roverv1.ApiSubscription{
+							BasePath: BasePath,
+							Security: &roverv1.SubscriberSecurity{
+								ExternalInboundIdentityProviders: []roverv1.ExternalInboundIdentityProvider{
+									{Name: "partner-a", ClientId: "partner-client-1"},
+								},
+							},
+						},
+					},
+				},
+				Exposures: []roverv1.Exposure{
+					{
+						Api: &roverv1.ApiExposure{
+							BasePath: BasePath,
+							Upstreams: []roverv1.Upstream{
+								{
+									URL:    upstream,
+									Weight: 1,
+								},
+							},
+							Visibility: roverv1.VisibilityZone,
+							Approval: roverv1.Approval{
+								Strategy: roverv1.ApprovalStrategyAuto,
+							},
+							Security: &roverv1.Security{
+								ExternalInboundIdentityProviders: &roverv1.ExposureExternalInboundIdentityProviders{
+									Allowed: ptr.To(true),
+								},
+							},
+						},
+					},
+				},
+			}
+
+			rover := createRover(&spec)
+
+			By("creating the custom resource for the Kind Rover")
+			Expect(k8sClient.Create(ctx, rover)).To(Succeed())
+
+			Eventually(func(g Gomega) {
+				err := k8sClient.Get(ctx, client.ObjectKey{
+					Name:      resourceName,
+					Namespace: teamNamespace,
+				}, rover)
+				g.Expect(err).NotTo(HaveOccurred())
+				g.Expect(rover.Status.ApiSubscriptions).To(HaveLen(1))
+				g.Expect(rover.Status.ApiExposures).To(HaveLen(1))
+
+				apiSubscription := &apiapi.ApiSubscription{}
+				err = k8sClient.Get(ctx, client.ObjectKey{
+					Name:      "test-resource--eni-api-v1",
+					Namespace: teamNamespace,
+				}, apiSubscription)
+				g.Expect(err).NotTo(HaveOccurred())
+				g.Expect(apiSubscription.Spec.Security).To(Equal(&apiapi.SubscriberSecurity{
+					ExternalInboundIdentityProviders: []apiapi.ExternalInboundIdentityProvider{
+						{Name: "partner-a", ClientId: "partner-client-1"},
+					},
+				}))
+
+				apiExposure := &apiapi.ApiExposure{}
+				err = k8sClient.Get(ctx, client.ObjectKey{
+					Name:      "test-resource--eni-api-v1",
+					Namespace: teamNamespace,
+				}, apiExposure)
+				g.Expect(err).NotTo(HaveOccurred())
+				g.Expect(apiExposure.Spec.Security).To(Equal(&apiapi.Security{
+					ExternalInboundIdentityProviders: &apiapi.ExposureExternalInboundIdentityProviders{
+						Allowed: ptr.To(true),
+					},
+				}))
 			}, timeout, interval).Should(Succeed())
 		})
 	})

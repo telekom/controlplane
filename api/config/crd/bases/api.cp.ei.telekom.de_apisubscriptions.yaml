@@ -54,6 +54,9 @@ spec:
             description: ApiSubscriptionSpec defines the desired state of ApiSubscription
             properties:
               apiBasePath:
+                description: |-
+                  ApiBasePath identifies the target ApiExposure's base path (for example "/orders/v1")
+                  that this subscription requests gateway access to.
                 type: string
               organization:
                 type: string
@@ -82,10 +85,45 @@ spec:
                 - application
                 type: object
               security:
-                description: |-
-                  SubscriberSecurity defines the security configuration for the Rover
-                  SubscriberSecurity is optional, but if provided, exactly one of m2m or h2m must be set
+                description: SubscriberSecurity defines the security configuration
+                  for an API subscription.
                 properties:
+                  externalInboundIdentityProviders:
+                    description: |-
+                      ExternalInboundIdentityProviders lists the external inbound identity providers and client IDs
+                      accepted for this API subscription in addition to the zone's identity provider. Each identity
+                      provider may appear at most once per subscription, and an application may use only one client
+                      ID per identity provider across its subscriptions.
+                      Not yet enforced by controllers; takes effect once external inbound identity provider reconciliation is wired.
+                    items:
+                      description: |-
+                        ExternalInboundIdentityProvider identifies an external inbound identity provider and the client
+                        ID that a subscriber presents in tokens issued by that provider.
+                      properties:
+                        clientId:
+                          description: |-
+                            ClientId is the value of the identity provider's clientIdClaim (for example azp or client_id)
+                            that identifies this subscriber on the gateway.
+                          maxLength: 256
+                          minLength: 1
+                          type: string
+                        name:
+                          description: |-
+                            Name selects the ExternalIdentityProvider resource in the environment that issues tokens for
+                            this subscription entry.
+                          maxLength: 63
+                          minLength: 1
+                          pattern: ^[a-z0-9]+(-[a-z0-9]+)*$
+                          type: string
+                      required:
+                      - clientId
+                      - name
+                      type: object
+                    maxItems: 20
+                    type: array
+                    x-kubernetes-list-map-keys:
+                    - name
+                    x-kubernetes-list-type: map
                   m2m:
                     description: M2M defines machine-to-machine authentication configuration
                     properties:
@@ -210,6 +248,21 @@ spec:
             - traffic
             - zone
             type: object
+            x-kubernetes-validations:
+            - fieldPath: .traffic.failover.enabled
+              messageExpression: '''subscription "'' + (size(self.apiBasePath) > 256
+                ? self.apiBasePath.substring(0, 256) + ''...'' : self.apiBasePath)
+                + ''" uses external inbound identity provider'' + (size(self.security.externalInboundIdentityProviders)
+                > 1 ? ''s "'' + self.security.externalInboundIdentityProviders[0].name
+                + ''", "'' + self.security.externalInboundIdentityProviders[1].name
+                + (size(self.security.externalInboundIdentityProviders) > 2 ? ''"
+                (and others)'' : ''"'') : '' "'' + self.security.externalInboundIdentityProviders[0].name
+                + ''"'') + ''. Failover is not supported for subscriptions with an
+                external inbound identity provider'''
+              rule: '!(has(self.security) && has(self.security.externalInboundIdentityProviders)
+                && size(self.security.externalInboundIdentityProviders) > 0) || !has(self.traffic)
+                || !has(self.traffic.failover) || !has(self.traffic.failover.enabled)
+                || !self.traffic.failover.enabled'
           status:
             description: ApiSubscriptionStatus defines the observed state of ApiSubscription
             properties:

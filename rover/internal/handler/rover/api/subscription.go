@@ -104,5 +104,16 @@ func mapSubscriberSecurityToApiSecurity(roverSecurity *rover.SubscriberSecurity)
 		}
 	}
 
+	if len(roverSecurity.ExternalInboundIdentityProviders) > 0 {
+		idps := make([]apiapi.ExternalInboundIdentityProvider, len(roverSecurity.ExternalInboundIdentityProviders))
+		for i, idp := range roverSecurity.ExternalInboundIdentityProviders {
+			idps[i] = apiapi.ExternalInboundIdentityProvider{
+				Name:     idp.Name,
+				ClientId: idp.ClientId,
+			}
+		}
+		security.ExternalInboundIdentityProviders = idps
+	}
+
 	return security
 }

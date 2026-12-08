@@ -2463,7 +2463,7 @@ components:
         upstream:
           type: string
         security:
-          $ref: '#/components/schemas/Security'
+          $ref: '#/components/schemas/ApiExposureSecurity'
         rateLimit:
           $ref: '#/components/schemas/RateLimitContainer'
         failover:
@@ -3274,6 +3274,101 @@ components:
       oneOf:
         - $ref: '#/components/schemas/Oauth2'
         - $ref: '#/components/schemas/BasicAuth'
+      not:
+        required:
+          - externalInboundIdentityProviders
+
+    ExposureExternalInboundIdentityProviders:
+      type: object
+      description: Controls whether an API exposure accepts subscriptions that authenticate through an external inbound identity provider. Not yet enforced by controllers; takes effect once external inbound identity provider reconciliation is wired.
+      additionalProperties: false
+      properties:
+        allowed:
+          type: boolean
+          description: Overrides the exposure zone's allowedByDefault setting. Omit to inherit the zone's default.
+          x-go-type-skip-optional-pointer: false
+
+    ExternalInboundIdentityProvider:
+      type: object
+      description: An external inbound identity provider and client ID accepted for an API subscription. Not yet enforced by controllers; takes effect once external inbound identity provider reconciliation is wired.
+      required:
+        - name
+        - clientId
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+          description: Name of the ExternalIdentityProvider resource in the environment.
+        clientId:
+          type: string
+          description: Client ID presented in tokens issued by this identity provider.
+
+    ApiExposureSecurity:
+      type: object
+      description: Security configuration for an API exposure. Supports outbound oauth2 or basicAuth, standalone externalInboundIdentityProviders, or both combined.
+      properties:
+        externalInboundIdentityProviders:
+          $ref: '#/components/schemas/ExposureExternalInboundIdentityProviders'
+          x-go-type-skip-optional-pointer: false
+      oneOf:
+        - $ref: '#/components/schemas/Oauth2'
+        - $ref: '#/components/schemas/BasicAuth'
+        - type: object
+          required:
+            - externalInboundIdentityProviders
+          not:
+            anyOf:
+              - required: [type]
+              - required: [scopes]
+              - required: [tokenEndpoint]
+              - required: [clientId]
+              - required: [clientSecret]
+              - required: [clientKey]
+              - required: [password]
+              - required: [username]
+              - required: [refreshToken]
+              - required: [grantType]
+              - required: [tokenRequest]
+              - required: [claims]
+          properties:
+            externalInboundIdentityProviders:
+              $ref: '#/components/schemas/ExposureExternalInboundIdentityProviders'
+          additionalProperties: false
+
+    ApiSubscriptionSecurity:
+      type: object
+      description: Security configuration for an API subscription. Supports outbound oauth2 or basicAuth, standalone externalInboundIdentityProviders, or both combined.
+      properties:
+        externalInboundIdentityProviders:
+          type: array
+          items:
+            $ref: '#/components/schemas/ExternalInboundIdentityProvider'
+      oneOf:
+        - $ref: '#/components/schemas/Oauth2'
+        - $ref: '#/components/schemas/BasicAuth'
+        - type: object
+          required:
+            - externalInboundIdentityProviders
+          not:
+            anyOf:
+              - required: [type]
+              - required: [scopes]
+              - required: [tokenEndpoint]
+              - required: [clientId]
+              - required: [clientSecret]
+              - required: [clientKey]
+              - required: [password]
+              - required: [username]
+              - required: [refreshToken]
+              - required: [grantType]
+              - required: [tokenRequest]
+              - required: [claims]
+          properties:
+            externalInboundIdentityProviders:
+              type: array
+              items:
+                $ref: '#/components/schemas/ExternalInboundIdentityProvider'
+          additionalProperties: false
 
     BasicAuth:
       type: object
@@ -3346,7 +3441,7 @@ components:
         failover:
           $ref: '#/components/schemas/Failover'
         security:
-          $ref: '#/components/schemas/Security'
+          $ref: '#/components/schemas/ApiSubscriptionSecurity'
     EventSubscription:
       type: object
       required:

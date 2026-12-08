@@ -11,7 +11,10 @@ import (
 )
 
 // ApiSubscriptionSpec defines the desired state of ApiSubscription
+// +kubebuilder:validation:XValidation:rule="!(has(self.security) && has(self.security.externalInboundIdentityProviders) && size(self.security.externalInboundIdentityProviders) > 0) || !has(self.traffic) || !has(self.traffic.failover) || !has(self.traffic.failover.enabled) || !self.traffic.failover.enabled",fieldPath=".traffic.failover.enabled",messageExpression="'subscription \"' + (size(self.apiBasePath) > 256 ? self.apiBasePath.substring(0, 256) + '...' : self.apiBasePath) + '\" uses external inbound identity provider' + (size(self.security.externalInboundIdentityProviders) > 1 ? 's \"' + self.security.externalInboundIdentityProviders[0].name + '\", \"' + self.security.externalInboundIdentityProviders[1].name + (size(self.security.externalInboundIdentityProviders) > 2 ? '\" (and others)' : '\"') : ' \"' + self.security.externalInboundIdentityProviders[0].name + '\"') + '. Failover is not supported for subscriptions with an external inbound identity provider'"
 type ApiSubscriptionSpec struct {
+	// ApiBasePath identifies the target ApiExposure's base path (for example "/orders/v1")
+	// that this subscription requests gateway access to.
 	ApiBasePath  string              `json:"apiBasePath"`
 	Security     *SubscriberSecurity `json:"security,omitempty"`
 	Organization string              `json:"organization,omitempty"`

@@ -144,6 +144,7 @@ func (r *RoverValidator) ValidateCreateOrUpdate(ctx context.Context, rover *rove
 
 	r.validateExternalIDs(valErr, rover, zone)
 	r.validatePermissionEntries(valErr, rover)
+	r.validateExternalInboundIdentityProviders(valErr, rover)
 
 	if err := r.validateEventSupport(ctx, valErr, rover, environment, zone); err != nil {
 		return nil, err
@@ -188,10 +189,6 @@ func (r *RoverValidator) validateListeners(ctx context.Context, valErr *cerrors.
 	for i, listener := range rover.Spec.Listeners {
 		listenerPath := listenersPath.Index(i)
 
-		// Consumer must be a non-empty application name.
-		if listener.Consumer == "" {
-			valErr.AddRequiredError(listenerPath.Child("consumer"), "consumer is required")
-		}
 		validateListenerApplicationID(valErr, listenerPath.Child("consumer"), listener.Consumer)
 		validateListenerApplicationID(valErr, listenerPath.Child("provider"), listener.Provider)
 
@@ -221,7 +218,10 @@ func (r *RoverValidator) validateListeners(ctx context.Context, valErr *cerrors.
 // read as a full application ID "<group>--<team>--<name>" (two or more "--")
 // but has an empty segment.
 func validateListenerApplicationID(valErr *cerrors.ValidationError, path *field.Path, value string) {
+	// audit:ignore 12-webhook-validation-prefer-cel/cel-expressible should move to a CEL rule on the
+	// listener fields, but that is not part of the external inbound IdP change.
 	if parts := strings.SplitN(value, "--", 3); len(parts) == 3 && slices.Contains(parts, "") {
+		// audit:ignore 12-webhook-validation-prefer-cel/cel-expressible same check as above, to be fixed separately.
 		valErr.AddInvalidError(path, value, `a value with two or more "--" is a full application ID "<group>--<team>--<name>" and must not have an empty segment; a bare application name must not contain "--"`)
 	}
 }
@@ -323,6 +323,49 @@ func (r *RoverValidator) validatePermissionEntries(valErr *cerrors.ValidationErr
 						"resource is required when parent permission has role set (role-oriented format)",
 					)
 				}
+			}
+		}
+	}
+}
+
+func truncateDiagnosticBasePath(basePath string) string {
+	const maxLen = 256
+	if runes := []rune(basePath); len(runes) > maxLen {
+		return string(runes[:maxLen]) + "..."
+	}
+	return basePath
+}
+
+func (r *RoverValidator) validateExternalInboundIdentityProviders(valErr *cerrors.ValidationError, rover *roverv1.Rover) {
+	// Per-subscription IdP uniqueness is enforced by +listType=map (+listMapKey=name) in the CRD schema.
+	// Cross-subscription consistency (at most one clientId per IdP across an application's subscriptions)
+	// is validated here rather than via a CEL XValidation rule on RoverSpec because nesting subscriptions
+	// (MaxItems=150) and externalInboundIdentityProviders (MaxItems=20) exceeds the Kubernetes CEL static
+	// cost budget by more than 300x.
+	type seenIdp struct {
+		clientId string
+		basePath string
+	}
+	seen := make(map[string]seenIdp)
+	for subIdx, sub := range rover.Spec.Subscriptions {
+		if sub.Api == nil || sub.Api.Security == nil {
+			continue
+		}
+		for idpIdx, idp := range sub.Api.Security.ExternalInboundIdentityProviders {
+			first, exists := seen[idp.Name]
+			if !exists {
+				seen[idp.Name] = seenIdp{
+					clientId: idp.ClientId,
+					basePath: truncateDiagnosticBasePath(sub.Api.BasePath),
+				}
+				continue
+			}
+			if first.clientId != idp.ClientId {
+				valErr.AddInvalidError(
+					field.NewPath("spec").Child("subscriptions").Index(subIdx).Child("api").Child("security").Child("externalInboundIdentityProviders").Index(idpIdx).Child("clientId"),
+					idp.ClientId,
+					fmt.Sprintf("external inbound identity provider %q already uses clientId %q on subscription %q; an application may use only one clientId per identity provider", idp.Name, first.clientId, first.basePath),
+				)
 			}
 		}
 	}

@@ -195,59 +195,65 @@ func toRoverApprovalStrategy(approval api.ApprovalStrategy) roverv1.ApprovalStra
 func mapExposureSecurity(in api.ApiExposure, out *roverv1.ApiExposure) {
 	m2mSecurity := &roverv1.Machine2MachineAuthentication{}
 
-	secType, err := in.Security.Discriminator()
-	if err != nil {
-		return
-	}
-	switch secType {
-	case "basicAuth":
-		basicAuth, err := in.Security.AsBasicAuth()
-		if err != nil {
-			return
-		}
-		m2mSecurity.Basic = &roverv1.BasicAuthCredentials{
-			Username: basicAuth.Username,
-			Password: basicAuth.Password,
-		}
-
-	case "oauth2":
-		oauth2, err := in.Security.AsOauth2()
-		if err != nil {
-			return
-		}
-
-		if oauth2.TokenEndpoint != "" {
-			// external-idp
-			m2mSecurity.ExternalIDP = &roverv1.ExternalIdentityProvider{
-				TokenEndpoint: oauth2.TokenEndpoint,
-				TokenRequest:  tokenRequestAPIToCRD(string(oauth2.TokenRequest)),
-				GrantType:     grantTypeAPIToCRD(string(oauth2.GrantType)),
-			}
-			if oauth2.ClientId != "" {
-				m2mSecurity.ExternalIDP.Client = &roverv1.OAuth2ClientCredentials{
-					ClientId:     oauth2.ClientId,
-					ClientSecret: oauth2.ClientSecret,
-					ClientKey:    oauth2.ClientKey,
-					RefreshToken: oauth2.RefreshToken,
+	if secType, err := in.Security.Discriminator(); err == nil {
+		switch secType {
+		case "basicAuth":
+			if basicAuth, err := in.Security.AsBasicAuth(); err == nil {
+				m2mSecurity.Basic = &roverv1.BasicAuthCredentials{
+					Username: basicAuth.Username,
+					Password: basicAuth.Password,
 				}
 			}
-			if oauth2.Username != "" {
-				m2mSecurity.ExternalIDP.Basic = &roverv1.BasicAuthCredentials{
-					Username: oauth2.Username,
-					Password: oauth2.Password,
+
+		case "oauth2":
+			if oauth2, err := in.Security.AsOauth2(); err == nil {
+				if oauth2.TokenEndpoint != "" {
+					// external-idp
+					m2mSecurity.ExternalIDP = &roverv1.ExternalIdentityProvider{
+						TokenEndpoint: oauth2.TokenEndpoint,
+						TokenRequest:  tokenRequestAPIToCRD(string(oauth2.TokenRequest)),
+						GrantType:     grantTypeAPIToCRD(string(oauth2.GrantType)),
+					}
+					if oauth2.ClientId != "" {
+						m2mSecurity.ExternalIDP.Client = &roverv1.OAuth2ClientCredentials{
+							ClientId:     oauth2.ClientId,
+							ClientSecret: oauth2.ClientSecret,
+							ClientKey:    oauth2.ClientKey,
+							RefreshToken: oauth2.RefreshToken,
+						}
+					}
+					if oauth2.Username != "" {
+						m2mSecurity.ExternalIDP.Basic = &roverv1.BasicAuthCredentials{
+							Username: oauth2.Username,
+							Password: oauth2.Password,
+						}
+					}
 				}
+				if oauth2.Scopes != nil {
+					// scopes
+					m2mSecurity.Scopes = oauth2.Scopes
+				}
+				m2mSecurity.Claims = mapExposureClaims(oauth2.Claims)
 			}
 		}
-		if oauth2.Scopes != nil {
-			// scopes
-			m2mSecurity.Scopes = oauth2.Scopes
-		}
-		m2mSecurity.Claims = mapExposureClaims(oauth2.Claims)
 	}
 
-	if m2mSecurity.Basic != nil || m2mSecurity.ExternalIDP != nil || m2mSecurity.Scopes != nil || m2mSecurity.Claims != nil {
+	var extInbound *roverv1.ExposureExternalInboundIdentityProviders
+	if in.Security.ExternalInboundIdentityProviders != nil {
+		extInbound = &roverv1.ExposureExternalInboundIdentityProviders{}
+		if in.Security.ExternalInboundIdentityProviders.Allowed != nil {
+			allowed := *in.Security.ExternalInboundIdentityProviders.Allowed
+			extInbound.Allowed = &allowed
+		}
+	}
+
+	hasM2M := m2mSecurity.Basic != nil || m2mSecurity.ExternalIDP != nil || m2mSecurity.Scopes != nil || m2mSecurity.Claims != nil
+	if hasM2M || extInbound != nil {
 		out.Security = &roverv1.Security{
-			M2M: m2mSecurity,
+			ExternalInboundIdentityProviders: extInbound,
+		}
+		if hasM2M {
+			out.Security.M2M = m2mSecurity
 		}
 	}
 }

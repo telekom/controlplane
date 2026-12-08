@@ -26,38 +26,48 @@ func validateSubscription(in *api.Subscription) error {
 		return errors.Wrap(err, "failed to get subscription type")
 	}
 
-	var security api.Security
+	var (
+		secType string
+		oauth2  api.Oauth2
+	)
 	switch subType {
 	case "api":
 		apiSub, err := in.AsApiSubscription()
 		if err != nil {
 			return errors.Wrap(err, "failed to convert to ApiSubscription")
 		}
-		security = apiSub.Security
+		secType, err = apiSub.Security.Discriminator()
+		if err != nil {
+			return nil
+		}
+		if secType == "oauth2" {
+			oauth2, err = apiSub.Security.AsOauth2()
+			if err != nil {
+				return nil
+			}
+		}
 	case "ai":
 		aiSub, err := in.AsAiSubscription()
 		if err != nil {
 			return errors.Wrap(err, "failed to convert to AiSubscription")
 		}
-		security = aiSub.Security
+		secType, err = aiSub.Security.Discriminator()
+		if err != nil {
+			return nil
+		}
+		if secType == "oauth2" {
+			oauth2, err = aiSub.Security.AsOauth2()
+			if err != nil {
+				return nil
+			}
+		}
 	default:
 		return nil
 	}
 
-	secType, err := security.Discriminator()
-	if err != nil {
-		// This only happens if subscription does not have a security field, which is valid. No further validation needed.
-		return nil
-	}
-	if secType == "oauth2" {
-		oauth2, err := security.AsOauth2()
-		if err != nil {
-			return nil
-		}
-		if oauth2.Claims != (api.Claims{}) {
-			return problems.ValidationError("security.claims",
-				"claims are only supported on API exposure security, not on subscription security")
-		}
+	if secType == "oauth2" && oauth2.Claims != (api.Claims{}) {
+		return problems.ValidationError("security.claims",
+			"claims are only supported on API exposure security, not on subscription security")
 	}
 
 	return nil
@@ -131,50 +141,58 @@ func mapApiSubscription(in api.ApiSubscription) *roverv1.ApiSubscription {
 func mapSubscriptionSecurity(in api.ApiSubscription, out *roverv1.ApiSubscription) {
 	m2mSecurity := &roverv1.SubscriberMachine2MachineAuthentication{}
 
-	secType, err := in.Security.Discriminator()
-	if err != nil {
-		return
-	}
+	if secType, err := in.Security.Discriminator(); err == nil {
+		switch secType {
+		case "basicAuth":
+			if basicAuth, err := in.Security.AsBasicAuth(); err == nil {
+				m2mSecurity.Basic = &roverv1.BasicAuthCredentials{
+					Username: basicAuth.Username,
+					Password: basicAuth.Password,
+				}
+			}
+		case "oauth2":
+			if oauth2, err := in.Security.AsOauth2(); err == nil {
+				if oauth2.ClientId != "" {
+					m2mSecurity.Client = &roverv1.OAuth2ClientCredentials{
+						ClientId:     oauth2.ClientId,
+						ClientSecret: oauth2.ClientSecret,
+						ClientKey:    oauth2.ClientKey,
+						RefreshToken: oauth2.RefreshToken,
+					}
+				}
+				if oauth2.Username != "" {
+					m2mSecurity.Basic = &roverv1.BasicAuthCredentials{
+						Username: oauth2.Username,
+						Password: oauth2.Password,
+					}
+				}
 
-	switch secType {
-	case "basicAuth":
-		basicAuth, err := in.Security.AsBasicAuth()
-		if err != nil {
-			return
-		}
-		m2mSecurity.Basic = &roverv1.BasicAuthCredentials{
-			Username: basicAuth.Username,
-			Password: basicAuth.Password,
-		}
-	case "oauth2":
-		oauth2, err := in.Security.AsOauth2()
-		if err != nil {
-			return
-		}
-		if oauth2.ClientId != "" {
-			m2mSecurity.Client = &roverv1.OAuth2ClientCredentials{
-				ClientId:     oauth2.ClientId,
-				ClientSecret: oauth2.ClientSecret,
-				ClientKey:    oauth2.ClientKey,
-				RefreshToken: oauth2.RefreshToken,
+				m2mSecurity.Scopes = oauth2.Scopes
+				// for subscriber it is optional, and no default value should be set
+				m2mSecurity.GrantType = roverv1.GrantType(strings.ToLower(string(oauth2.GrantType)))
+				m2mSecurity.TokenRequest = subscriberTokenRequestAPIToCRD(oauth2.TokenRequest)
 			}
 		}
-		if oauth2.Username != "" {
-			m2mSecurity.Basic = &roverv1.BasicAuthCredentials{
-				Username: oauth2.Username,
-				Password: oauth2.Password,
-			}
-		}
-
-		m2mSecurity.Scopes = oauth2.Scopes
-		// for subscriber it is optional, and no default value should be set
-		m2mSecurity.GrantType = roverv1.GrantType(strings.ToLower(string(oauth2.GrantType)))
-		m2mSecurity.TokenRequest = subscriberTokenRequestAPIToCRD(oauth2.TokenRequest)
 	}
 
-	if m2mSecurity.Basic != nil || m2mSecurity.Client != nil || m2mSecurity.Scopes != nil {
+	var extInbound []roverv1.ExternalInboundIdentityProvider
+	if len(in.Security.ExternalInboundIdentityProviders) > 0 {
+		extInbound = make([]roverv1.ExternalInboundIdentityProvider, len(in.Security.ExternalInboundIdentityProviders))
+		for i, idp := range in.Security.ExternalInboundIdentityProviders {
+			extInbound[i] = roverv1.ExternalInboundIdentityProvider{
+				Name:     idp.Name,
+				ClientId: idp.ClientId,
+			}
+		}
+	}
+
+	hasM2M := m2mSecurity.Basic != nil || m2mSecurity.Client != nil || m2mSecurity.Scopes != nil
+	if hasM2M || len(extInbound) > 0 {
 		out.Security = &roverv1.SubscriberSecurity{
-			M2M: m2mSecurity,
+			ExternalInboundIdentityProviders: extInbound,
+		}
+		if hasM2M {
+			out.Security.M2M = m2mSecurity
 		}
 	}
 }
