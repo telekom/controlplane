@@ -1,6 +1,6 @@
 ---
 title: "Resources are listed only through selectors"
-status: proposed
+status: accepted
 date: 2026-12-03
 origin: authored
 domains: [all]

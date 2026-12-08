@@ -1,6 +1,6 @@
 ---
 title: "Validation runs in the schema first, then the webhook"
-status: proposed
+status: accepted
 date: 2026-12-03
 origin: authored
 domains: [all]

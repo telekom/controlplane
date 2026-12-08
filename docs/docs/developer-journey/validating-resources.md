@@ -4,7 +4,7 @@ sidebar_position: 4
 
 # Validating Resources
 
-[ADR-0003](../decisions/0003-validation-runs-in-the-schema-first-then-the-webhook.md)
+[ADR-0007](../decisions/0007-validation-runs-in-the-schema-first-then-the-webhook.md)
 decides where a check lives: in the schema first, then in the admission
 webhook, and in a controller only when the resource can heal on its own. This
 guide shows how to write schema checks.

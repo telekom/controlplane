@@ -1,6 +1,6 @@
 ---
 title: "The Gateway operator checks Kong changes before writing them"
-status: proposed
+status: accepted
 date: 2026-11-20
 origin: authored
 domains: [gateway]
