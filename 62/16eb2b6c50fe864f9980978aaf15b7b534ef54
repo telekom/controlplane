@@ -1,0 +1,32 @@
+.agents/tools/field_indexes.py
+  s_ce939aa29ea3be::t_a0ce7fd1eb4845 1-62,64-84,103-125,127-133,136,138-161
+  s_ce939aa29ea3be::t_7a9c6f964b1483 63,85-102,126,134-135,137
+.agents/tools/tests/test_field_indexes.py
+  s_ce939aa29ea3be::t_0542f495ead8c9 1-76
+.agents/rules/18-field-index-location.md
+  s_ce939aa29ea3be::t_f1e8fc1f3ab34e 1-86
+.agents/rules/19-list-with-selector.md
+  s_ce939aa29ea3be::t_9b598b7a6c1d98 1-38,44-47,49,59-70,72-76,78-99,104-140
+  s_ce939aa29ea3be::t_97e770f987a081 55-58
+  s_ce939aa29ea3be::t_3255cdd1897aa3 39-43,48,50-54,71,77,100-103
+  s_ce939aa29ea3be::t_f54f6fa0bd6101 141-142
+docs/docs/decisions/0004-resources-are-listed-only-through-selectors.md
+  s_ce939aa29ea3be::t_97e770f987a081 87-88
+  s_ce939aa29ea3be::t_1b82531e0fad9f 83-86
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.14",
+  "base_commit_sha": "6216eb2b6c50fe864f9980978aaf15b7b534ef54",
+  "prompts": {},
+  "sessions": {
+    "s_ce939aa29ea3be": {
+      "agent_id": {
+        "tool": "github-copilot-cli",
+        "id": "6ec57a2b-632b-4646-b555-e09b41b691cd",
+        "model": "unknown"
+      },
+      "human_author": "Ron Gummich <ron.gummich@telekom.de>"
+    }
+  }
+}
