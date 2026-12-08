@@ -33,9 +33,8 @@ import (
 // ApplicationReconciler reconciles a Application object
 type ApplicationReconciler struct {
 	client.Client
-	Scheme        *runtime.Scheme
-	Recorder      record.EventRecorder
-	MigrationMode bool
+	Scheme   *runtime.Scheme
+	Recorder record.EventRecorder
 
 	cc.Controller[*applicationv1.Application]
 }
@@ -62,7 +61,7 @@ func (r *ApplicationReconciler) Reconcile(ctx context.Context, req ctrl.Request)
 // SetupWithManager sets up the controller with the Manager.
 func (r *ApplicationReconciler) SetupWithManager(mgr ctrl.Manager) error {
 	r.Recorder = mgr.GetEventRecorderFor("application-controller")
-	r.Controller = cc.NewController(&application.ApplicationHandler{MigrationMode: r.MigrationMode}, r.Client, r.Recorder)
+	r.Controller = cc.NewController(&application.ApplicationHandler{}, r.Client, r.Recorder)
 
 	ctx := context.TODO()
 

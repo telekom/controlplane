@@ -4,7 +4,26 @@
 
 package changeset
 
-import "flag"
+import (
+	"flag"
+	"sync/atomic"
+)
+
+var activeMode atomic.Value
+
+// SetMode sets the Migration Mode of the operator process. Operators without a backend
+// gate read it with ActiveMode, so their reconcilers do not carry it.
+func SetMode(mode Mode) {
+	activeMode.Store(mode)
+}
+
+// ActiveMode returns the mode set by SetMode, or ModeOff if none was set.
+func ActiveMode() Mode {
+	if mode, ok := activeMode.Load().(Mode); ok {
+		return mode
+	}
+	return ModeOff
+}
 
 // Flags are the command-line flags of the change pipeline.
 type Flags struct {
