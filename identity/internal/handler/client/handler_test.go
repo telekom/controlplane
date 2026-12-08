@@ -834,16 +834,21 @@ var _ = Describe("HandlerClient", func() {
 			})
 			mockRealmGet(mockK8s, realm)
 
+			gate := testGate()
 			mockSvc := keycloakservice.NewMockKeycloakService(GinkgoT())
 			mockSvc.EXPECT().
 				CreateOrReplaceClient(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
-				Return(fmt.Errorf("keycloak 503: service unavailable"))
+				RunAndReturn(func(callCtx context.Context, _ string, _ *identityv1.Client, _ keycloak.ClientUpdateOptions) error {
+					return changeset.Write(callCtx, gate, changeset.Ref{Kind: "client", Name: cl.Spec.ClientId},
+						map[string]string{"secret": "new"}, map[string]string{"secret": "old"}, true,
+						func(context.Context) error { return fmt.Errorf("keycloak 503: service unavailable") })
+				})
 
 			factory := keycloak.ServiceFactoryFunc(func(_ context.Context, _ *identityv1.Realm, _ identityv1.RealmStatus) (keycloak.KeycloakService, func(), error) {
 				return mockSvc, func() {}, nil
 			})
 
-			handler := NewHandlerClient(factory, testGate())
+			handler := NewHandlerClient(factory, gate)
 			err := handler.CreateOrUpdate(ctx, cl)
 
 			Expect(err).To(HaveOccurred())

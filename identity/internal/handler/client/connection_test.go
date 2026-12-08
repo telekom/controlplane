@@ -8,8 +8,12 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"time"
 
 	"github.com/stretchr/testify/mock"
+	"k8s.io/apimachinery/pkg/api/meta"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/utils/ptr"
 
 	"github.com/telekom/controlplane/common/pkg/changeset"
 	"github.com/telekom/controlplane/common/pkg/client"
@@ -18,6 +22,7 @@ import (
 	identityv1 "github.com/telekom/controlplane/identity/api/v1"
 	"github.com/telekom/controlplane/identity/pkg/api"
 	"github.com/telekom/controlplane/identity/pkg/keycloak"
+	"github.com/telekom/controlplane/identity/pkg/keycloak/util"
 	"github.com/telekom/controlplane/identity/test/mocks/keycloakclient"
 	"github.com/telekom/controlplane/identity/test/mocks/keycloakservice"
 
@@ -104,6 +109,51 @@ var _ = Describe("HandlerClient connection", func() {
 		realm.Status.AdminPassword = ""
 		Expect(h.CreateOrUpdate(ctx, cl)).To(MatchError(ContainSubstring("AdminPassword is empty")))
 		Expect(cl.Status.Migration).To(BeNil())
+	})
+
+	It("keeps graceful secret rotation in the plan across a blocked reconcile and applies it once approved", func() {
+		realm.Spec.SecretRotation = &identityv1.SecretRotationConfig{
+			ExpirationPeriod:        metav1.Duration{Duration: 29 * 24 * time.Hour},
+			GracePeriod:             metav1.Duration{Duration: time.Hour},
+			RemainingRotationPeriod: metav1.Duration{Duration: 10 * 24 * time.Hour},
+		}
+		mockRealmGet(mockK8s, realm)
+
+		cl := newValidClient()
+		cl.Generation = 1
+		existing := util.MapToClientRepresentation(cl)
+		existing.Id = ptr.To("client-uid")
+		existing.Secret = ptr.To("legacy-secret")
+
+		kc := keycloakclient.NewMockKeycloakClient(GinkgoT())
+		kc.EXPECT().GetRealmClientsWithResponse(mock.Anything, realm.Name, mock.Anything).
+			Return(&api.GetRealmClientsResponse{HTTPResponse: &http.Response{StatusCode: http.StatusOK}, JSON2XX: &[]api.ClientRepresentation{existing}}, nil)
+		gate, err := changeset.Load(changeset.Options{Mode: changeset.ModeStrict, Kinds: keycloak.EntityKinds}, "")
+		Expect(err).NotTo(HaveOccurred())
+		h := NewHandlerClient(&recordingFactory{svc: keycloak.NewKeycloakService(kc, keycloak.WithGate(gate))}, gate)
+
+		Expect(h.CreateOrUpdate(ctx, cl)).To(MatchError(ContainSubstring("migration mode:")))
+		Expect(meta.FindStatusCondition(cl.GetConditions(), identityv1.SecretRotationConditionType)).To(BeNil())
+		Expect(cl.Status.Migration).NotTo(BeNil())
+		Expect(cl.Status.Migration.Changes).To(HaveExactElements(
+			HaveField("Kind", "client_secret_rotation"), HaveField("Kind", "client")))
+
+		hash := cl.Status.Migration.Hash
+		cl.Annotations = map[string]string{changeset.ApprovalAnnotation: hash}
+		kc.EXPECT().DeleteRealmClientsIdClientSecretRotatedWithResponse(mock.Anything, realm.Name, "client-uid").
+			Return(&api.DeleteRealmClientsIdClientSecretRotatedResponse{HTTPResponse: &http.Response{StatusCode: http.StatusNoContent}}, nil).Once()
+		kc.EXPECT().PostRealmClientsIdClientSecretWithResponse(mock.Anything, realm.Name, "client-uid").
+			Return(&api.PostRealmClientsIdClientSecretResponse{HTTPResponse: &http.Response{StatusCode: http.StatusOK}}, nil).Once()
+		kc.EXPECT().GetRealmClientsIdWithResponse(mock.Anything, realm.Name, "client-uid").
+			Return(&api.GetRealmClientsIdResponse{HTTPResponse: &http.Response{StatusCode: http.StatusOK}, JSON2XX: &existing}, nil)
+		kc.EXPECT().PutRealmClientsIdWithResponse(mock.Anything, realm.Name, "client-uid", mock.Anything).
+			Return(&api.PutRealmClientsIdResponse{HTTPResponse: &http.Response{StatusCode: http.StatusNoContent}}, nil).Once()
+		kc.EXPECT().GetRealmClientsIdClientSecretRotatedWithResponse(mock.Anything, realm.Name, "client-uid").
+			Return(&api.GetRealmClientsIdClientSecretRotatedResponse{HTTPResponse: &http.Response{StatusCode: http.StatusNotFound}}, nil).Once()
+
+		Expect(h.CreateOrUpdate(ctx, cl)).To(Succeed())
+		Expect(cl.Status.Migration).To(BeNil())
+		Expect(cl.Status.LastAppliedChanges.ApprovedHash).To(Equal(hash))
 	})
 
 	It("releases the service after deletion", func() {

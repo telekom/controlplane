@@ -224,19 +224,7 @@ func ptrStringEqual(a, b *string) bool {
 
 // protocolMapperConfigEqual compares two protocol mapper config maps.
 func protocolMapperConfigEqual(a, b map[string]interface{}) bool {
-	if len(a) != len(b) {
-		return false
-	}
-	for k, va := range a {
-		vb, ok := b[k]
-		if !ok {
-			return false
-		}
-		if fmt.Sprintf("%v", va) != fmt.Sprintf("%v", vb) {
-			return false
-		}
-	}
-	return true
+	return maps.Equal(stringConfig(&a), stringConfig(&b))
 }
 
 // reconcileProtocolMappers diffs existing vs desired protocol mappers and

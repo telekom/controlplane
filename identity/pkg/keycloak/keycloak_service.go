@@ -432,7 +432,13 @@ func (k *keycloakService) CreateOrReplaceRealm(ctx context.Context, realm *ident
 
 	result := &RealmSyncResult{ManagedAttributes: util.ManagedAttributeKeys(realm.Spec.Attributes)}
 
-	if getRealm.StatusCode() == http.StatusOK && getRealm.JSON2XX != nil {
+	if getRealm.StatusCode() != http.StatusNotFound {
+		if responseErr := CheckHTTPStatus(getRealm.StatusCode(), http.StatusOK); responseErr != nil {
+			return nil, fmt.Errorf("checking for existing realm: %w", responseErr)
+		}
+		if getRealm.JSON2XX == nil {
+			return nil, fmt.Errorf("unexpected empty response body when fetching realm %q", realm.Name)
+		}
 		// Realm exists — compare and merge before PUT.
 		if updateErr := k.updateRealm(ctx, realm, getRealm.JSON2XX, result); updateErr != nil {
 			return nil, updateErr

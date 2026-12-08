@@ -7,6 +7,7 @@ package keycloak
 import (
 	"context"
 	"fmt"
+	"strconv"
 
 	"github.com/telekom/controlplane/common/pkg/changeset"
 )
@@ -51,7 +52,11 @@ func stringConfig(config *map[string]interface{}) map[string]string {
 	}
 	out := make(map[string]string, len(*config))
 	for k, v := range *config {
-		out[k] = fmt.Sprintf("%v", v)
+		if f, ok := v.(float64); ok {
+			out[k] = strconv.FormatFloat(f, 'f', -1, 64)
+		} else {
+			out[k] = fmt.Sprint(v)
+		}
 	}
 	return out
 }

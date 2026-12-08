@@ -620,6 +620,10 @@ var _ = Describe("KeycloakService", func() {
 				mockClient.EXPECT().GetRealmWithResponse(mock.Anything, "my-realm").
 					Return(nil, fmt.Errorf("network error"))
 			}, "error checking for existing realm"),
+			Entry("GET realm returns 503", func() {
+				mockClient.EXPECT().GetRealmWithResponse(mock.Anything, "my-realm").
+					Return(&api.GetRealmResponse{HTTPResponse: httpResp(503)}, nil)
+			}, "checking for existing realm"),
 			Entry("POST create returns 500", func() {
 				mockClient.EXPECT().GetRealmWithResponse(mock.Anything, "my-realm").
 					Return(&api.GetRealmResponse{HTTPResponse: httpResp(404)}, nil)

@@ -60,7 +60,8 @@ func (r *RealmReconciler) SetupWithManager(mgr ctrl.Manager) error {
 	r.Controller = cc.NewController(&realmHandler.HandlerRealm{ServiceFactory: r.ClientFactory, Gate: r.Gate}, r.Client, r.Recorder)
 
 	return ctrl.NewControllerManagedBy(mgr).
-		For(&identityv1.Realm{}, builder.WithPredicates(cc.Count("realm", cc.RoleFor))).
+		For(&identityv1.Realm{}, builder.WithPredicates(cc.Count("realm", cc.RoleFor,
+			predicate.Or(predicate.GenerationChangedPredicate{}, predicate.LabelChangedPredicate{}, changeset.ApprovalChangedPredicate())))).
 		Watches(&identityv1.IdentityProvider{},
 			handler.EnqueueRequestsFromMapFunc(r.mapIdpObjToRealm),
 			builder.WithPredicates(cc.Count("realm", cc.RoleWatches, predicate.ResourceVersionChangedPredicate{}, cc.SkipInitialListPredicate{}))).

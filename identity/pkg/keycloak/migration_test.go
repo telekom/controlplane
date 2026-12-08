@@ -6,8 +6,10 @@ package keycloak_test
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/stretchr/testify/mock"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -124,5 +126,45 @@ var _ = Describe("Keycloak changes in Migration Mode", func() {
 		for range 5 {
 			Expect(plan().Hash()).To(Equal(first.Hash()))
 		}
+	})
+
+	It("treats JSON-decoded multi-week secret rotation periods as unchanged on re-reconcile", func() {
+		policy := &identityv1.SecretRotationConfig{
+			ExpirationPeriod:        metav1.Duration{Duration: 29 * 24 * time.Hour},
+			GracePeriod:             metav1.Duration{Duration: time.Hour},
+			RemainingRotationPeriod: metav1.Duration{Duration: 29 * 24 * time.Hour},
+		}
+		var storedProfiles api.ClientProfilesRepresentation
+		var storedPolicies api.ClientPoliciesRepresentation
+
+		mockClient.EXPECT().GetRealmClientPoliciesProfilesWithResponse(mock.Anything, testRealm, mock.Anything).
+			Return(&api.GetRealmClientPoliciesProfilesResponse{HTTPResponse: httpResp(200), JSON2XX: &api.ClientProfilesRepresentation{}}, nil).Once()
+		mockClient.EXPECT().PutRealmClientPoliciesProfilesWithResponse(mock.Anything, testRealm, mock.Anything).
+			RunAndReturn(func(_ context.Context, _ string, body api.ClientProfilesRepresentation, _ ...api.RequestEditorFn) (*api.PutRealmClientPoliciesProfilesResponse, error) {
+				raw, err := json.Marshal(body)
+				Expect(err).NotTo(HaveOccurred())
+				Expect(json.Unmarshal(raw, &storedProfiles)).To(Succeed())
+				return &api.PutRealmClientPoliciesProfilesResponse{HTTPResponse: httpResp(204)}, nil
+			}).Once()
+		mockClient.EXPECT().GetRealmClientPoliciesPoliciesWithResponse(mock.Anything, testRealm, mock.Anything).
+			Return(&api.GetRealmClientPoliciesPoliciesResponse{HTTPResponse: httpResp(200), JSON2XX: &api.ClientPoliciesRepresentation{}}, nil).Once()
+		mockClient.EXPECT().PutRealmClientPoliciesPoliciesWithResponse(mock.Anything, testRealm, mock.Anything).
+			RunAndReturn(func(_ context.Context, _ string, body api.ClientPoliciesRepresentation, _ ...api.RequestEditorFn) (*api.PutRealmClientPoliciesPoliciesResponse, error) {
+				raw, err := json.Marshal(body)
+				Expect(err).NotTo(HaveOccurred())
+				Expect(json.Unmarshal(raw, &storedPolicies)).To(Succeed())
+				return &api.PutRealmClientPoliciesPoliciesResponse{HTTPResponse: httpResp(204)}, nil
+			}).Once()
+
+		Expect(svc.ConfigureSecretRotationPolicy(changeset.WithApply(ctx), testRealm, policy)).To(Succeed())
+
+		mockClient.EXPECT().GetRealmClientPoliciesProfilesWithResponse(mock.Anything, testRealm, mock.Anything).
+			Return(&api.GetRealmClientPoliciesProfilesResponse{HTTPResponse: httpResp(200), JSON2XX: &storedProfiles}, nil).Once()
+		mockClient.EXPECT().GetRealmClientPoliciesPoliciesWithResponse(mock.Anything, testRealm, mock.Anything).
+			Return(&api.GetRealmClientPoliciesPoliciesResponse{HTTPResponse: httpResp(200), JSON2XX: &storedPolicies}, nil).Once()
+
+		p := changeset.NewPlan()
+		Expect(svc.ConfigureSecretRotationPolicy(changeset.WithPlan(ctx, p), testRealm, policy)).To(Succeed())
+		Expect(p.Changes()).To(BeEmpty())
 	})
 })

@@ -101,7 +101,8 @@ func (h *HandlerClient) CreateOrUpdate(ctx context.Context, client *identityv1.C
 		// can detect the retry and skip the destructive rotation step.
 		if supportsRotation && !skipForceRotation {
 			logger.Info("Marking secret rotation as accepted", "client", target.Name)
-			setSecretRotationCondition(target, identityv1.NewSecretRotationAcceptedCondition())
+			accepted := identityv1.NewSecretRotationAcceptedCondition()
+			setSecretRotationCondition(target, &accepted)
 		}
 		// Use a copy of the client with the resolved secret so the original
 		// client.Spec.ClientSecret (which may be a secret-manager reference)
@@ -119,9 +120,6 @@ func (h *HandlerClient) CreateOrUpdate(ctx context.Context, client *identityv1.C
 	}
 	if !ready {
 		return h.planOnly(ctx, client, build)
-	}
-	if supportsRotation && !skipForceRotation {
-		setSecretRotationCondition(client, identityv1.NewSecretRotationAcceptedCondition())
 	}
 	if runErr := changeset.Run(ctx, h.Gate, client, "Client", build); runErr != nil {
 		return runErr
@@ -227,14 +225,15 @@ func updateActiveRotationStatus(client *identityv1.Client, rotationInfo *keycloa
 		existing := meta.FindStatusCondition(client.Status.Conditions, identityv1.SecretRotationConditionType)
 		if existing == nil || existing.Reason != identityv1.SecretRotationReasonRotated {
 			createdAt := time.Unix(*rotationInfo.RotatedCreatedAt, 0)
-			setSecretRotationCondition(client, identityv1.NewSecretRotatedCondition(createdAt))
+			rotated := identityv1.NewSecretRotatedCondition(createdAt)
+			setSecretRotationCondition(client, &rotated)
 		}
 	}
 }
 
-func setSecretRotationCondition(client *identityv1.Client, rotationCondition metav1.Condition) {
+func setSecretRotationCondition(client *identityv1.Client, rotationCondition *metav1.Condition) {
 	rotationCondition.ObservedGeneration = client.Generation
-	client.SetCondition(rotationCondition)
+	client.SetCondition(*rotationCondition)
 }
 
 // clearRotationStatus removes the rotated-secret status fields and, when a
@@ -255,7 +254,8 @@ func clearRotationStatus(logger logr.Logger, client *identityv1.Client) {
 		return
 	}
 	if existing.Reason == identityv1.SecretRotationReasonAccepted || existing.Reason == identityv1.SecretRotationReasonRotated {
-		setSecretRotationCondition(client, identityv1.NewSecretRotationCompletedCondition())
+		completed := identityv1.NewSecretRotationCompletedCondition()
+		setSecretRotationCondition(client, &completed)
 	}
 }
 
