@@ -11,6 +11,9 @@ governs:
   - "*/internal/index/**"
   - "*/cmd/main.go"
   - "common/pkg/**"
+enforced-by:
+  - .agents/rules/18-field-index-keys-are-constants.md
+  - .agents/rules/19-field-indexes-live-in-internal-index.md
 ---
 
 ## Context
@@ -79,4 +82,8 @@ flowchart TD
 ## Consequences
 
 Modules that register indexes elsewhere, or use plain string keys, depart
-from this decision until they are moved.
+from this decision until they are moved. [Rule 18](https://github.com/telekom/controlplane/blob/main/.agents/rules/18-field-index-keys-are-constants.md)
+and [rule 19](https://github.com/telekom/controlplane/blob/main/.agents/rules/19-field-indexes-live-in-internal-index.md)
+check both during review. Whether a list carries a selector at all is not
+checked by a rule: the scoped client adds the environment label without it
+showing in the call, so it stays a review topic.
