@@ -58,7 +58,8 @@ func main() {
 	var secureMetrics bool
 	var enableHTTP2 bool
 	var tlsOpts []func(*tls.Config)
-	migrationMode := flag.String("migration-mode", string(changeset.ModeOff), "Migration mode: off, on or strict. On and strict allow Identity Client provisioning while the Zone token URL is pending.")
+	var migration changeset.Flags
+	migration.Bind(flag.CommandLine)
 	flag.StringVar(&metricsAddr, "metrics-bind-address", "0", "The address the metrics endpoint binds to. "+
 		"Use :8443 for HTTPS or :8080 for HTTP, or leave as 0 to disable the metrics service.")
 	flag.StringVar(&probeAddr, "health-probe-bind-address", "0", "The address the probe endpoint binds to.")
@@ -79,7 +80,7 @@ func main() {
 	flag.Parse()
 
 	ctrl.SetLogger(zap.New(zap.UseFlagOptions(&opts)))
-	mode, err := changeset.ParseMode(*migrationMode)
+	mode, err := changeset.ParseMode(migration.Mode)
 	if err != nil {
 		setupLog.Error(err, "invalid Application migration mode")
 		os.Exit(1)
