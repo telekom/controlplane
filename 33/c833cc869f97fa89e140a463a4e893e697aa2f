@@ -1,0 +1,23 @@
+docs/docs/developer-journey/validating-resources.md
+  s_0d17bbffb3f6f6::t_5a48d306fd002b 69,72
+  s_0d17bbffb3f6f6::t_6e7aef53b8372e 1-68,70-71,73-130
+docs/docs/decisions/0003-validation-runs-in-the-schema-first-then-the-webhook.md
+  s_0d17bbffb3f6f6::t_6e7aef53b8372e 37-41
+  s_0d17bbffb3f6f6::t_438d055ddcd096 36
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.14",
+  "base_commit_sha": "33c833cc869f97fa89e140a463a4e893e697aa2f",
+  "prompts": {},
+  "sessions": {
+    "s_0d17bbffb3f6f6": {
+      "agent_id": {
+        "tool": "github-copilot-cli",
+        "id": "e59b3c2a-63b7-45b3-a8a2-8e513edcadaf",
+        "model": "unknown"
+      },
+      "human_author": "Ron Gummich <ron.gummich@telekom.de>"
+    }
+  }
+}
