@@ -54,6 +54,7 @@ func (h *HandlerClient) CreateOrUpdate(ctx context.Context, client *identityv1.C
 			meta.RemoveStatusCondition(&client.Status.Conditions, identityv1.SecretRotationConditionType)
 		}
 	}
+	// audit:ignore 13-environment-isolation/unscoped-get secret-manager API, not a raw Kubernetes or object-store client
 	resolvedSecret, err := secrets.Get(ctx, client.Spec.ClientSecret)
 	if err != nil {
 		return fmt.Errorf("failed to get client secret from secret-manager: %w", err)
