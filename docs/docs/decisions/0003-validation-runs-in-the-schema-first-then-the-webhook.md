@@ -33,9 +33,12 @@ its own.
 Each check lives in the first place that can express it:
 
 1. **Schema.** Checks on a resource's own fields live in the schema. Use
-   kubebuilder markers such as `Enum`, `Pattern`, `MinLength` or `Format`
-   first. Fall back to a simple CEL rule (`XValidation`) only when no marker
-   fits. Avoid complex CEL.
+   kubebuilder markers first. Fall back to a simple CEL rule (`XValidation`)
+   only when no marker fits. A CEL rule is simple when it relates a few
+   fields of the same object, never nests loops, and only loops over fields
+   with an upper size limit. The
+   [validation guide](../developer-journey/validating-resources.md) shows
+   examples and anti-patterns.
 2. **Webhook.** Checks that are too complex for CEL, exceed its cost budget,
    or depend on other resources go into the admission webhook.
 3. **Servers.** rover-server, organization-server and other servers do not
