@@ -152,8 +152,9 @@ func (g *Gate) Mode() Mode {
 // current is ignored if exists is false: the write would create the entity. The maskers
 // replace secret values before the comparison.
 //
-// In a ctx with a plan (see WithPlan), the change is recorded and not executed. In a ctx of
-// an allowed plan (see WithApply), it is executed. Otherwise it is checked on its own: in
+// In a ctx with a plan (see WithPlan), the change is recorded and not executed. While Run
+// applies an allowed or approved plan, it is executed only if it is one of the planned
+// changes. In a ctx of WithApply, it is executed. Otherwise it is checked on its own: in
 // Migration Mode, a diff that is not ignored, or any diff in strict mode, returns a
 // BlockedError, because an approval needs the plan of the whole object.
 func (g *Gate) CheckWrite(ctx context.Context, ref Ref, desired, current any, exists bool, maskers ...Masker) (bool, error) {
@@ -213,6 +214,9 @@ func (g *Gate) check(ctx context.Context, change *Change) (bool, error) {
 		if !change.Diffs[i].Ignored {
 			unexpected++
 		}
+	}
+	if a := approvedFrom(ctx); a != nil {
+		return a.admit(ctx, change)
 	}
 	if plan := planFrom(ctx); plan != nil {
 		plan.add(change)

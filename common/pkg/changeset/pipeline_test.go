@@ -427,6 +427,35 @@ var _ = Describe("Run", func() {
 		err := changeset.Run(ctx, gate(changeset.ModeOn), obj, "Route", failing)
 		Expect(err).To(MatchError(And(ContainSubstring("planning Route"), ContainSubstring("backend down"))))
 	})
+
+	// changedAfterPlan changes the backend entity between the plan and the apply pass.
+	changedAfterPlan := func(change func(), value string) func(context.Context, *testObject) error {
+		inner := build(value)
+		return func(ctx context.Context, target *testObject) error {
+			if builds == 1 {
+				change()
+			}
+			return inner(ctx, target)
+		}
+	}
+
+	It("writes nothing that is not planned when the backend changed since the plan", func() {
+		g := gate(changeset.ModeOff)
+		err := changeset.Run(withGate(ctx, g), g, obj, "Route", changedAfterPlan(func() { entity.current = nil }, "go"))
+		var retryable interface{ IsRetryable() bool }
+		Expect(errors.As(err, &retryable) && retryable.IsRetryable()).To(BeTrue())
+		Expect(entity.writes).To(BeZero(), "the planned update must not become a create")
+		Expect(obj.Status.Applied).To(BeNil())
+	})
+
+	It("writes the planned desired value and records the current value it replaced", func() {
+		g := gate(changeset.ModeOff)
+		Expect(changeset.Run(withGate(ctx, g), g, obj, "Route",
+			changedAfterPlan(func() { entity.current.Value = "rust" }, "go"))).To(Succeed())
+		Expect(entity.writes).To(Equal(1))
+		Expect(obj.Status.Applied.Changes).To(ConsistOf(HaveField("Diffs",
+			ConsistOf(types.Diff{Path: "$.value", Desired: `"go"`, Current: `"rust"`}))))
+	})
 })
 
 var _ = Describe("ApprovalChangedPredicate", func() {

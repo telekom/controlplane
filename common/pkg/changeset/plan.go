@@ -83,7 +83,7 @@ func WithPlan(ctx context.Context, plan *Plan) context.Context {
 }
 
 // WithApply returns a ctx in which backend writes and deletes are executed without a
-// check, because the plan of the same reconcile was allowed or approved.
+// check. Run does not use it: it writes only the changes of the allowed or approved plan.
 func WithApply(ctx context.Context) context.Context {
 	return context.WithValue(ctx, applyKey{}, true)
 }

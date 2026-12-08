@@ -202,6 +202,8 @@ A reconcile without any Kong change writes nothing, so it needs no approval in e
 
 Each reconcile first runs the plan: it goes through every Kong entity of the Route or Consumer and records each create, update and delete instead of executing it. Together, these changes are the bundle. The operator then decides on the bundle as a whole. A bundle without changes is done after the plan. Only an allowed or approved bundle is written, in a second run.
 
+The second run reads the backend again and writes only the changes of the bundle: the same entity, the same operation and the same desired values. A current value may differ, for example after an earlier change of the bundle. If the backend changed so that a write is not part of the bundle, such as a create instead of a planned update, it is not written and the reconcile is retried, which plans again.
+
 | Object | Bundle |
 | ------ | ------ |
 | Route | Upstream and targets of the circuit breaker, service, route, its plugins and the removal of plugins it no longer uses |
@@ -315,7 +317,7 @@ An approval stays valid as long as the hash does not change. It does not have to
 
 ### Last applied changes
 
-Every bundle that is written is recorded in `status.lastAppliedChanges` ([ADR-0006](../decisions/0006-backend-operators-share-one-change-pipeline.md)), in every mode. The record is replaced by the next written bundle; a reconcile without changes keeps it. It is not a history: each written bundle also emits the event `ChangesApplied` with its hash, and the operator logs it.
+Every bundle that is written is recorded in `status.lastAppliedChanges` ([ADR-0006](../decisions/0006-backend-operators-share-one-change-pipeline.md)), in every mode, with the changes as they were written and the hash of the bundle. The record is replaced by the next written bundle; a reconcile without changes keeps it. It is not a history: each written bundle also emits the event `ChangesApplied` with its hash, and the operator logs it.
 
 ```yaml
 status:

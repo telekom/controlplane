@@ -35,7 +35,9 @@ var now = time.Now
 //  2. Decide: the gate decides on the changes as one bundle.
 //  3. A blocked plan sets status.migration and returns a BlockedError. A plan without
 //     changes keeps the result of the copy and writes nothing. Otherwise build runs again
-//     on obj and writes, and status.lastAppliedChanges records what was applied.
+//     on obj and writes only the planned changes; a change that is not planned, because the
+//     backend changed since the plan, returns a RetryableError instead. status.lastAppliedChanges
+//     records the changes that were written.
 //
 // With a nil gate, build runs once on obj and writes directly.
 func Run[T Object[T]](ctx context.Context, gate *Gate, obj T, kind string, build func(ctx context.Context, target T) error) error {
@@ -62,7 +64,8 @@ func Run[T Object[T]](ctx context.Context, gate *Gate, obj T, kind string, build
 		return nil
 	}
 
-	if err := build(WithApply(ctx), obj); err != nil {
+	applyCtx, written := withApproved(ctx, plan)
+	if err := build(applyCtx, obj); err != nil {
 		return err
 	}
 	hash := plan.Hash()
@@ -70,10 +73,10 @@ func Run[T Object[T]](ctx context.Context, gate *Gate, obj T, kind string, build
 	if decision == DecisionApproved {
 		approvedHash = hash
 	}
-	obj.SetLastAppliedChanges(plan.Applied(hash, gate.Mode(), decision, approvedHash, obj.GetGeneration(), now()))
+	obj.SetLastAppliedChanges(written.Applied(hash, gate.Mode(), decision, approvedHash, obj.GetGeneration(), now()))
 	if recorder, ok := contextutil.RecoderFromContext(ctx); ok {
 		recorder.Eventf(obj, "Normal", "ChangesApplied", "Applied %d backend change(s) with hash %s (%s, migration mode %s)",
-			len(plan.Changes()), hash, decision, gate.Mode())
+			len(written.Changes()), hash, decision, gate.Mode())
 	}
 	return nil
 }
