@@ -107,7 +107,8 @@ func (h *ApplicationHandler) CreateOrUpdate(ctx context.Context, app *applicatio
 	return nil
 }
 
-// pending distinguishes unpublished Zone status from an invalid preset configuration.
+// resolveTokenURL returns the shared failover token URL or the default preset's token URL.
+// pending tells an unpublished Zone status apart from an invalid preset configuration.
 func resolveTokenURL(zone *admin.Zone, failoverEnabled bool) (url string, pending bool, err error) {
 	if failoverEnabled {
 		url, pending, err = consumerFailoverTokenURL(zone)
