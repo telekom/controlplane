@@ -1,0 +1,32 @@
+docs/docs/decisions/0007-a-blocked-route-is-completed-by-its-subscriptions-not-approv.md
+  s_9b32271851d851::t_598b7a5bd606fa 37,58
+  s_9b32271851d851::t_c029b0dfb5132d 39,50
+  s_9b32271851d851::t_4b6fa66dde6a1d 35,52
+  s_9b32271851d851::t_1260319f05fa79 42,59
+  s_9b32271851d851::t_3a7fc466007d44 44,56
+  s_9b32271851d851::t_f7183cfc2607aa 24
+  s_9b32271851d851::t_87df7c9841a919 1-6,12-15,17,22,38,40,46-47,53-55
+  s_9b32271851d851::t_333ad8bad56f29 10
+  s_9b32271851d851::t_b43e7e4f958f9b 51
+  s_9b32271851d851::t_e628c6f5ecbacd 7-9,11,18-19,21,23,25-32,34,36,48
+  s_9b32271851d851::t_40e95112db0c53 57
+  s_9b32271851d851::t_e084f7602b70b3 41,43,45
+  s_9b32271851d851::t_f69db2341da1c4 20,33
+  s_9b32271851d851::t_96a843338a364f 16,49
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.14",
+  "base_commit_sha": "dfb9d576a9517de09d0110156370093ca2714e40",
+  "prompts": {},
+  "sessions": {
+    "s_9b32271851d851": {
+      "agent_id": {
+        "tool": "github-copilot-cli",
+        "id": "66743792-5b3b-4af1-9031-8890222a1785",
+        "model": "unknown"
+      },
+      "human_author": "Ron Gummich <ron.gummich@telekom.de>"
+    }
+  }
+}
