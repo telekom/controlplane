@@ -683,6 +683,7 @@ var _ = Describe("HandlerClient", func() {
 				CreateOrReplaceClient(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 				Run(func(_ context.Context, _ string, _ *identityv1.Client, opts keycloak.ClientUpdateOptions) {
 					capturedOpts = opts
+					opts.BeforeForceRotation()
 				}).
 				Return(nil)
 			mockSvc.EXPECT().
@@ -818,6 +819,56 @@ var _ = Describe("HandlerClient", func() {
 			Expect(capturedOpts.SkipForceRotation).To(BeFalse())
 		})
 
+		DescribeTable("should not skip force rotation after a finished rotation of the current generation",
+			func(reason string) {
+				cl := newValidClient()
+				cl.Spec.ClientSecret = "plain-secret"
+				cl.Generation = 5
+				meta.SetStatusCondition(&cl.Status.Conditions, metav1.Condition{
+					Type:               identityv1.SecretRotationConditionType,
+					Status:             metav1.ConditionFalse,
+					Reason:             reason,
+					LastTransitionTime: metav1.Now(),
+					ObservedGeneration: 5,
+				})
+				Expect(shouldSkipForceRotation(cl)).To(BeFalse())
+			},
+			Entry("Rotated", identityv1.SecretRotationReasonRotated),
+			Entry("Completed", identityv1.SecretRotationReasonCompleted),
+		)
+
+		It("should not mark rotation as accepted when Keycloak does not rotate", func() {
+			cl := newValidClient()
+			cl.Spec.ClientSecret = "plain-secret"
+
+			realm := newValidRealm()
+			realm.Spec.SecretRotation = &identityv1.SecretRotationConfig{
+				ExpirationPeriod:        metav1.Duration{Duration: 29 * 24 * time.Hour},
+				GracePeriod:             metav1.Duration{Duration: 1 * time.Hour},
+				RemainingRotationPeriod: metav1.Duration{Duration: 10 * 24 * time.Hour},
+			}
+
+			overrideSecretsGet(func(_ context.Context, _ string) (string, error) {
+				return "resolved-secret", nil
+			})
+			mockRealmGet(mockK8s, realm)
+
+			mockSvc := keycloakservice.NewMockKeycloakService(GinkgoT())
+			mockSvc.EXPECT().
+				CreateOrReplaceClient(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+				Return(nil)
+			mockSvc.EXPECT().
+				GetClientSecretRotationInfo(mock.Anything, mock.Anything, mock.Anything).
+				Return(&keycloak.ClientSecretRotationInfo{}, nil)
+
+			factory := keycloak.ServiceFactoryFunc(func(_ context.Context, _ *identityv1.Realm, _ identityv1.RealmStatus) (keycloak.KeycloakService, func(), error) {
+				return mockSvc, func() {}, nil
+			})
+
+			Expect(NewHandlerClient(factory, testGate()).CreateOrUpdate(ctx, cl)).To(Succeed())
+			Expect(meta.FindStatusCondition(cl.GetConditions(), identityv1.SecretRotationConditionType)).To(BeNil())
+		})
+
 		It("should preserve Accepted condition when CreateOrReplaceClient fails", func() {
 			cl := newValidClient()
 			cl.Spec.ClientSecret = "plain-secret"
@@ -838,10 +889,13 @@ var _ = Describe("HandlerClient", func() {
 			mockSvc := keycloakservice.NewMockKeycloakService(GinkgoT())
 			mockSvc.EXPECT().
 				CreateOrReplaceClient(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
-				RunAndReturn(func(callCtx context.Context, _ string, _ *identityv1.Client, _ keycloak.ClientUpdateOptions) error {
+				RunAndReturn(func(callCtx context.Context, _ string, _ *identityv1.Client, opts keycloak.ClientUpdateOptions) error {
 					return changeset.Write(callCtx, gate, changeset.Ref{Kind: "client", Name: cl.Spec.ClientId},
 						map[string]string{"secret": "new"}, map[string]string{"secret": "old"}, true,
-						func(context.Context) error { return fmt.Errorf("keycloak 503: service unavailable") })
+						func(context.Context) error {
+							opts.BeforeForceRotation()
+							return fmt.Errorf("keycloak 503: service unavailable")
+						})
 				})
 
 			factory := keycloak.ServiceFactoryFunc(func(_ context.Context, _ *identityv1.Realm, _ identityv1.RealmStatus) (keycloak.KeycloakService, func(), error) {
@@ -983,6 +1037,9 @@ var _ = Describe("HandlerClient", func() {
 			mockSvc := keycloakservice.NewMockKeycloakService(GinkgoT())
 			mockSvc.EXPECT().
 				CreateOrReplaceClient(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+				Run(func(_ context.Context, _ string, _ *identityv1.Client, opts keycloak.ClientUpdateOptions) {
+					opts.BeforeForceRotation()
+				}).
 				Return(nil)
 			mockSvc.EXPECT().
 				GetClientSecretRotationInfo(mock.Anything, mock.Anything, mock.Anything).
@@ -997,11 +1054,11 @@ var _ = Describe("HandlerClient", func() {
 
 			Expect(err).ToNot(HaveOccurred())
 
-			By("verifying condition transitions from Accepted (set before CreateOrReplaceClient) to Completed")
-			// The handler sets Accepted at line 93. When GetClientSecretRotationInfo
-			// returns no rotated secret and the existing condition has reason Accepted,
-			// line 143-144 transitions it to Completed. This is correct for a rotation
-			// where the old and new secret happen to be the same.
+			By("verifying condition transitions from Accepted (set when the rotation is written) to Completed")
+			// When GetClientSecretRotationInfo returns no rotated secret and the
+			// existing condition has reason Accepted, the handler transitions it to
+			// Completed. This is correct for a rotation where the old and new secret
+			// happen to be the same.
 			cond := meta.FindStatusCondition(cl.GetConditions(), identityv1.SecretRotationConditionType)
 			Expect(cond).ToNot(BeNil())
 			Expect(cond.Reason).To(Equal(identityv1.SecretRotationReasonCompleted))
@@ -1076,6 +1133,9 @@ var _ = Describe("HandlerClient", func() {
 			mockSvc := keycloakservice.NewMockKeycloakService(GinkgoT())
 			mockSvc.EXPECT().
 				CreateOrReplaceClient(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+				Run(func(_ context.Context, _ string, _ *identityv1.Client, opts keycloak.ClientUpdateOptions) {
+					opts.BeforeForceRotation()
+				}).
 				Return(nil)
 			mockSvc.EXPECT().
 				GetClientSecretRotationInfo(mock.Anything, mock.Anything, mock.Anything).

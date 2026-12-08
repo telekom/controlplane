@@ -75,12 +75,11 @@ func (h *HandlerClient) CreateOrUpdate(ctx context.Context, client *identityv1.C
 	supportsRotation := realm.SupportsGracefulSecretRotation() && client.SupportsSecretRotation()
 
 	// Determine whether forceSecretRotation was already triggered for this
-	// generation. If the SecretRotation condition exists with an
+	// generation. If the SecretRotation condition is Accepted with an
 	// ObservedGeneration matching the current generation, a previous
-	// reconciliation already processed the rotation for this spec revision.
-	// We skip forceSecretRotation to avoid re-entering the Accepted state
-	// (which would cause an Accepted→Completed loop on every reconcile)
-	// and to prevent evicting the original secret from Keycloak's rotated slot.
+	// reconciliation rotated the secret but did not finish the update.
+	// We skip forceSecretRotation to prevent evicting the original secret
+	// from Keycloak's rotated slot.
 	skipForceRotation := supportsRotation && shouldSkipForceRotation(client)
 
 	ctx = keycloak.WithClientCache(ctx)
@@ -88,15 +87,6 @@ func (h *HandlerClient) CreateOrUpdate(ctx context.Context, client *identityv1.C
 	// The Keycloak changes of the Client are planned, decided on as one bundle and only then
 	// written. In a plan, target is a copy that is discarded unless the plan is applied.
 	build := func(ctx context.Context, target *identityv1.Client) error {
-		// Mark rotation as accepted before calling CreateOrReplaceClient.
-		// If the handler returns an error after forceSecretRotation, the
-		// controller persists this condition so that the next reconciliation
-		// can detect the retry and skip the destructive rotation step.
-		if supportsRotation && !skipForceRotation {
-			logger.Info("Marking secret rotation as accepted", "client", target.Name)
-			accepted := identityv1.NewSecretRotationAcceptedCondition()
-			setSecretRotationCondition(target, &accepted)
-		}
 		// Use a copy of the client with the resolved secret so the original
 		// client.Spec.ClientSecret (which may be a secret-manager reference)
 		// is never overwritten with plaintext.
@@ -105,6 +95,14 @@ func (h *HandlerClient) CreateOrUpdate(ctx context.Context, client *identityv1.C
 		if writeErr := realmClient.CreateOrReplaceClient(ctx, realm.Name, withSecret, keycloak.ClientUpdateOptions{
 			SupportsGracefulRotation: supportsRotation,
 			SkipForceRotation:        skipForceRotation,
+			// Mark the rotation as accepted once it is written. If the client
+			// update fails afterwards, the controller persists this condition
+			// so that the next reconciliation skips the destructive rotation.
+			BeforeForceRotation: func() {
+				logger.Info("Marking secret rotation as accepted", "client", target.Name)
+				accepted := identityv1.NewSecretRotationAcceptedCondition()
+				setSecretRotationCondition(target, &accepted)
+			},
 		}); writeErr != nil {
 			return fmt.Errorf("failed to create or update client: %w", writeErr)
 		}
@@ -163,13 +161,13 @@ func (h *HandlerClient) planOnly(ctx context.Context, client *identityv1.Client,
 }
 
 // shouldSkipForceRotation reports whether the force-rotation step should be
-// skipped for this reconcile cycle. It returns true when the SecretRotation
-// condition's ObservedGeneration already matches the current generation,
-// indicating that a previous reconciliation already processed the rotation
-// for this spec revision.
+// skipped for this reconcile cycle. It returns true only while the
+// SecretRotation condition is Accepted for the current generation: the secret
+// was rotated, but the client update did not finish. Rotated or Completed do
+// not skip, so a new secret of the same generation is rotated gracefully.
 func shouldSkipForceRotation(client *identityv1.Client) bool {
 	cond := meta.FindStatusCondition(client.GetConditions(), identityv1.SecretRotationConditionType)
-	return cond != nil && cond.ObservedGeneration == client.Generation
+	return cond != nil && cond.Reason == identityv1.SecretRotationReasonAccepted && cond.ObservedGeneration == client.Generation
 }
 
 // syncRotationStatus updates client.Status rotation fields after a successful

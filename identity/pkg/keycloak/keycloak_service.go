@@ -103,6 +103,10 @@ type ClientUpdateOptions struct {
 	// SecretRotation condition) to avoid calling forceSecretRotation again,
 	// which would evict the original secret from the rotated slot.
 	SkipForceRotation bool
+
+	// BeforeForceRotation, if set, is called right before forceSecretRotation
+	// is written, so the caller can record that the rotation started.
+	BeforeForceRotation func()
 }
 
 type KeycloakService interface {
@@ -256,7 +260,7 @@ func (k *keycloakService) CreateOrReplaceClient(ctx context.Context, realmName s
 	}
 	desired := util.MapToClientRepresentation(client)
 	if existing != nil && opts.forceRotation(existing, &desired) {
-		if existing, err = k.rotateSecret(ctx, realmName, ref, existing); err != nil {
+		if existing, err = k.rotateSecret(ctx, realmName, ref, existing, opts.BeforeForceRotation); err != nil {
 			return err
 		}
 	}
@@ -272,13 +276,16 @@ func (k *keycloakService) CreateOrReplaceClient(ctx context.Context, realmName s
 
 // rotateSecret forces a secret rotation of the client ref as far as the gate allows and
 // returns the client as Keycloak holds it afterwards.
-func (k *keycloakService) rotateSecret(ctx context.Context, realmName string, ref changeset.Ref, existing *api.ClientRepresentation) (*api.ClientRepresentation, error) {
+func (k *keycloakService) rotateSecret(ctx context.Context, realmName string, ref changeset.Ref, existing *api.ClientRepresentation, before func()) (*api.ClientRepresentation, error) {
 	rotation := changeset.Ref{Kind: kindClientSecretRotation, Name: ref.Name, ID: ref.ID, Parents: ref.Parents}
 	refreshed := existing
 	err := changeset.Write(ctx, k.gate, rotation, map[string]bool{"rotate": true}, map[string]bool{}, true, func(ctx context.Context) error {
 		clearClientCache(ctx)
 		logr.FromContextOrDiscard(ctx).V(1).Info("secret change detected, forcing rotation before update",
 			"clientId", ref.Name, "keycloakId", ref.ID)
+		if before != nil {
+			before()
+		}
 		if err := k.forceSecretRotation(ctx, realmName, ref.ID); err != nil {
 			return fmt.Errorf("failed to force secret rotation before updating client %s: %w", ref.Name, err)
 		}
