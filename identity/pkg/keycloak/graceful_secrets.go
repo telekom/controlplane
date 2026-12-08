@@ -488,8 +488,9 @@ func (k *keycloakService) ensureSecretRotationPolicyEntry(ctx context.Context, r
 func (k *keycloakService) GetClientSecretRotationInfo(ctx context.Context, realmName string, client *identityv1.Client) (*ClientSecretRotationInfo, error) {
 	logger := logr.FromContextOrDiscard(ctx)
 
-	// Resolve the Keycloak-internal UUID for this client.
-	existing, err := k.getClient(ctx, realmName, client)
+	// Resolve the Keycloak-internal UUID for this client, reusing an unchanged
+	// lookup from the same reconcile when WithClientCache is active.
+	existing, err := k.getClientCached(ctx, realmName, client)
 	if err != nil {
 		return nil, fmt.Errorf("failed to look up client %q: %w", client.Spec.ClientId, err)
 	}

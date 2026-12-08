@@ -224,10 +224,28 @@ func (k *keycloakService) getClient(ctx context.Context, realmName string, clien
 	}
 }
 
+func (k *keycloakService) getClientCached(ctx context.Context, realmName string, client *identityv1.Client) (*api.ClientRepresentation, error) {
+	cache := clientCacheFrom(ctx)
+	if cache != nil && cache.fetched && cache.realm == realmName && cache.clientID == client.Spec.ClientId {
+		return cache.client, nil
+	}
+	existing, err := k.getClient(ctx, realmName, client)
+	if err != nil {
+		return nil, err
+	}
+	if cache != nil {
+		cache.realm = realmName
+		cache.clientID = client.Spec.ClientId
+		cache.fetched = true
+		cache.client = existing
+	}
+	return existing, nil
+}
+
 // CreateOrReplaceClient implements [KeycloakService]. A forced secret rotation is a
 // change of its own, planned before the client update that sets the new secret.
 func (k *keycloakService) CreateOrReplaceClient(ctx context.Context, realmName string, client *identityv1.Client, opts ClientUpdateOptions) error {
-	existing, err := k.getClient(ctx, realmName, client)
+	existing, err := k.getClientCached(ctx, realmName, client)
 	if err != nil {
 		return fmt.Errorf("error checking for existing client: %w", err)
 	}
@@ -258,6 +276,7 @@ func (k *keycloakService) rotateSecret(ctx context.Context, realmName string, re
 	rotation := changeset.Ref{Kind: kindClientSecretRotation, Name: ref.Name, ID: ref.ID, Parents: ref.Parents}
 	refreshed := existing
 	err := changeset.Write(ctx, k.gate, rotation, map[string]bool{"rotate": true}, map[string]bool{}, true, func(ctx context.Context) error {
+		clearClientCache(ctx)
 		logr.FromContextOrDiscard(ctx).V(1).Info("secret change detected, forcing rotation before update",
 			"clientId", ref.Name, "keycloakId", ref.ID)
 		if err := k.forceSecretRotation(ctx, realmName, ref.ID); err != nil {
@@ -295,13 +314,14 @@ func (e *clientEntity) Get(context.Context) (*api.ClientRepresentation, bool, er
 	return e.current, e.current != nil, nil
 }
 
-// Project returns only the fields CompareClientRepresentation manages, so a Keycloak
-// default is never reported as a change.
+// Project returns only the fields the operator manages, so a Keycloak default is
+// never reported as a change.
 func (e *clientEntity) Project(current *api.ClientRepresentation) (api.ClientRepresentation, error) {
 	return *util.ManagedClientFields(current, e.desired), nil
 }
 
 func (e *clientEntity) Write(ctx context.Context, _ *api.ClientRepresentation) (*api.ClientRepresentation, error) {
+	clearClientCache(ctx)
 	var err error
 	if e.current == nil {
 		err = e.service.createClient(ctx, e.realm, e.target)
@@ -374,30 +394,20 @@ func resourceIDFromResponse(resp *http.Response) (string, error) {
 	return id, nil
 }
 
-// updateClient compares the desired state with the existing Keycloak
-// representation. When differences are detected the existing object is merged
-// with the desired fields (preserving Keycloak-managed attributes such as Id,
-// DefaultClientScopes, Attributes, etc.) and PUT back. A forced secret rotation
-// runs before, as a change of its own (see rotateSecret).
+// updateClient merges the desired fields into the existing Keycloak
+// representation (preserving Keycloak-managed attributes such as Id,
+// DefaultClientScopes, and unmanaged Attributes) and PUTs it back. Diff
+// detection ran in changeset.Reconcile, and any forced secret rotation ran
+// beforehand as a change of its own (see rotateSecret).
 func (k *keycloakService) updateClient(ctx context.Context, realmName string, existing *api.ClientRepresentation, client *identityv1.Client) error {
 	logger := logr.FromContextOrDiscard(ctx)
 	clientUUID := *existing.Id
 	client.Status.ClientUid = clientUUID
 
 	desired := util.MapToClientRepresentation(client)
-
-	// Skip update when nothing changed.
-	if util.CompareClientRepresentation(existing, &desired) {
-		logger.V(1).Info("no changes detected for client, skipping update",
-			"clientId", client.Spec.ClientId, "keycloakId", clientUUID)
-		return nil
-	}
-
-	// Merge desired fields into the existing representation and PUT.
 	merged := util.MergeClientRepresentation(existing, &desired)
-	body := *merged
 
-	res, err := k.Client.PutRealmClientsIdWithResponse(ctx, realmName, clientUUID, body)
+	res, err := k.Client.PutRealmClientsIdWithResponse(ctx, realmName, clientUUID, *merged)
 	if err != nil {
 		return fmt.Errorf("error updating client: %w", err)
 	}
@@ -537,7 +547,7 @@ func (k *keycloakService) ResolveIssuerUrl(ctx context.Context, realmName, front
 
 // DeleteClient implements [KeycloakService].
 func (k *keycloakService) DeleteClient(ctx context.Context, realmName string, client *identityv1.Client) error {
-	keycloakClient, err := k.getClient(ctx, realmName, client)
+	keycloakClient, err := k.getClientCached(ctx, realmName, client)
 	if err != nil {
 		return fmt.Errorf("error checking for existing client: %w", err)
 	}
@@ -553,6 +563,7 @@ func (k *keycloakService) DeleteClient(ctx context.Context, realmName string, cl
 	}
 	// The deletion shows the whole client masked: it may carry unmanaged credentials.
 	return changeset.Delete(ctx, k.gate, ref, keycloakClient, func(ctx context.Context) error {
+		clearClientCache(ctx)
 		res, err := k.Client.DeleteRealmClientsIdWithResponse(ctx, realmName, ref.ID)
 		if err != nil {
 			return fmt.Errorf("error deleting client: %w", err)

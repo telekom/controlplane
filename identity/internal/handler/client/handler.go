@@ -59,19 +59,9 @@ func (h *HandlerClient) CreateOrUpdate(ctx context.Context, client *identityv1.C
 		return fmt.Errorf("failed to get client secret from secret-manager: %w", err)
 	}
 
-	// GetRealmByName resolves the reference through the environment-scoped client in ctx.
-	ready, realm, err := realmHandler.GetRealmByName(ctx, client.Spec.Realm, h.Gate.Mode() == changeset.ModeOff)
+	ready, realm, err := h.resolveRealm(ctx, client)
 	if err != nil {
-		if apierrors.IsNotFound(err) {
-			return ctrlerrors.BlockedErrorf("Realm %q not found", client.Spec.Realm.String())
-		}
 		return err
-	}
-
-	if ready {
-		if err = realmHandler.ValidateRealmStatus(&realm.Status); err != nil {
-			return ctrlerrors.BlockedErrorf("Realm %q is not valid: %s", client.Spec.Realm.String(), err)
-		}
 	}
 	mapToClientStatus(&realm.Status, realm.Spec.AllowedOrigins, &client.Status)
 
@@ -91,6 +81,8 @@ func (h *HandlerClient) CreateOrUpdate(ctx context.Context, client *identityv1.C
 	// (which would cause an Accepted→Completed loop on every reconcile)
 	// and to prevent evicting the original secret from Keycloak's rotated slot.
 	skipForceRotation := supportsRotation && shouldSkipForceRotation(client)
+
+	ctx = keycloak.WithClientCache(ctx)
 
 	// The Keycloak changes of the Client are planned, decided on as one bundle and only then
 	// written. In a plan, target is a copy that is discarded unless the plan is applied.
@@ -138,8 +130,26 @@ func (h *HandlerClient) CreateOrUpdate(ctx context.Context, client *identityv1.C
 	return nil
 }
 
+// resolveRealm fetches the referenced Realm through the environment-scoped client in ctx
+// and validates its status once ready.
+func (h *HandlerClient) resolveRealm(ctx context.Context, client *identityv1.Client) (bool, *identityv1.Realm, error) {
+	ready, realm, err := realmHandler.GetRealmByName(ctx, client.Spec.Realm, h.Gate.Mode() == changeset.ModeOff)
+	if err != nil {
+		if apierrors.IsNotFound(err) {
+			return false, nil, ctrlerrors.BlockedErrorf("Realm %q not found", client.Spec.Realm.String())
+		}
+		return false, nil, err
+	}
+	if ready {
+		if err = realmHandler.ValidateRealmStatus(&realm.Status); err != nil {
+			return false, nil, ctrlerrors.BlockedErrorf("Realm %q is not valid: %s", client.Spec.Realm.String(), err)
+		}
+	}
+	return ready, realm, nil
+}
+
 // planOnly records the pending Keycloak changes of client in status.migration while its
-// Realm is usable but not ready. Nothing is written, even if the plan is approved.
+// Realm is usable but not ready (see ADR-0007). Nothing is written, even if the plan is approved.
 func (h *HandlerClient) planOnly(ctx context.Context, client *identityv1.Client, build func(context.Context, *identityv1.Client) error) error {
 	plan := changeset.NewPlan()
 	if err := build(changeset.WithPlan(ctx, plan), client.DeepCopy()); err != nil {
@@ -291,7 +301,7 @@ func (h *HandlerClient) Delete(ctx context.Context, obj *identityv1.Client) erro
 	}
 	defer release()
 
-	err = changeset.Run(ctx, h.Gate, obj, "Client", func(ctx context.Context, target *identityv1.Client) error {
+	err = changeset.Run(keycloak.WithClientCache(ctx), h.Gate, obj, "Client", func(ctx context.Context, target *identityv1.Client) error {
 		return svc.DeleteClient(ctx, realm.Name, target)
 	})
 	if err != nil {

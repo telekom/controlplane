@@ -126,8 +126,10 @@ var _ = Describe("HandlerClient connection", func() {
 		existing.Secret = ptr.To("legacy-secret")
 
 		kc := keycloakclient.NewMockKeycloakClient(GinkgoT())
+		// Only 2 search GETs: 1 for the blocked plan pass, 1 for the approved plan pass
+		// (the apply pass reuses the planned lookup without calling getClient again).
 		kc.EXPECT().GetRealmClientsWithResponse(mock.Anything, realm.Name, mock.Anything).
-			Return(&api.GetRealmClientsResponse{HTTPResponse: &http.Response{StatusCode: http.StatusOK}, JSON2XX: &[]api.ClientRepresentation{existing}}, nil)
+			Return(&api.GetRealmClientsResponse{HTTPResponse: &http.Response{StatusCode: http.StatusOK}, JSON2XX: &[]api.ClientRepresentation{existing}}, nil).Twice()
 		gate, err := changeset.Load(changeset.Options{Mode: changeset.ModeStrict, Kinds: keycloak.EntityKinds}, "")
 		Expect(err).NotTo(HaveOccurred())
 		h := NewHandlerClient(&recordingFactory{svc: keycloak.NewKeycloakService(kc, keycloak.WithGate(gate))}, gate)
@@ -144,8 +146,9 @@ var _ = Describe("HandlerClient connection", func() {
 			Return(&api.DeleteRealmClientsIdClientSecretRotatedResponse{HTTPResponse: &http.Response{StatusCode: http.StatusNoContent}}, nil).Once()
 		kc.EXPECT().PostRealmClientsIdClientSecretWithResponse(mock.Anything, realm.Name, "client-uid").
 			Return(&api.PostRealmClientsIdClientSecretResponse{HTTPResponse: &http.Response{StatusCode: http.StatusOK}}, nil).Once()
+		// 1 GET for post-rotation re-fetch + 1 GET for post-write syncRotationStatus (cache invalidated by write).
 		kc.EXPECT().GetRealmClientsIdWithResponse(mock.Anything, realm.Name, "client-uid").
-			Return(&api.GetRealmClientsIdResponse{HTTPResponse: &http.Response{StatusCode: http.StatusOK}, JSON2XX: &existing}, nil)
+			Return(&api.GetRealmClientsIdResponse{HTTPResponse: &http.Response{StatusCode: http.StatusOK}, JSON2XX: &existing}, nil).Twice()
 		kc.EXPECT().PutRealmClientsIdWithResponse(mock.Anything, realm.Name, "client-uid", mock.Anything).
 			Return(&api.PutRealmClientsIdResponse{HTTPResponse: &http.Response{StatusCode: http.StatusNoContent}}, nil).Once()
 		kc.EXPECT().GetRealmClientsIdClientSecretRotatedWithResponse(mock.Anything, realm.Name, "client-uid").
@@ -154,6 +157,20 @@ var _ = Describe("HandlerClient connection", func() {
 		Expect(h.CreateOrUpdate(ctx, cl)).To(Succeed())
 		Expect(cl.Status.Migration).To(BeNil())
 		Expect(cl.Status.LastAppliedChanges.ApprovedHash).To(Equal(hash))
+
+		// Steady-state (DecisionUnchanged): 1 client GET shared by plan and syncRotationStatus + 1 rotated-secret GET.
+		converged := cl.DeepCopy()
+		converged.Spec.ClientSecret = "resolved"
+		synced := util.MapToClientRepresentation(converged)
+		synced.Id = ptr.To("client-uid")
+		(*synced.Attributes)[util.SecretExpirationTimeAttribute] = "1750078800"
+		kc.EXPECT().GetRealmClientsIdWithResponse(mock.Anything, realm.Name, "client-uid").
+			Return(&api.GetRealmClientsIdResponse{HTTPResponse: &http.Response{StatusCode: http.StatusOK}, JSON2XX: &synced}, nil).Once()
+		kc.EXPECT().GetRealmClientsIdClientSecretRotatedWithResponse(mock.Anything, realm.Name, "client-uid").
+			Return(&api.GetRealmClientsIdClientSecretRotatedResponse{HTTPResponse: &http.Response{StatusCode: http.StatusNotFound}}, nil).Once()
+
+		Expect(h.CreateOrUpdate(ctx, cl)).To(Succeed())
+		Expect(cl.Status.SecretExpiresAt).NotTo(BeNil())
 	})
 
 	It("releases the service after deletion", func() {

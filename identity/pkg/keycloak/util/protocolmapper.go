@@ -5,47 +5,8 @@
 package util
 
 import (
-	"reflect"
-
 	"github.com/telekom/controlplane/identity/pkg/api"
 )
-
-func containsAllProtocolMappers(existingClientMappers, newClientMappers *[]api.ProtocolMapperRepresentation) bool {
-	if newClientMappers == nil {
-		return true
-	}
-	if existingClientMappers == nil {
-		return len(*newClientMappers) == 0
-	}
-	for _, mapper2 := range *newClientMappers {
-		found := false
-		for _, mapper1 := range *existingClientMappers {
-			if CompareProtocolMapperRepresentation(&mapper1, &mapper2) {
-				found = true
-				break
-			}
-		}
-		if !found {
-			return false
-		}
-	}
-	return true
-}
-
-func CompareProtocolMapperRepresentation(existingMapper, newMapper *api.ProtocolMapperRepresentation) bool {
-	if existingMapper == nil || newMapper == nil {
-		return existingMapper == newMapper
-	}
-	if existingMapper.Name == nil || newMapper.Name == nil ||
-		existingMapper.Protocol == nil || newMapper.Protocol == nil ||
-		existingMapper.ProtocolMapper == nil || newMapper.ProtocolMapper == nil {
-		return false
-	}
-	return *existingMapper.Name == *newMapper.Name &&
-		*existingMapper.Protocol == *newMapper.Protocol &&
-		*existingMapper.ProtocolMapper == *newMapper.ProtocolMapper &&
-		reflect.DeepEqual(existingMapper.Config, newMapper.Config)
-}
 
 func MergeProtocolMappers(existingMappers,
 	newMappers *[]api.ProtocolMapperRepresentation,

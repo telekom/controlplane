@@ -99,58 +99,13 @@ func HasSecretChanged(existingClient, newClient *api.ClientRepresentation) bool 
 	return *existingClient.Secret != *newClient.Secret
 }
 
-func CompareClientRepresentation(existingClient, newClient *api.ClientRepresentation) bool {
-	if existingClient == nil || newClient == nil {
-		return existingClient == newClient
+// ptrEqual returns true if both pointers are nil, or both are non-nil and
+// point to equal values.
+func ptrEqual[T comparable](a, b *T) bool {
+	if a == nil || b == nil {
+		return a == b
 	}
-	return ptrEqual(existingClient.ClientId, newClient.ClientId) &&
-		ptrEqual(existingClient.Name, newClient.Name) &&
-		ptrEqual(existingClient.Enabled, newClient.Enabled) &&
-		ptrEqual(existingClient.FullScopeAllowed, newClient.FullScopeAllowed) &&
-		ptrEqual(existingClient.ServiceAccountsEnabled, newClient.ServiceAccountsEnabled) &&
-		ptrEqual(existingClient.StandardFlowEnabled, newClient.StandardFlowEnabled) &&
-		ptrEqual(existingClient.Secret, newClient.Secret) &&
-		compareWebOrigins(existingClient.WebOrigins, newClient.WebOrigins) &&
-		containsAllProtocolMappers(existingClient.ProtocolMappers, newClient.ProtocolMappers) &&
-		compareSecretRotationAttribute(existingClient, newClient)
-}
-
-func compareWebOrigins(left, right *[]string) bool {
-	var leftOrigins, rightOrigins []string
-	if left != nil {
-		leftOrigins = slices.Clone(*left)
-		slices.Sort(leftOrigins)
-	}
-	if right != nil {
-		rightOrigins = slices.Clone(*right)
-		slices.Sort(rightOrigins)
-	}
-
-	return slices.Equal(leftOrigins, rightOrigins)
-}
-
-// compareSecretRotationAttribute returns true when both representations agree
-// on the controlplane.secret-rotation attribute value. The attribute is
-// considered "set" only when its value is the string "true". When the desired
-// client opted out of rotation, any leftover rotation state on the existing
-// client counts as drift.
-func compareSecretRotationAttribute(existing, desired *api.ClientRepresentation) bool {
-	if getSecretRotationAttr(existing) != getSecretRotationAttr(desired) {
-		return false
-	}
-	return getSecretRotationAttr(desired) == stringTrue || !hasSecretRotationState(existing)
-}
-
-func hasSecretRotationState(c *api.ClientRepresentation) bool {
-	if c.Attributes == nil {
-		return false
-	}
-	for _, key := range secretRotationStateAttributes {
-		if isAttributeSet(*c.Attributes, key) {
-			return true
-		}
-	}
-	return false
+	return *a == *b
 }
 
 // isAttributeSet mirrors Keycloak, which treats empty values as absent.
@@ -177,15 +132,6 @@ func getSecretRotationAttr(c *api.ClientRepresentation) string {
 		return stringTrue
 	}
 	return ""
-}
-
-// ptrEqual returns true if both pointers are nil, or both are non-nil and
-// point to equal values.
-func ptrEqual[T comparable](a, b *T) bool {
-	if a == nil || b == nil {
-		return a == b
-	}
-	return *a == *b
 }
 
 func MergeClientRepresentation(existingClient, newClient *api.ClientRepresentation) *api.ClientRepresentation {
@@ -229,8 +175,9 @@ func clearSecretRotationAttributes(c *api.ClientRepresentation) {
 	}
 }
 
-// ManagedClientFields projects the fields CompareClientRepresentation manages, so
-// migration diffs show only what the operator writes.
+// ManagedClientFields projects the fields the operator manages on a client
+// representation, so equality checks and migration diffs ignore Keycloak defaults
+// and unmanaged attributes or protocol mappers.
 func ManagedClientFields(rep, desired *api.ClientRepresentation) *api.ClientRepresentation {
 	body := &api.ClientRepresentation{
 		ClientId: rep.ClientId, Name: rep.Name, Enabled: rep.Enabled, FullScopeAllowed: rep.FullScopeAllowed,

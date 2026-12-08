@@ -10,7 +10,37 @@ import (
 	"strconv"
 
 	"github.com/telekom/controlplane/common/pkg/changeset"
+	"github.com/telekom/controlplane/identity/pkg/api"
 )
+
+type clientCacheKey struct{}
+
+type clientCache struct {
+	realm    string
+	clientID string
+	fetched  bool
+	client   *api.ClientRepresentation
+}
+
+// WithClientCache scopes a single-reconcile Keycloak client lookup cache to ctx so
+// planning, applying, and unchanged rotation-status checks share one read. Any write
+// or delete invalidates the cache.
+func WithClientCache(ctx context.Context) context.Context {
+	return context.WithValue(ctx, clientCacheKey{}, &clientCache{})
+}
+
+func clientCacheFrom(ctx context.Context) *clientCache {
+	if cache, ok := ctx.Value(clientCacheKey{}).(*clientCache); ok {
+		return cache
+	}
+	return nil
+}
+
+func clearClientCache(ctx context.Context) {
+	if cache := clientCacheFrom(ctx); cache != nil {
+		*cache = clientCache{}
+	}
+}
 
 // Keycloak entity kinds of the change pipeline.
 const (
