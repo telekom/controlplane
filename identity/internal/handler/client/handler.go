@@ -148,7 +148,7 @@ func (h *HandlerClient) resolveRealm(ctx context.Context, client *identityv1.Cli
 }
 
 // planOnly records the pending Keycloak changes of client in status.migration while its
-// Realm is usable but not ready (see ADR-0007). Nothing is written, even if the plan is approved.
+// Realm is usable but not ready (see ADR-0013). Nothing is written, even if the plan is approved.
 func (h *HandlerClient) planOnly(ctx context.Context, client *identityv1.Client, build func(context.Context, *identityv1.Client) error) error {
 	plan := changeset.NewPlan()
 	if err := build(changeset.WithPlan(ctx, plan), client.DeepCopy()); err != nil {
