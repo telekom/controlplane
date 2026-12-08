@@ -17,6 +17,10 @@ When an Application is created with `needsClient: true` and `needsConsumer: true
 1. Creates an **Identity Client** with the client ID `{team}--{application-name}`
 2. Creates a **Gateway Consumer** so the application can be identified at the API gateway
 
+With `--migration-mode=on` or `strict`, the Application operator creates or updates the Kubernetes Identity Client as soon as the Zone identifies its Realm, even if the preset status or token URL is not published yet. The Application stays blocked and Gateway Consumer provisioning waits for the URL. The default (`off`) waits for the URL before creating either child.
+
+Application accepts but ignores `--migration-ignore-config`; only backend operators use the ignore list. For a read-only comparison, first configure the [Identity operator](./identity.mdx#migration-mode) in `strict` mode and do not approve changes. Application's migration mode alone does not prevent Keycloak writes.
+
 ### Secret Rotation
 
 When graceful secret rotation is enabled for the zone, the Application operator manages the rotation lifecycle:

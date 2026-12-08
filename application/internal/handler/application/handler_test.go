@@ -21,6 +21,7 @@ import (
 	adminv1 "github.com/telekom/controlplane/admin/api/v1"
 	applicationv1 "github.com/telekom/controlplane/application/api/v1"
 	"github.com/telekom/controlplane/application/internal/secret"
+	"github.com/telekom/controlplane/common/pkg/changeset"
 	"github.com/telekom/controlplane/common/pkg/client"
 	"github.com/telekom/controlplane/common/pkg/client/fake"
 	"github.com/telekom/controlplane/common/pkg/condition"
@@ -241,25 +242,28 @@ var _ = Describe("ApplicationHandler - Token URL", func() {
 		It("rejects a missing preset status", func() {
 			zone.Status.Presets = zone.Status.Presets[:2]
 
-			_, err := consumerFailoverTokenURL(zone)
+			_, pending, err := consumerFailoverTokenURL(zone)
 
 			Expect(err).To(MatchError(`status for ConsumerFailover preset "ai-failover" is missing`))
+			Expect(pending).To(BeTrue())
 		})
 
 		It("rejects an empty token URL", func() {
 			zone.Status.Presets[1].Links.TokenUrl = ""
 
-			_, err := consumerFailoverTokenURL(zone)
+			_, pending, err := consumerFailoverTokenURL(zone)
 
 			Expect(err).To(MatchError(`ConsumerFailover preset "api-failover" does not contain a token URL`))
+			Expect(pending).To(BeTrue())
 		})
 
 		It("rejects conflicting reconciled token URLs", func() {
 			zone.Status.Presets[2].Links.TokenUrl = "https://other.example.com/token"
 
-			_, err := consumerFailoverTokenURL(zone)
+			_, pending, err := consumerFailoverTokenURL(zone)
 
 			Expect(err).To(MatchError(`ConsumerFailover presets resolve to conflicting token URLs`))
+			Expect(pending).To(BeFalse())
 		})
 	})
 
@@ -272,7 +276,7 @@ var _ = Describe("ApplicationHandler - Token URL", func() {
 			adminv1.PresetStatus{Name: "event-failover", Links: adminv1.Links{TokenUrl: "https://failover.example.com/token"}},
 		)
 
-		tokenURL, err := consumerFailoverTokenURL(zone)
+		tokenURL, _, err := consumerFailoverTokenURL(zone)
 
 		Expect(err).NotTo(HaveOccurred())
 		Expect(tokenURL).To(Equal("https://failover.example.com/token"))
@@ -308,6 +312,61 @@ var _ = Describe("ApplicationHandler - Token URL", func() {
 		var blockedErr ctrlerrors.BlockedError
 		Expect(errors.As(err, &blockedErr)).To(BeTrue())
 		Expect(err).To(MatchError(`zone "test-zone" preset "default" does not contain a token URL`))
+	})
+
+	Context("with migration mode on", func() {
+		var mockClient *fake.MockJanitorClient
+
+		BeforeEach(func() {
+			handler = &ApplicationHandler{ChangesetMode: changeset.ModeOn}
+
+			mockClient = fake.NewMockJanitorClient(GinkgoT())
+			ctx = client.WithClient(ctx, mockClient)
+			mockClient.EXPECT().AddKnownTypeToState(mock.Anything).Maybe()
+			mockClient.EXPECT().Get(mock.Anything, types.NamespacedName{Name: zone.Name, Namespace: zone.Namespace}, mock.AnythingOfType("*v1.Zone"), mock.Anything).
+				Run(func(_ context.Context, _ types.NamespacedName, obj pkgclient.Object, _ ...pkgclient.GetOption) {
+					*obj.(*adminv1.Zone) = *zone
+				}).Return(nil)
+		})
+
+		It("provisions the Identity Client but no Consumer while the token URL is pending", func() {
+			zone.Status.Presets[0].Links.TokenUrl = ""
+			mockClient.EXPECT().Scheme().Return(newScheme())
+			mockClient.EXPECT().CreateOrUpdate(mock.Anything, mock.AnythingOfType("*v1.Client"), mock.Anything).
+				Run(func(_ context.Context, _ pkgclient.Object, fn controllerutil.MutateFn) {
+					_ = fn()
+				}).Return(controllerutil.OperationResultCreated, nil)
+
+			err := handler.CreateOrUpdate(ctx, app)
+
+			var blockedErr ctrlerrors.BlockedError
+			Expect(errors.As(err, &blockedErr)).To(BeTrue())
+			Expect(err).To(MatchError(`zone "test-zone" preset "default" does not contain a token URL`))
+			Expect(app.Status.Clients).To(HaveLen(1))
+			Expect(app.Status.Consumers).To(BeEmpty())
+		})
+
+		It("blocks before provisioning when failover token URLs conflict", func() {
+			app.Spec.Failover.Enabled = true
+			zone.Spec.Presets = append(zone.Spec.Presets,
+				adminv1.Preset{Name: "api-failover", Type: adminv1.GatewayTypeAPI, GatewayRef: "standard", Features: []adminv1.Feature{{Name: adminv1.FeatureConsumerFailover, Enabled: true}}},
+				adminv1.Preset{Name: "ai-default", Type: adminv1.GatewayTypeAI, Default: true, GatewayRef: "standard"},
+				adminv1.Preset{Name: "ai-failover", Type: adminv1.GatewayTypeAI, GatewayRef: "standard", Features: []adminv1.Feature{{Name: adminv1.FeatureConsumerFailover, Enabled: true}}},
+			)
+			zone.Status.Presets = append(zone.Status.Presets,
+				adminv1.PresetStatus{Name: "api-failover", Links: adminv1.Links{TokenUrl: "https://failover.example.com/token"}},
+				adminv1.PresetStatus{Name: "ai-failover", Links: adminv1.Links{TokenUrl: "https://other.example.com/token"}},
+			)
+			mockClient.EXPECT().List(mock.Anything, mock.AnythingOfType("*v1.ZoneList")).Return(nil)
+
+			// The mock has no CreateOrUpdate expectation, so creating any child fails the test.
+			err := handler.CreateOrUpdate(ctx, app)
+
+			var blockedErr ctrlerrors.BlockedError
+			Expect(errors.As(err, &blockedErr)).To(BeTrue())
+			Expect(err).To(MatchError(ContainSubstring("conflicting token URLs")))
+			Expect(app.Status.Clients).To(BeEmpty())
+		})
 	})
 })
 
