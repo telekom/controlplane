@@ -12,6 +12,7 @@ import (
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	"sigs.k8s.io/controller-runtime/pkg/log"
 
+	"github.com/telekom/controlplane/common/pkg/changeset"
 	cclient "github.com/telekom/controlplane/common/pkg/client"
 	"github.com/telekom/controlplane/common/pkg/condition"
 	cconfig "github.com/telekom/controlplane/common/pkg/config"
@@ -26,7 +27,11 @@ import (
 
 var _ handler.Handler[*pubsubv1.Subscriber] = &SubscriberHandler{}
 
-type SubscriberHandler struct{}
+type SubscriberHandler struct {
+	// Gate is the gate of the change pipeline (see changeset.Run). A nil Gate writes every
+	// change directly.
+	Gate *changeset.Gate
+}
 
 func (h *SubscriberHandler) CreateOrUpdate(ctx context.Context, obj *pubsubv1.Subscriber) error {
 	logger := log.FromContext(ctx)
@@ -56,20 +61,30 @@ func (h *SubscriberHandler) CreateOrUpdate(ctx context.Context, obj *pubsubv1.Su
 	}
 
 	subscriptionID := getOrGenerateSubscriptionID(obj, environment, publisher.Spec.EventType)
-	resource := BuildSubscriptionResource(obj, publisher, subscriptionID, environment)
-
-	configSvc := getConfigService(eventStore)
-
-	err = configSvc.PutSubscription(ctx, subscriptionID, resource)
+	resource, err := normalize(BuildSubscriptionResource(obj, publisher, subscriptionID, environment))
 	if err != nil {
-		return errors.Wrap(err, "failed to register subscription in configuration backend")
+		return err
 	}
+	entity := subscriptionEntity{svc: getConfigService(eventStore), id: subscriptionID}
 
-	logger.Info("Subscription registered in configuration backend",
-		"subscriptionId", subscriptionID,
-		"publisher", publisher.Name,
-		"eventStore", eventStore.Name,
-		"subscriberId", obj.Spec.SubscriberId)
+	// The backend change is planned, decided on by the gate and only then written.
+	err = changeset.Run(ctx, h.Gate, obj, "Subscriber", func(ctx context.Context, _ *pubsubv1.Subscriber) error {
+		_, outcome, reconcileErr := changeset.Reconcile(ctx, h.Gate, entity, resource)
+		if reconcileErr != nil {
+			return reconcileErr
+		}
+		if outcome == changeset.OutcomeWritten {
+			logger.Info("Subscription registered in configuration backend",
+				"subscriptionId", subscriptionID,
+				"publisher", publisher.Name,
+				"eventStore", eventStore.Name,
+				"subscriberId", obj.Spec.SubscriberId)
+		}
+		return nil
+	})
+	if err != nil {
+		return err
+	}
 
 	obj.Status.SubscriptionId = subscriptionID
 	obj.SetCondition(condition.NewReadyCondition("SubscriberReady",
@@ -105,17 +120,29 @@ func (h *SubscriberHandler) Delete(ctx context.Context, obj *pubsubv1.Subscriber
 	resource := BuildSubscriptionResource(obj, publisher, subscriptionID, environment)
 
 	configSvc := getConfigService(eventStore)
+	entity := subscriptionEntity{svc: configSvc, id: subscriptionID}
 
-	err = configSvc.DeleteSubscription(ctx, subscriptionID, resource)
-	if err != nil {
-		return errors.Wrap(err, "failed to deregister subscription from configuration backend")
-	}
-
-	logger.Info("Subscription deregistered from configuration backend",
-		"subscriptionId", subscriptionID,
-		"subscriberId", obj.Spec.SubscriberId)
-
-	return nil
+	return changeset.Run(ctx, h.Gate, obj, "Subscriber", func(ctx context.Context, _ *pubsubv1.Subscriber) error {
+		current, found, getErr := entity.Get(ctx)
+		if getErr != nil {
+			return getErr
+		}
+		if !found {
+			logger.V(1).Info("Subscription not found in configuration backend, nothing to deregister",
+				"subscriptionId", subscriptionID)
+			return nil
+		}
+		ref := changeset.Ref{Kind: KindSubscription, Name: subscriptionID}
+		return changeset.Delete(ctx, h.Gate, ref, current, func(ctx context.Context) error {
+			if delErr := configSvc.DeleteSubscription(ctx, subscriptionID, resource); delErr != nil {
+				return errors.Wrap(delErr, "failed to deregister subscription from configuration backend")
+			}
+			logger.Info("Subscription deregistered from configuration backend",
+				"subscriptionId", subscriptionID,
+				"subscriberId", obj.Spec.SubscriberId)
+			return nil
+		})
+	})
 }
 
 var getFileManager = func() file_api.FileManager {

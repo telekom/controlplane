@@ -40,6 +40,38 @@ EventStore  ◀── Publisher  ◀── Subscriber
 
 EventStore is created exclusively by EventConfig. Spectre reads it but does not own or modify it.
 
+## Writing to the Configuration Backend
+
+The Subscriber controller writes subscriptions to the Configuration Backend ([Quasar](https://github.com/telekom/pubsub-horizon-quasar)) only through the shared change pipeline ([ADR-0006](../decisions/0006-backend-operators-share-one-change-pipeline.md)). Each reconcile first reads the subscription from the backend and compares it with the desired one. An unchanged subscription is not written again. A deleted Subscriber deletes its subscription only if the backend still holds it.
+
+### Migration Mode
+
+Migration Mode makes the switch from the legacy operator safe. It works like the [Migration Mode of the Gateway operator](./gateway-realm-migration.mdx#migration-mode), with one entity kind, `subscription`:
+
+| Mode | A subscription change is written if |
+| ---- | ----------------------------------- |
+| `off` | always. This is the default. |
+| `on` | every diff is on the ignore list, or the change is approved. |
+| `strict` | the change is approved, even if every diff is on the ignore list. |
+
+A blocked change, including a deletion, is listed in `status.migration` of the Subscriber with its hash. The backend keeps the subscription the legacy operator wrote. Approve the reviewed change with its hash:
+
+```bash
+kubectl annotate subscriber <name> \
+  cp.ei.telekom.de/migration-approved-hash=<status.migration.hash> --overwrite
+```
+
+Every written change is recorded in `status.lastAppliedChanges`, in every mode.
+
+The operator takes over existing subscriptions in place: the subscription ID is `sha1(<environment>--<eventType>--<subscriberId>)`, the same ID the legacy operator used. If the environment differs from the legacy one, for example through a wrong `EventStore.spec.overwriteEnvironmentName`, the operator would create a second subscription. In mode `on`, this create is blocked like every other unexpected change.
+
+| Flag | Meaning |
+| ---- | ------- |
+| `--migration-mode=<off\|on\|strict>` | Sets the mode. `off` by default. |
+| `--migration-ignore-config=<path>` | Optional ignore list of expected diffs, mounted from a ConfigMap. Without it, every diff needs an approval in mode `on`. |
+
+The ignore list has the same format as the Gateway operator's; its only `kind` is `subscription`, and the entity name is the subscription ID. Paths refer to the subscription resource, such as `$.spec.subscription.callback`. A sample ConfigMap is shipped as `pubsub/config/samples/migration_ignore_configmap.yaml`.
+
 :::note
 The PubSub domain is intentionally self-contained. It does not import API types from other Control Plane domains, making it possible to replace the Horizon runtime with a different messaging backend in the future.
 :::
@@ -47,6 +79,7 @@ The PubSub domain is intentionally self-contained. It does not import API types 
 ## Related Pages
 
 - [Architecture: Event Domain](./event.mdx)
+- [Architecture: Gateway Realm Migration](./gateway-realm-migration.mdx)
 - [Architecture: Spectre Domain](./spectre.mdx)
 - [User Journey: Exposing Events](../user-journey/exposing-events.mdx)
 - [User Journey: Subscribing to Events](../user-journey/subscribing-to-events.mdx)

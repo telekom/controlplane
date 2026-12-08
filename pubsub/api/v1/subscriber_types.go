@@ -56,6 +56,15 @@ type SubscriberStatus struct {
 	// Populated after the subscription is successfully registered with the configuration backend.
 	// +optional
 	SubscriptionId string `json:"subscriptionId,omitempty"`
+
+	// Migration is the pending configuration backend change that Migration Mode blocked.
+	// It is set only while the change is blocked.
+	// +optional
+	Migration *ctypes.MigrationStatus `json:"migration,omitempty"`
+
+	// LastAppliedChanges records the last configuration backend change that was written.
+	// +optional
+	LastAppliedChanges *ctypes.AppliedChanges `json:"lastAppliedChanges,omitempty"`
 }
 
 // +kubebuilder:object:root=true
@@ -83,6 +92,16 @@ func (r *Subscriber) GetConditions() []metav1.Condition {
 
 func (r *Subscriber) SetCondition(condition metav1.Condition) bool {
 	return meta.SetStatusCondition(&r.Status.Conditions, condition)
+}
+
+// SetMigrationStatus sets the pending configuration backend change that Migration Mode blocked.
+func (r *Subscriber) SetMigrationStatus(status *ctypes.MigrationStatus) {
+	r.Status.Migration = status
+}
+
+// SetLastAppliedChanges records the last configuration backend change that was written.
+func (r *Subscriber) SetLastAppliedChanges(applied *ctypes.AppliedChanges) {
+	r.Status.LastAppliedChanges = applied
 }
 
 // +kubebuilder:object:root=true
