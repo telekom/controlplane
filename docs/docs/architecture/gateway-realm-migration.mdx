@@ -317,7 +317,7 @@ An approval stays valid as long as the hash does not change. It does not have to
 
 ### Last applied changes
 
-Every bundle that is written is recorded in `status.lastAppliedChanges` ([ADR-0006](../decisions/0006-backend-operators-share-one-change-pipeline.md)), in every mode, with the changes as they were written and the hash of the bundle. A run that stops with an error records the changes it wrote before the error. The record is replaced by the next written bundle; a reconcile without changes keeps it. It is not a history: each written bundle also emits the event `ChangesApplied` with its hash, and the operator logs it.
+Every bundle that is written is recorded in `status.lastAppliedChanges` ([ADR-0006](../decisions/0006-backend-operators-share-one-change-pipeline.md)), in every mode, with the changes as they were written and the hash of the bundle. A run that stops with an error records the changes it wrote before the error, but not a write that the backend refused. The record is replaced by the next written bundle; a reconcile without changes keeps it. It is not a history: each written bundle also emits the event `ChangesApplied` with its hash, and the operator logs it.
 
 ```yaml
 status:

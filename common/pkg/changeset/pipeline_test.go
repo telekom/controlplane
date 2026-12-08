@@ -90,10 +90,17 @@ func (e *stubEntity) Write(_ context.Context, desired *request) (*response, erro
 	return e.current, nil
 }
 
-// failingEntity fails to read or to project.
+// failingEntity fails to read, to project or to write.
 type failingEntity struct {
 	*stubEntity
-	getErr, projectErr error
+	getErr, projectErr, writeErr error
+}
+
+func (e failingEntity) Write(ctx context.Context, desired *request) (*response, error) {
+	if e.writeErr != nil {
+		return nil, e.writeErr
+	}
+	return e.stubEntity.Write(ctx, desired)
 }
 
 func (e failingEntity) Get(ctx context.Context) (*response, bool, error) {
@@ -471,6 +478,22 @@ var _ = Describe("Run", func() {
 		Expect(entity.writes).To(Equal(1))
 		Expect(other.writes).To(BeZero())
 		Expect(obj.Status.Applied.Changes).To(ConsistOf(HaveField("Name", "r")))
+		Expect(recorder.Events).To(Receive(ContainSubstring("Applied 1 backend change(s)")))
+	})
+
+	It("records the changes written before the backend fails", func() {
+		other := failingEntity{stubEntity: &stubEntity{current: &response{ID: "2", Name: "s", Value: "java"}}, writeErr: errors.New("kong 500")}
+		twoEntities := func(ctx context.Context, _ *testObject) error {
+			if _, _, err := changeset.Reconcile(ctx, gateFrom(ctx), entity, request{Name: "r", Value: "go"}); err != nil {
+				return err
+			}
+			_, _, err := changeset.Reconcile(ctx, gateFrom(ctx), other, request{Name: "s", Value: "go"})
+			return err
+		}
+		g := gate(changeset.ModeOff)
+		Expect(changeset.Run(withGate(ctx, g), g, obj, "Route", twoEntities)).To(MatchError("kong 500"))
+		Expect(entity.writes).To(Equal(1))
+		Expect(obj.Status.Applied.Changes).To(ConsistOf(HaveField("Name", "r")), "only the change that reached the backend")
 		Expect(recorder.Events).To(Receive(ContainSubstring("Applied 1 backend change(s)")))
 	})
 

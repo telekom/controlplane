@@ -6,6 +6,7 @@ package changeset
 
 import (
 	"context"
+	"maps"
 	"reflect"
 	"slices"
 	"sync"
@@ -55,6 +56,24 @@ func (a *approved) admit(ctx context.Context, change *Change) (bool, error) {
 	logr.FromContextOrDiscard(ctx).Info("Backend write differs from the planned changes", "change", render(change))
 	return false, ctrlerrors.RetryableErrorf("%s of %s %q differs from the planned changes, the backend changed since planning",
 		change.Operation, change.Kind, change.Name)
+}
+
+// discard removes the change of ref from the written changes, because its write failed.
+func discard(ctx context.Context, ref Ref) {
+	a := approvedFrom(ctx)
+	if a == nil {
+		return
+	}
+	w := a.written
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	for i := len(w.changes) - 1; i >= 0; i-- {
+		c := &w.changes[i]
+		if c.Kind == ref.Kind && c.Name == ref.Name && c.ID == ref.ID && maps.Equal(c.Parents, ref.Parents) {
+			w.changes = slices.Delete(w.changes, i, i+1)
+			return
+		}
+	}
 }
 
 // matchesPlanned reports whether written is covered by planned: the same entity and
