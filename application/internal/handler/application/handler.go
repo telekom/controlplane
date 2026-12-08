@@ -41,7 +41,10 @@ import (
 
 var _ handler.Handler[*application.Application] = &ApplicationHandler{}
 
-type ApplicationHandler struct{}
+type ApplicationHandler struct {
+	// ChangesetMode lets Identity Clients be provisioned while the Zone token URL is pending.
+	ChangesetMode changeset.Mode
+}
 
 func (h *ApplicationHandler) CreateOrUpdate(ctx context.Context, app *application.Application) error {
 	c := client.ClientFromContextOrDie(ctx)
@@ -58,7 +61,8 @@ func (h *ApplicationHandler) CreateOrUpdate(ctx context.Context, app *applicatio
 	}
 	tokenURL, pending, tokenErr := resolveTokenURL(zone, app.Spec.Failover.Enabled)
 	app.Status.TokenUrl = tokenURL
-	if tokenErr != nil && (changeset.ActiveMode() == changeset.ModeOff || !pending) {
+	migrating := h.ChangesetMode == changeset.ModeOn || h.ChangesetMode == changeset.ModeStrict
+	if tokenErr != nil && (!migrating || !pending) {
 		return tokenErr
 	}
 

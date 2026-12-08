@@ -80,12 +80,11 @@ func main() {
 	flag.Parse()
 
 	ctrl.SetLogger(zap.New(zap.UseFlagOptions(&opts)))
-	mode, err := changeset.ParseMode(migration.Mode)
+	changesetMode, err := changeset.ParseMode(migration.Mode)
 	if err != nil {
 		setupLog.Error(err, "invalid Application migration mode")
 		os.Exit(1)
 	}
-	changeset.SetMode(mode)
 
 	// if the enable-http2 flag is false (the default), http/2 should be disabled
 	// due to its vulnerabilities. More specifically, disabling http/2 will
@@ -180,8 +179,9 @@ func main() {
 	}
 
 	if err = (&controller.ApplicationReconciler{
-		Client: mgr.GetClient(),
-		Scheme: mgr.GetScheme(),
+		Client:        mgr.GetClient(),
+		Scheme:        mgr.GetScheme(),
+		ChangesetMode: changesetMode,
 	}).SetupWithManager(mgr); err != nil {
 		setupLog.Error(err, "unable to create controller", "controller", "Application")
 		os.Exit(1)

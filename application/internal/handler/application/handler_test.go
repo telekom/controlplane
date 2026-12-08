@@ -318,8 +318,7 @@ var _ = Describe("ApplicationHandler - Token URL", func() {
 		var mockClient *fake.MockJanitorClient
 
 		BeforeEach(func() {
-			changeset.SetMode(changeset.ModeOn)
-			DeferCleanup(changeset.SetMode, changeset.ModeOff)
+			handler = &ApplicationHandler{ChangesetMode: changeset.ModeOn}
 
 			mockClient = fake.NewMockJanitorClient(GinkgoT())
 			ctx = client.WithClient(ctx, mockClient)
