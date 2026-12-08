@@ -40,7 +40,9 @@ import (
 
 var _ handler.Handler[*application.Application] = &ApplicationHandler{}
 
-type ApplicationHandler struct{}
+type ApplicationHandler struct {
+	MigrationMode bool
+}
 
 func (h *ApplicationHandler) CreateOrUpdate(ctx context.Context, app *application.Application) error {
 	c := client.ClientFromContextOrDie(ctx)
@@ -55,14 +57,18 @@ func (h *ApplicationHandler) CreateOrUpdate(ctx context.Context, app *applicatio
 	if err != nil {
 		return err
 	}
-	app.Status.TokenUrl, err = resolveTokenURL(zone, app.Spec.Failover.Enabled)
-	if err != nil {
-		return err
+	tokenURL, pending, tokenErr := resolveTokenURL(zone, app.Spec.Failover.Enabled)
+	app.Status.TokenUrl = tokenURL
+	if tokenErr != nil && (!h.MigrationMode || !pending) {
+		return tokenErr
 	}
 
 	primaryClient, err := h.ensureIdentityClients(ctx, zone, failoverZones, app)
 	if err != nil {
 		return err
+	}
+	if tokenErr != nil {
+		return tokenErr
 	}
 
 	if err := h.ensureGatewayConsumers(ctx, zone, failoverZones, app); err != nil {
@@ -102,31 +108,31 @@ func (h *ApplicationHandler) CreateOrUpdate(ctx context.Context, app *applicatio
 	return nil
 }
 
-// resolveTokenURL returns the shared failover token URL or the default preset's token URL.
-func resolveTokenURL(zone *admin.Zone, failoverEnabled bool) (string, error) {
+// pending distinguishes unpublished Zone status from an invalid preset configuration.
+func resolveTokenURL(zone *admin.Zone, failoverEnabled bool) (url string, pending bool, err error) {
 	if failoverEnabled {
-		tokenURL, err := consumerFailoverTokenURL(zone)
+		url, pending, err = consumerFailoverTokenURL(zone)
 		if err != nil {
-			return "", ctrlerrors.BlockedErrorf("zone %q does not contain a valid ConsumerFailover token URL: %s", zone.Name, err.Error())
+			return "", pending, ctrlerrors.BlockedErrorf("zone %q does not contain a valid ConsumerFailover token URL: %s", zone.Name, err.Error())
 		}
-		return tokenURL, nil
+		return url, false, nil
 	}
 
 	preset, err := zone.Spec.GetDefaultPreset()
 	if err != nil {
-		return "", ctrlerrors.BlockedErrorf("zone %q does not contain the selected preset: %s", zone.Name, err.Error())
+		return "", false, ctrlerrors.BlockedErrorf("zone %q does not contain the selected preset: %s", zone.Name, err.Error())
 	}
 	presetStatus, err := zone.Status.GetPreset(preset.Name)
 	if err != nil {
-		return "", ctrlerrors.BlockedErrorf("zone %q does not contain status for preset %q", zone.Name, preset.Name)
+		return "", true, ctrlerrors.BlockedErrorf("zone %q does not contain status for preset %q", zone.Name, preset.Name)
 	}
 	if presetStatus.Links.TokenUrl == "" {
-		return "", ctrlerrors.BlockedErrorf("zone %q preset %q does not contain a token URL", zone.Name, preset.Name)
+		return "", true, ctrlerrors.BlockedErrorf("zone %q preset %q does not contain a token URL", zone.Name, preset.Name)
 	}
-	return presetStatus.Links.TokenUrl, nil
+	return presetStatus.Links.TokenUrl, false, nil
 }
 
-func consumerFailoverTokenURL(zone *admin.Zone) (string, error) {
+func consumerFailoverTokenURL(zone *admin.Zone) (url string, pending bool, err error) {
 	var tokenURL string
 	// Failover provisioning aggregates consumer presets, but their shared identity endpoint must stay unambiguous.
 	for i := range zone.Spec.Presets {
@@ -139,20 +145,20 @@ func consumerFailoverTokenURL(zone *admin.Zone) (string, error) {
 		}
 		status, err := zone.Status.GetPreset(preset.Name)
 		if err != nil {
-			return "", fmt.Errorf("status for ConsumerFailover preset %q is missing", preset.Name)
+			return "", true, fmt.Errorf("status for ConsumerFailover preset %q is missing", preset.Name)
 		}
 		if status.Links.TokenUrl == "" {
-			return "", fmt.Errorf("ConsumerFailover preset %q does not contain a token URL", preset.Name)
+			return "", true, fmt.Errorf("ConsumerFailover preset %q does not contain a token URL", preset.Name)
 		}
 		if tokenURL != "" && tokenURL != status.Links.TokenUrl {
-			return "", fmt.Errorf("ConsumerFailover presets resolve to conflicting token URLs")
+			return "", false, fmt.Errorf("ConsumerFailover presets resolve to conflicting token URLs")
 		}
 		tokenURL = status.Links.TokenUrl
 	}
 	if tokenURL == "" {
-		return "", fmt.Errorf("no enabled ConsumerFailover preset was found")
+		return "", false, fmt.Errorf("no enabled ConsumerFailover preset was found")
 	}
-	return tokenURL, nil
+	return tokenURL, false, nil
 }
 
 func (h *ApplicationHandler) resolveZones(ctx context.Context, c client.ScopedClient, app *application.Application) (*admin.Zone, []*admin.Zone, error) {

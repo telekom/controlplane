@@ -112,9 +112,10 @@ var _ = BeforeSuite(func() {
 	Expect(err).ToNot(HaveOccurred())
 
 	err = (&ApplicationReconciler{
-		Client:   k8sManager.GetClient(),
-		Scheme:   k8sManager.GetScheme(),
-		Recorder: &mock.EventRecorder{},
+		Client:        k8sManager.GetClient(),
+		Scheme:        k8sManager.GetScheme(),
+		Recorder:      &mock.EventRecorder{},
+		MigrationMode: true,
 	}).SetupWithManager(k8sManager)
 
 	Expect(err).ToNot(HaveOccurred())

@@ -241,25 +241,28 @@ var _ = Describe("ApplicationHandler - Token URL", func() {
 		It("rejects a missing preset status", func() {
 			zone.Status.Presets = zone.Status.Presets[:2]
 
-			_, err := consumerFailoverTokenURL(zone)
+			_, pending, err := consumerFailoverTokenURL(zone)
 
 			Expect(err).To(MatchError(`status for ConsumerFailover preset "ai-failover" is missing`))
+			Expect(pending).To(BeTrue())
 		})
 
 		It("rejects an empty token URL", func() {
 			zone.Status.Presets[1].Links.TokenUrl = ""
 
-			_, err := consumerFailoverTokenURL(zone)
+			_, pending, err := consumerFailoverTokenURL(zone)
 
 			Expect(err).To(MatchError(`ConsumerFailover preset "api-failover" does not contain a token URL`))
+			Expect(pending).To(BeTrue())
 		})
 
 		It("rejects conflicting reconciled token URLs", func() {
 			zone.Status.Presets[2].Links.TokenUrl = "https://other.example.com/token"
 
-			_, err := consumerFailoverTokenURL(zone)
+			_, pending, err := consumerFailoverTokenURL(zone)
 
 			Expect(err).To(MatchError(`ConsumerFailover presets resolve to conflicting token URLs`))
+			Expect(pending).To(BeFalse())
 		})
 	})
 
@@ -272,7 +275,7 @@ var _ = Describe("ApplicationHandler - Token URL", func() {
 			adminv1.PresetStatus{Name: "event-failover", Links: adminv1.Links{TokenUrl: "https://failover.example.com/token"}},
 		)
 
-		tokenURL, err := consumerFailoverTokenURL(zone)
+		tokenURL, _, err := consumerFailoverTokenURL(zone)
 
 		Expect(err).NotTo(HaveOccurred())
 		Expect(tokenURL).To(Equal("https://failover.example.com/token"))
