@@ -122,6 +122,7 @@ erDiagram
     Team ||--o{ AgentCard : "owns"
     Application ||--o{ ApiExposure : "exposes"
     Application ||--o{ ApiSubscription : "subscribes"
+    Application ||--o{ Listener : "declares"
     ApiExposure |o--o{ ApiSubscription : "target of"
     ApiSubscription ||--o| Approval : "has"
     ApiSubscription ||--o| ApprovalRequest : "has"
@@ -132,11 +133,15 @@ erDiagram
     AgenticExposure |o--o{ AgenticSubscription : "target of"
     AgenticSubscription ||--o| Approval : "has"
     AgenticSubscription ||--o| ApprovalRequest : "has"
+    ApiSubscription |o--o{ Listener : "consumed by"
+    ApiExposure |o--o{ Listener : "provided by"
+    Listener ||--o{ Approval : "has (one per gate)"
+    Listener ||--o{ ApprovalRequest : "has"
 ```
 
 Each entity carries common fields such as `id`, `createdAt`, `lastModifiedAt`, `statusPhase` (Ready, Pending, Error, or Unknown), `statusMessage`, `environment`, and `namespace`.
 
-API, event, and agentic subscriptions can exist without a target exposure. In that case, their GraphQL `target` field returns `null` without an error.
+API, event, and agentic subscriptions can exist without a target exposure. In that case, their GraphQL `target` field returns `null` without an error. Listeners can likewise exist before a consumer `ApiSubscription` or provider `ApiExposure` is created, or after the consumer or provider application is deleted (for example while blocked in Spectre): their `subscription`, `exposure`, `consumer`, and `provider` fields return `null`, while `statusPhase`, `statusMessage`, `consumerRef`, and `providerRef` remain available.
 
 File subscription and exposure details are returned through the reduced `FileSubscriptionInfo` and `FileExposureInfo` views. Their `serviceUrl` and `serviceExternalUrl` fields are nullable: GraphQL returns `null` when the corresponding URL is unset on the file subscription or exposure.
 
@@ -151,6 +156,7 @@ All top-level queries support **cursor-based pagination** (Relay-style), **filte
 - `apis` / `eventTypes` — List registered APIs and event types. Other teams can register the same base path or event type. Only the oldest entry is active; the others are inactive. Filter on `active: true` to get one entry per base path or event type.
 - `mcpServers` / `agentCards` — List registered MCP servers and A2A agent cards in the catalogue (visible to all authenticated callers, like a shared catalogue). `name` is the resource name derived from the base path (for example `mcp-weather-v1`). As for `apis`, only the oldest entry for a base path is active. Filter on `active: true` to get one entry per base path. `displayName` is the title from the specification (for example `Weather Server`), or the resource name if the specification has no title. `hash` changes when the specification content changes, so clients can detect changes without downloading `specificationUrl`.
 - `agenticExposures` / `agenticSubscriptions` — List agentic exposures (MCP/A2A/Telecontext variants) and their subscriptions with approval state. `lmsIssuer` on `AgenticExposure` is the issuer of the Last-Mile-Security tokens that the AI Gateway of the exposure zone sends to the upstream.
+- `listeners` — List API Listeners, including non-ready Listeners (supports filtering by `apiBasePath`)
 - `approvals` / `approvalRequests` — List approval workflows and pending requests
 - `zones` — List all available zones (no pagination, visible to all users)
 - `node(id)` / `nodes(ids)` — Relay-compatible node lookups for any entity
@@ -222,11 +228,19 @@ This filtering is applied transparently — the GraphQL schema is the same for a
 
 For approvals and approval requests, the isolation uses an **OR** rule: a resource is visible if the caller's team is *either* the subscriber's team *or* the exposure owner's team. This allows both sides of an approval to see the workflow.
 
+For Listeners, isolation uses an **OR** rule: a Listener is visible if the caller's team owns the listener application or is named as the consumer or provider team. The consumer and provider teams come from the references on the Listener, so all three parties keep seeing it while `subscription` or `exposure` is `null`, and after the consumer or provider application is deleted. Each Listener approval gate is a separate `Approval` and `ApprovalRequest`, distinguished by `action` (`listen-provider` or `listen-consumer`). A gate is visible to its decider team and to the listener application's team, which requested it. The consumer team does not see the provider gate, and the provider team does not see the consumer gate.
+
+`Listener.application` identifies the application that declared the Listener and receives captured events. `Listener.consumerRef` and `Listener.providerRef` hold the consumer and provider application and team names as declared on the Listener. `Listener.consumer` and `Listener.provider` resolve to the owners of the Listener's `subscription` and `exposure`, and are `null` without them. `Application.listeners` follows the listener-application relationship, not the consumer relationship.
+
+`ApiExposure.listeners`, `ApiSubscription.listeners`, `Application.listeners`, and top-level Listener queries return Listeners in every phase. API-specific values such as `apiBasePath`, `requestFilter`, and `responseFilter` are flat Listener fields. `providerApprovalState` and `consumerApprovalState` report the state of each gate: the `Approval` state, else the state of the newest `ApprovalRequest`, or `null` when nothing has been requested. They are also available on `ListenerInfo`, together with `apiBasePath` and `statusPhase`. `approved` is true only when both gate Approvals are granted. Monitoring state is not stored or exposed; clients derive it from projected state.
+
+The Listener `statusPhase` has an additional `BLOCKED` value. The projector sets it while Spectre reports the Listener as not ready with a `Processing` condition of reason `Blocked`: for example, the consumer has no `ApiSubscription`, the consumer or provider application is deleted, or an approval gate is pending. `Listener.blockedReasons` lists the causes that the API can derive: `CONSUMER_APP_MISSING`, `PROVIDER_APP_MISSING`, `SUBSCRIPTION_MISSING`, `EXPOSURE_MISSING`, `PROVIDER_APPROVAL_PENDING`, and `CONSUMER_APPROVAL_PENDING`. A missing application is reported instead of the subscription or exposure it would own. The list is empty when Spectre blocks the Listener for another reason, such as a zone that is not ready; `statusMessage` then carries Spectre's reason.
+
 #### Cross-Tenant Safety
 
-When navigating relationships that cross team boundaries (for example, from a subscription to the target exposure owned by another team), the API returns **reduced types** (`TeamInfo`, `ApplicationInfo`, `ApiExposureInfo`, `ApiSubscriptionInfo`, `EventExposureInfo`, `EventSubscriptionInfo`, `AgenticExposureInfo`, `AgenticSubscriptionInfo`) that expose only safe, non-sensitive fields. This prevents data leakage through graph traversal.
+When navigating relationships that cross team boundaries (for example, from a subscription to the target exposure owned by another team), the API returns **reduced types** (`TeamInfo`, `ApplicationInfo`, `ApiExposureInfo`, `ApiSubscriptionInfo`, `EventExposureInfo`, `EventSubscriptionInfo`, `AgenticExposureInfo`, `AgenticSubscriptionInfo`, and `ListenerInfo`) that expose only safe, non-sensitive fields. This prevents data leakage through graph traversal.
 
-`Approval.subscription` and `ApprovalRequest.subscription` return the non-null `SubscriptionInfo` interface, implemented by `ApiSubscriptionInfo`, `EventSubscriptionInfo`, and `AgenticSubscriptionInfo`. Select the common fields `id: ID!` and `ownerApplication: ApplicationInfo!` directly or through a fragment on `SubscriptionInfo`. Use concrete fragments for variant-specific fields:
+`Approval.subscription` and `ApprovalRequest.subscription` return the non-null `SubscriptionInfo` interface, implemented by `ApiSubscriptionInfo`, `EventSubscriptionInfo`, `AgenticSubscriptionInfo`, and `ListenerInfo`. Select the common fields `id: ID!` and `ownerApplication: ApplicationInfo!` directly or through a fragment on `SubscriptionInfo`. For `ListenerInfo`, `ownerApplication` is the observer application identified by `application`, not the API consumer identified by `consumer`. Use concrete fragments for variant-specific fields:
 
 ```graphql
 query {
@@ -239,6 +253,7 @@ query {
           ... on ApiSubscriptionInfo { basePath }
           ... on EventSubscriptionInfo { eventType }
           ... on AgenticSubscriptionInfo { basePath }
+          ... on ListenerInfo { apiBasePath approved }
         }
       }
     }
@@ -247,7 +262,7 @@ query {
 ```
 
 :::note Deprecation
-On the six `*Info` types, `ownerApplicationName` and `ownerTeam` are **deprecated** in favour of the nested `ownerApplication` field. Use `ownerApplication.name` and `ownerApplication.ownerTeam` instead. The deprecated fields are still populated today but will be removed in a future release.
+On the six API, event, and agentic exposure and subscription `*Info` types, `ownerApplicationName` and `ownerTeam` are **deprecated** in favour of the nested `ownerApplication` field. Use `ownerApplication.name` and `ownerApplication.ownerTeam` instead. The deprecated fields are still populated today but will be removed in a future release.
 :::
 
 ### Authentication

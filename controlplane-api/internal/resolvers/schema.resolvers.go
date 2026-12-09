@@ -13,6 +13,7 @@ import (
 	"fmt"
 	"sort"
 
+	"entgo.io/contrib/entgql"
 	"github.com/go-logr/logr"
 	"github.com/telekom/controlplane/controlplane-api/ent"
 	"github.com/telekom/controlplane/controlplane-api/ent/agenticexposure"
@@ -294,6 +295,16 @@ func (r *apiExposureResolver) Subscriptions(ctx context.Context, obj *ent.ApiExp
 	return result, nil
 }
 
+// Listeners is the resolver for the listeners field.
+func (r *apiExposureResolver) Listeners(ctx context.Context, obj *ent.ApiExposure) ([]*gqlmodel.ListenerInfo, error) {
+	sysCtx := viewer.SystemContext(ctx)
+	listeners, err := withListenerInfo(obj.QueryListeners()).All(sysCtx)
+	if err != nil {
+		return nil, fmt.Errorf("loading listeners for api exposure %d: %w", obj.ID, err)
+	}
+	return mapListenerInfos(sysCtx, listeners)
+}
+
 // Visibility is the resolver for the visibility field.
 func (r *apiExposureInfoResolver) Visibility(ctx context.Context, obj *gqlmodel.ApiExposureInfo) (apiexposure.Visibility, error) {
 	return apiexposure.Visibility(obj.Visibility), nil
@@ -327,6 +338,16 @@ func (r *apiSubscriptionResolver) Target(ctx context.Context, obj *ent.ApiSubscr
 	}
 
 	return loadApiExposureInfo(sysCtx, exposure)
+}
+
+// Listeners is the resolver for the listeners field.
+func (r *apiSubscriptionResolver) Listeners(ctx context.Context, obj *ent.ApiSubscription) ([]*gqlmodel.ListenerInfo, error) {
+	sysCtx := viewer.SystemContext(ctx)
+	listeners, err := withListenerInfo(obj.QueryListeners()).All(sysCtx)
+	if err != nil {
+		return nil, fmt.Errorf("loading listeners for api subscription %d: %w", obj.ID, err)
+	}
+	return mapListenerInfos(sysCtx, listeners)
 }
 
 // StatusPhase is the resolver for the statusPhase field.
@@ -365,8 +386,14 @@ func (r *applicationResolver) OwnerTeam(ctx context.Context, obj *ent.Applicatio
 	return mapTeamInfo(team, group), nil
 }
 
+// Listeners is the resolver for the listeners field.
+func (r *applicationResolver) Listeners(ctx context.Context, obj *ent.Application, after *entgql.Cursor[int], first *int, before *entgql.Cursor[int], last *int, where *ent.ListenerWhereInput) (*ent.ListenerConnection, error) {
+	return withListenerInfo(obj.QueryListeners()).
+		Paginate(viewer.SystemContext(ctx), after, first, before, last, ent.WithListenerFilter(where.Filter))
+}
+
 // Subscription is the resolver for the subscription field.
-// Returns the related API, event, agentic, or file subscription as SubscriptionInfo.
+// Returns the related API, event, agentic, or file subscription, or Listener as SubscriptionInfo.
 func (r *approvalResolver) Subscription(ctx context.Context, obj *ent.Approval) (gqlmodel.SubscriptionInfo, error) {
 	// SystemContext: The subscription belongs to the requesting tenant, but the
 	// traversal path (approval → subscription → owner) crosses privacy boundaries.
@@ -421,6 +448,14 @@ func (r *approvalResolver) Subscription(ctx context.Context, obj *ent.Approval) 
 		return loadFileSubscriptionInfo(sysCtx, fileSub)
 	}
 
+	listenerTarget, err := loadEdge(sysCtx, obj.Edges.ListenerOrErr, obj.QueryListener().Only)
+	if err != nil && !ent.IsNotFound(err) {
+		return nil, fmt.Errorf("loading listener for approval %d: %w", obj.ID, err)
+	}
+	if listenerTarget != nil {
+		return loadListenerInfo(sysCtx, r.client, listenerTarget)
+	}
+
 	return nil, fmt.Errorf("approval %d has no related subscription", obj.ID)
 }
 
@@ -430,7 +465,7 @@ func (r *approvalConfigResolver) Strategy(ctx context.Context, obj *model.Approv
 }
 
 // Subscription is the resolver for the subscription field.
-// Returns the related API, event, agentic, or file subscription as SubscriptionInfo.
+// Returns the related API, event, agentic, or file subscription, or Listener as SubscriptionInfo.
 func (r *approvalRequestResolver) Subscription(ctx context.Context, obj *ent.ApprovalRequest) (gqlmodel.SubscriptionInfo, error) {
 	// SystemContext: Same rationale as approvalResolver.Subscription — the traversal
 	// path crosses privacy boundaries; reduced Info types limit exposure.
@@ -485,11 +520,19 @@ func (r *approvalRequestResolver) Subscription(ctx context.Context, obj *ent.App
 		return loadFileSubscriptionInfo(sysCtx, fileSub)
 	}
 
+	listenerTarget, err := loadEdge(sysCtx, obj.Edges.ListenerOrErr, obj.QueryListener().Only)
+	if err != nil && !ent.IsNotFound(err) {
+		return nil, fmt.Errorf("loading listener for approval request %d: %w", obj.ID, err)
+	}
+	if listenerTarget != nil {
+		return loadListenerInfo(sysCtx, r.client, listenerTarget)
+	}
+
 	return nil, fmt.Errorf("approval request %d has no related subscription", obj.ID)
 }
 
 // Approval is the resolver for the approval field.
-// Traverses ApprovalRequest → subscription → Approval.
+// Traverses ApprovalRequest → subscription or Listener → Approval.
 // Returns nil if no Approval exists yet (request not decided).
 func (r *approvalRequestResolver) Approval(ctx context.Context, obj *ent.ApprovalRequest) (*ent.Approval, error) {
 	sysCtx := viewer.SystemContext(ctx)
@@ -511,6 +554,21 @@ func (r *approvalRequestResolver) Approval(ctx context.Context, obj *ent.Approva
 			return nil, fmt.Errorf("loading approval for api subscription %d: %w", apiSub.ID, err)
 		}
 		return appr, nil
+	}
+
+	listenerTarget, listenerErr := loadEdge(sysCtx, obj.Edges.ListenerOrErr, obj.QueryListener().Only)
+	if listenerErr != nil && !ent.IsNotFound(listenerErr) {
+		return nil, fmt.Errorf("loading listener for approval request %d: %w", obj.ID, listenerErr)
+	}
+	if listenerTarget != nil {
+		matchedApproval, err := listenerTarget.QueryApprovals().Where(approval.ActionEQ(obj.Action)).Only(sysCtx)
+		if ent.IsNotFound(err) {
+			return nil, nil
+		}
+		if err != nil {
+			return nil, fmt.Errorf("loading %s approval for listener %d: %w", obj.Action, listenerTarget.ID, err)
+		}
+		return matchedApproval, nil
 	}
 
 	// Fall back to event subscription path.
@@ -841,6 +899,109 @@ func (r *fileSubscriptionInfoResolver) StatusPhase(ctx context.Context, obj *gql
 	}
 	s := filesubscription.StatusPhase(*obj.StatusPhase)
 	return &s, nil
+}
+
+// Approved is the resolver for the approved field.
+func (r *listenerResolver) Approved(ctx context.Context, obj *ent.Listener) (bool, error) {
+	gates, err := loadListenerGates(viewer.SystemContext(ctx), obj)
+	if err != nil {
+		return false, err
+	}
+	return gates.approved(), nil
+}
+
+// ProviderApprovalState is the resolver for the providerApprovalState field.
+func (r *listenerResolver) ProviderApprovalState(ctx context.Context, obj *ent.Listener) (*approval.State, error) {
+	gates, err := loadListenerGates(viewer.SystemContext(ctx), obj)
+	if err != nil {
+		return nil, err
+	}
+	return gates.state(listenerProviderAction), nil
+}
+
+// ConsumerApprovalState is the resolver for the consumerApprovalState field.
+func (r *listenerResolver) ConsumerApprovalState(ctx context.Context, obj *ent.Listener) (*approval.State, error) {
+	gates, err := loadListenerGates(viewer.SystemContext(ctx), obj)
+	if err != nil {
+		return nil, err
+	}
+	return gates.state(listenerConsumerAction), nil
+}
+
+// BlockedReasons is the resolver for the blockedReasons field.
+func (r *listenerResolver) BlockedReasons(ctx context.Context, obj *ent.Listener) ([]gqlmodel.ListenerBlockReason, error) {
+	sysCtx := viewer.SystemContext(ctx)
+	gates, err := loadListenerGates(sysCtx, obj)
+	if err != nil {
+		return nil, err
+	}
+	return listenerBlockReasons(sysCtx, r.client, obj, gates)
+}
+
+// Application is the resolver for the application field.
+func (r *listenerResolver) Application(ctx context.Context, obj *ent.Listener) (*gqlmodel.ApplicationInfo, error) {
+	sysCtx := viewer.SystemContext(ctx)
+	application, err := loadEdge(sysCtx, obj.Edges.ApplicationOrErr, obj.QueryApplication().Only)
+	if err != nil {
+		return nil, fmt.Errorf("loading listener application for listener %d: %w", obj.ID, err)
+	}
+	return loadApplicationInfo(sysCtx, application)
+}
+
+// Consumer is the resolver for the consumer field.
+func (r *listenerResolver) Consumer(ctx context.Context, obj *ent.Listener) (*gqlmodel.ApplicationInfo, error) {
+	sysCtx := viewer.SystemContext(ctx)
+	consumer, err := listenerConsumer(sysCtx, obj)
+	if err != nil {
+		return nil, err
+	}
+	return loadOptionalApplicationInfo(sysCtx, consumer)
+}
+
+// ConsumerRef is the resolver for the consumerRef field.
+func (r *listenerResolver) ConsumerRef(ctx context.Context, obj *ent.Listener) (*gqlmodel.ApplicationRef, error) {
+	return listenerConsumerRef(obj), nil
+}
+
+// Provider is the resolver for the provider field.
+func (r *listenerResolver) Provider(ctx context.Context, obj *ent.Listener) (*gqlmodel.ApplicationInfo, error) {
+	sysCtx := viewer.SystemContext(ctx)
+	provider, err := listenerProvider(sysCtx, obj)
+	if err != nil {
+		return nil, err
+	}
+	return loadOptionalApplicationInfo(sysCtx, provider)
+}
+
+// ProviderRef is the resolver for the providerRef field.
+func (r *listenerResolver) ProviderRef(ctx context.Context, obj *ent.Listener) (*gqlmodel.ApplicationRef, error) {
+	return listenerProviderRef(obj), nil
+}
+
+// Subscription is the resolver for the subscription field.
+func (r *listenerResolver) Subscription(ctx context.Context, obj *ent.Listener) (*gqlmodel.ApiSubscriptionInfo, error) {
+	sysCtx := viewer.SystemContext(ctx)
+	subscription, err := loadEdge(sysCtx, obj.Edges.SubscriptionOrErr, obj.QuerySubscription().Only)
+	if ent.IsNotFound(err) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("loading subscription for listener %d: %w", obj.ID, err)
+	}
+	return loadApiSubscriptionInfo(sysCtx, subscription)
+}
+
+// Exposure is the resolver for the exposure field.
+func (r *listenerResolver) Exposure(ctx context.Context, obj *ent.Listener) (*gqlmodel.ApiExposureInfo, error) {
+	sysCtx := viewer.SystemContext(ctx)
+	exposure, err := loadEdge(sysCtx, obj.Edges.ExposureOrErr, obj.QueryExposure().Only)
+	if ent.IsNotFound(err) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("loading exposure for listener %d: %w", obj.ID, err)
+	}
+	return loadApiExposureInfo(sysCtx, exposure)
 }
 
 // SpecificationURL is the resolver for the specificationUrl field.
