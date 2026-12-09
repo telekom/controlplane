@@ -1,6 +1,6 @@
 ---
 title: "Environments share a Kong through a name prefix per Gateway"
-status: proposed
+status: accepted
 date: 2026-11-20
 origin: authored
 domains: [gateway, admin]

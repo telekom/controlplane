@@ -1,6 +1,6 @@
 ---
 title: "Legacy Kong entities are adopted in place"
-status: proposed
+status: accepted
 date: 2026-11-20
 origin: authored
 domains: [gateway, event]
