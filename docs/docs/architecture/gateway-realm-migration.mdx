@@ -250,7 +250,7 @@ The values of `jumper_config` and `routing_config` are base64-encoded JSON. They
 
 ### Reviewing blocked changes
 
-A blocked Route or Consumer has the condition `Blocked`, a Warning event and the field `status.migration`. The field exists only while the changes are blocked:
+A blocked Route or Consumer has a `Processing` condition with the reason `Blocked`, a Warning event and the field `status.migration`. Kong keeps serving what was last written, so the resource stays `Ready=True` with the reason `MigrationBlocked`. The field exists only while the changes are blocked:
 
 ```bash
 kubectl get route eni-echo-v1 -o jsonpath='{.status.migration}' | jq
