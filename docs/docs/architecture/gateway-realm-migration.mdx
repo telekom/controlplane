@@ -224,6 +224,7 @@ sequenceDiagram
         O->>K: Write the bundle
     else needs approval
         O->>R: Blocked, status.migration lists every change and its hash
+        O->>R: Ready=True, reason MigrationBlocked
         H->>R: Review status.migration
         H->>R: Annotate with the hash
         R->>O: Reconcile
@@ -250,7 +251,14 @@ The values of `jumper_config` and `routing_config` are base64-encoded JSON. They
 
 ### Reviewing blocked changes
 
-A blocked Route or Consumer has the condition `Blocked`, a Warning event and the field `status.migration`. The field exists only while the changes are blocked:
+A Route or Consumer whose changes are blocked during reconciliation has
+`Ready=True` with reason `MigrationBlocked`, a `Blocked` processing condition,
+a Warning event and the field `status.migration`. Ready does not mean the
+changes were applied. Other errors still make the resource not ready. Blocked
+deletions remain not ready and retain their finalizer. A blocked Route's
+planned consumer status is not applied, so a ConsumeRoute can still wait for
+its consumer to appear in the Route's status. The migration field exists only
+while the changes are blocked:
 
 ```bash
 kubectl get route eni-echo-v1 -o jsonpath='{.status.migration}' | jq
