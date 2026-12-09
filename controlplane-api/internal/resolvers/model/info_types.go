@@ -6,6 +6,8 @@ package model
 
 import (
 	"github.com/telekom/controlplane/controlplane-api/ent"
+	"github.com/telekom/controlplane/controlplane-api/ent/approval"
+	"github.com/telekom/controlplane/controlplane-api/ent/listener"
 	pkgmodel "github.com/telekom/controlplane/controlplane-api/pkg/model"
 )
 
@@ -19,6 +21,28 @@ type ApplicationInfo struct {
 	Zone        *ent.Zone             `json:"zone"`
 	OwnerTeam   *pkgmodel.TeamInfo    `json:"ownerTeam"`
 }
+
+// ListenerInfo provides a reduced cross-tenant safe view of a Listener.
+type ListenerInfo struct {
+	ID                    int                   `json:"id"`
+	APIBasePath           string                `json:"apiBasePath"`
+	StatusPhase           *listener.StatusPhase `json:"statusPhase,omitempty"`
+	Approved              bool                  `json:"approved"`
+	ProviderApprovalState *approval.State       `json:"providerApprovalState,omitempty"`
+	ConsumerApprovalState *approval.State       `json:"consumerApprovalState,omitempty"`
+	Application           *ApplicationInfo      `json:"application"`
+	Consumer              *ApplicationInfo      `json:"consumer,omitempty"`
+	ConsumerRef           *ApplicationRef       `json:"consumerRef"`
+	Provider              *ApplicationInfo      `json:"provider,omitempty"`
+	ProviderRef           *ApplicationRef       `json:"providerRef"`
+	OwnerApplication      *ApplicationInfo      `json:"ownerApplication"`
+}
+
+func (ListenerInfo) IsSubscriptionInfo() {}
+
+func (s *ListenerInfo) GetID() int { return s.ID }
+
+func (s *ListenerInfo) GetOwnerApplication() *ApplicationInfo { return s.OwnerApplication }
 
 // ApiExposureInfo provides a reduced cross-tenant safe view of an API exposure.
 // No navigable edges — traversal terminates here.

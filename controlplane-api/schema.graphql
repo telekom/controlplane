@@ -32,6 +32,11 @@ type ApplicationInfo {
   ownerTeam: TeamInfo!
 }
 
+type ListenerFilter {
+  trigger: Map
+  payload: [String!]!
+}
+
 type Upstream {
   url: String!
   weight: Int!
@@ -320,6 +325,44 @@ type ApiSubscriptionInfo implements SubscriptionInfo {
   ownerApplication: ApplicationInfo!
 }
 
+"Application named by a Listener, as declared on the Listener resource. Present even when the application does not exist."
+type ApplicationRef {
+  applicationName: String!
+  teamName: String!
+}
+
+"Reason why a Listener is blocked, derived from its projected relationships and approval gates."
+enum ListenerBlockReason {
+  CONSUMER_APP_MISSING
+  PROVIDER_APP_MISSING
+  SUBSCRIPTION_MISSING
+  EXPOSURE_MISSING
+  PROVIDER_APPROVAL_PENDING
+  CONSUMER_APPROVAL_PENDING
+}
+
+"Reduced Listener information used by exposure, subscription, and approval relationships."
+type ListenerInfo implements SubscriptionInfo {
+  id: ID!
+  apiBasePath: String!
+  statusPhase: ListenerStatusPhase
+  "True when both provider and consumer approvals are granted."
+  approved: Boolean!
+  "State of the provider gate: the Approval state, else the ApprovalRequest state, or null when no approval has been requested."
+  providerApprovalState: ApprovalState
+  "State of the consumer gate: the Approval state, else the ApprovalRequest state, or null when no approval has been requested."
+  consumerApprovalState: ApprovalState
+  application: ApplicationInfo!
+  "Owner of the consumer's API subscription, or null when the consumer has no subscription."
+  consumer: ApplicationInfo
+  consumerRef: ApplicationRef!
+  "Owner of the provider's API exposure, or null when the provider has no exposure."
+  provider: ApplicationInfo
+  providerRef: ApplicationRef!
+  "Declaring observer application that owns this Listener (reduced view)"
+  ownerApplication: ApplicationInfo!
+}
+
 "Reduced event subscription for cross-tenant contexts (e.g., exposure subscribers)."
 type EventSubscriptionInfo implements SubscriptionInfo {
   id: ID!
@@ -430,6 +473,14 @@ type SSHPublicKeySpec {
 extend type Application {
   "Owning team (reduced view for cross-tenant safety)"
   ownerTeam: TeamInfo!
+  "All Listeners declared by this application, including non-ready Listeners."
+  listeners(
+    after: Cursor
+    first: Int
+    before: Cursor
+    last: Int
+    where: ListenerWhereInput
+  ): ListenerConnection! @goField(forceResolver: true)
 }
 
 extend type Zone {
@@ -440,11 +491,37 @@ extend type Zone {
 extend type ApiSubscription {
   "Target exposure (reduced view — cross-tenant boundary). Null when the target API is not yet exposed."
   target: ApiExposureInfo @goField(forceResolver: true)
+  "Listeners attached to this subscription, in any phase."
+  listeners: [ListenerInfo!]! @goField(forceResolver: true)
 }
 
 extend type ApiExposure {
   "Subscriptions to this exposure (reduced view — cross-tenant boundary)"
   subscriptions: [ApiSubscriptionInfo!]! @goField(forceResolver: true)
+  "Listeners attached to this exposure, in any phase."
+  listeners: [ListenerInfo!]! @goField(forceResolver: true)
+}
+
+extend type Listener {
+  "True when both provider and consumer approvals are granted."
+  approved: Boolean! @goField(forceResolver: true)
+  "State of the provider gate: the Approval state, else the ApprovalRequest state, or null when no approval has been requested."
+  providerApprovalState: ApprovalState @goField(forceResolver: true)
+  "State of the consumer gate: the Approval state, else the ApprovalRequest state, or null when no approval has been requested."
+  consumerApprovalState: ApprovalState @goField(forceResolver: true)
+  "Missing dependencies and pending approval gates. Empty when the Listener is blocked for another reason; statusMessage then carries it."
+  blockedReasons: [ListenerBlockReason!]! @goField(forceResolver: true)
+  application: ApplicationInfo! @goField(forceResolver: true)
+  "Owner of the consumer's API subscription, or null when the consumer has no subscription."
+  consumer: ApplicationInfo @goField(forceResolver: true)
+  consumerRef: ApplicationRef! @goField(forceResolver: true)
+  "Owner of the provider's API exposure, or null when the provider has no exposure."
+  provider: ApplicationInfo @goField(forceResolver: true)
+  providerRef: ApplicationRef! @goField(forceResolver: true)
+  "Consumer's API subscription (reduced view — cross-tenant boundary). Null when the consumer has not subscribed yet."
+  subscription: ApiSubscriptionInfo @goField(forceResolver: true)
+  "Provider's API exposure (reduced view — cross-tenant boundary). Null when the target API is not yet exposed."
+  exposure: ApiExposureInfo @goField(forceResolver: true)
 }
 
 extend type EventSubscription {
@@ -478,11 +555,13 @@ extend type FileExposure {
 }
 
 extend type Approval {
+  # TODO: Rename subscription to target in a future breaking schema revision.
   "Related subscription (reduced view — cross-tenant boundary)"
   subscription: SubscriptionInfo! @goField(forceResolver: true)
 }
 
 extend type ApprovalRequest {
+  # TODO: Rename subscription to target in a future breaking schema revision.
   "Related subscription (reduced view — cross-tenant boundary)"
   subscription: SubscriptionInfo! @goField(forceResolver: true)
   "The corresponding approval, if one exists (traverses via the related subscription)"
