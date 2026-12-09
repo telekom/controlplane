@@ -6,6 +6,8 @@ origin: authored
 domains: [common, gateway, identity, pubsub, sftp]
 governs:
   - "common/pkg/changeset/**"
+  - "common/pkg/condition/**"
+  - "common/pkg/controller/**"
   - "common/pkg/types/changes.go"
   - "gateway/internal/handler/**"
   - "identity/internal/handler/**"
@@ -38,14 +40,15 @@ is blocked by Migration Mode reports `Ready=True` with reason
 approval; ready does not mean they were applied.
 Technical errors keep their existing behavior and report `Ready=False`.
 The Logic layer continues to use readiness as before, without
-migration-specific handling.
+migration-specific handling. This removes a readiness wait, but other
+dependencies can still prevent progress.
 
 ```mermaid
 flowchart LR
     P["Plan backend changes"] --> G{"Migration<br/>block?"}
     G -->|yes| B["Hold backend writes"]
     B --> R["Ready=True<br/>MigrationBlocked"]
-    R --> L["Logic layer<br/>continues"]
+    R --> L["Readiness wait<br/>removed"]
     G -->|no| W["Apply allowed<br/>changes"]
 ```
 
@@ -74,6 +77,8 @@ events.
 
 - Readiness alone no longer says whether a migration-gated backend change was
   applied. Reviewers must check the reason and pending migration status.
+- A blocked Route's planned consumer status is not applied. A ConsumeRoute can
+  still wait for its consumer to appear in the Route's status.
 - Removing the temporary readiness behavior later affects the Runtime-Config
   layer, not the Logic layer.
 - Each operator must test that no secret is recorded in clear.
