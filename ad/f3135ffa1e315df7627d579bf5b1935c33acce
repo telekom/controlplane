@@ -1,0 +1,43 @@
+pubsub/internal/handler/subscriber/handler.go
+  s_0e661bd9ff3140::t_58fed665111522 15,30-34,64,66,68,70-87,123,125-145
+pubsub/internal/handler/subscriber/entity.go
+  s_0e661bd9ff3140::t_17c08e9224fa04 1-51,53,55-63,66,68-69,74-75,77-79,81,83
+  s_0e661bd9ff3140::t_34ea4bb86f6b21 52,54,64-65,67,70-73,76,80,82
+pubsub/cmd/main.go
+  s_0e661bd9ff3140::t_a6db9f0387225f 84-90,203
+  s_0e661bd9ff3140::t_199fcfb6992d75 22,26,74-75
+pubsub/config/samples/migration_ignore_configmap.yaml
+  s_0e661bd9ff3140::t_8aab14a5f1e572 1-20
+pubsub/config/crd/bases/pubsub.cp.ei.telekom.de_subscribers.yaml
+  s_0e661bd9ff3140::t_a6db9f0387225f 294-482
+pubsub/internal/handler/subscriber/handler_test.go
+  s_0e661bd9ff3140::t_2d181fab969978 147-156,174,206,248,297,368,397,432,531,560
+  s_0e661bd9ff3140::t_d530cc4a1481c0 9,21,25,571-701
+  s_0e661bd9ff3140::t_6f12a3f4cf424c 702
+docs/docs/architecture/pubsub.mdx
+  s_0e661bd9ff3140::t_4bd409325a7d25 43-74
+  s_0e661bd9ff3140::t_38d4b1aa49989b 82
+pubsub/internal/controller/subscriber_controller.go
+  s_0e661bd9ff3140::t_199fcfb6992d75 19,31-33,52
+pubsub/api/v1/zz_generated.deepcopy.go
+  s_0e661bd9ff3140::t_a6db9f0387225f 363-370
+pubsub/api/v1/subscriber_types.go
+  s_0e661bd9ff3140::t_05e00f78a969be 59-67
+  s_0e661bd9ff3140::t_09b301afc26086 97-106
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.14",
+  "base_commit_sha": "adf3135ffa1e315df7627d579bf5b1935c33acce",
+  "prompts": {},
+  "sessions": {
+    "s_0e661bd9ff3140": {
+      "agent_id": {
+        "tool": "github-copilot-cli",
+        "id": "7e07e8f7-fe3b-473c-8281-aa6ca63efeea",
+        "model": "unknown"
+      },
+      "human_author": "Ron Gummich <ron.gummich@telekom.de>"
+    }
+  }
+}
