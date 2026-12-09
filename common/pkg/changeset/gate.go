@@ -267,10 +267,10 @@ func (g *Gate) Decide(ctx context.Context, plan *Plan, kind string, obj metav1.O
 	hint := fmt.Sprintf("review status.migration and approve with the annotation %s=%q", ApprovalAnnotation, hash)
 	status := plan.Status(hash, g.mode)
 	if unexpected == 0 {
-		return DecisionBlocked, status, ctrlerrors.BlockedErrorf("migration mode strict: %d backend change(s) need approval; %s",
+		return DecisionBlocked, status, migrationBlockedErrorf("migration mode strict: %d backend change(s) need approval; %s",
 			len(changes), hint)
 	}
-	return DecisionBlocked, status, ctrlerrors.BlockedErrorf("migration mode: %d backend change(s) have %d unexpected diff(s): %s; %s",
+	return DecisionBlocked, status, migrationBlockedErrorf("migration mode: %d backend change(s) have %d unexpected diff(s): %s; %s",
 		len(changes), unexpected, summarize(changes), hint)
 }
 
@@ -322,4 +322,24 @@ func render(v any) string {
 		return fmt.Sprintf("%v", v)
 	}
 	return string(raw)
+}
+
+// MigrationBlockedError is the BlockedError of a plan that Migration Mode blocked. The backend
+// still holds its last applied state, so the object may stay Ready.
+type MigrationBlockedError struct {
+	*ctrlerrors.CtrlError
+}
+
+// IsMigrationBlocked reports that Migration Mode blocked the plan.
+func (MigrationBlockedError) IsMigrationBlocked() bool {
+	return true
+}
+
+// Unwrap returns the CtrlError, so errors.As still finds it.
+func (e MigrationBlockedError) Unwrap() error {
+	return e.CtrlError
+}
+
+func migrationBlockedErrorf(format string, a ...any) MigrationBlockedError {
+	return MigrationBlockedError{CtrlError: ctrlerrors.BlockedErrorf(format, a...)}
 }

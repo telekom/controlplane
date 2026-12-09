@@ -25,6 +25,7 @@ import (
 	"github.com/telekom/controlplane/controlplane-api/ent/filesubscription"
 	"github.com/telekom/controlplane/controlplane-api/ent/filetype"
 	"github.com/telekom/controlplane/controlplane-api/ent/group"
+	"github.com/telekom/controlplane/controlplane-api/ent/listener"
 	"github.com/telekom/controlplane/controlplane-api/ent/mcpserver"
 	"github.com/telekom/controlplane/controlplane-api/ent/member"
 	"github.com/telekom/controlplane/controlplane-api/ent/permissionset"
@@ -753,6 +754,60 @@ func init() {
 	groupDescDescription := groupFields[2].Descriptor()
 	// group.DefaultDescription holds the default value on creation for the description field.
 	group.DefaultDescription = groupDescDescription.Default.(string)
+	listenerMixin := schema.Listener{}.Mixin()
+	listener.Policy = privacy.NewPolicies(listenerMixin[0], schema.Listener{})
+	listener.Hooks[0] = func(next ent.Mutator) ent.Mutator {
+		return ent.MutateFunc(func(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+			if err := listener.Policy.EvalMutation(ctx, m); err != nil {
+				return nil, err
+			}
+			return next.Mutate(ctx, m)
+		})
+	}
+	listenerMixinFields1 := listenerMixin[1].Fields()
+	_ = listenerMixinFields1
+	listenerMixinFields3 := listenerMixin[3].Fields()
+	_ = listenerMixinFields3
+	listenerFields := schema.Listener{}.Fields()
+	_ = listenerFields
+	// listenerDescCreatedAt is the schema descriptor for created_at field.
+	listenerDescCreatedAt := listenerMixinFields1[0].Descriptor()
+	// listener.DefaultCreatedAt holds the default value on creation for the created_at field.
+	listener.DefaultCreatedAt = listenerDescCreatedAt.Default.(func() time.Time)
+	// listenerDescLastModifiedAt is the schema descriptor for last_modified_at field.
+	listenerDescLastModifiedAt := listenerMixinFields1[1].Descriptor()
+	// listener.DefaultLastModifiedAt holds the default value on creation for the last_modified_at field.
+	listener.DefaultLastModifiedAt = listenerDescLastModifiedAt.Default.(func() time.Time)
+	// listener.UpdateDefaultLastModifiedAt holds the default value on update for the last_modified_at field.
+	listener.UpdateDefaultLastModifiedAt = listenerDescLastModifiedAt.UpdateDefault.(func() time.Time)
+	// listenerDescNamespace is the schema descriptor for namespace field.
+	listenerDescNamespace := listenerMixinFields3[0].Descriptor()
+	// listener.NamespaceValidator is a validator for the "namespace" field. It is called by the builders before save.
+	listener.NamespaceValidator = listenerDescNamespace.Validators[0].(func(string) error)
+	// listenerDescName is the schema descriptor for name field.
+	listenerDescName := listenerMixinFields3[1].Descriptor()
+	// listener.NameValidator is a validator for the "name" field. It is called by the builders before save.
+	listener.NameValidator = listenerDescName.Validators[0].(func(string) error)
+	// listenerDescAPIBasePath is the schema descriptor for api_base_path field.
+	listenerDescAPIBasePath := listenerFields[2].Descriptor()
+	// listener.APIBasePathValidator is a validator for the "api_base_path" field. It is called by the builders before save.
+	listener.APIBasePathValidator = listenerDescAPIBasePath.Validators[0].(func(string) error)
+	// listenerDescConsumerApplicationName is the schema descriptor for consumer_application_name field.
+	listenerDescConsumerApplicationName := listenerFields[3].Descriptor()
+	// listener.ConsumerApplicationNameValidator is a validator for the "consumer_application_name" field. It is called by the builders before save.
+	listener.ConsumerApplicationNameValidator = listenerDescConsumerApplicationName.Validators[0].(func(string) error)
+	// listenerDescConsumerTeamName is the schema descriptor for consumer_team_name field.
+	listenerDescConsumerTeamName := listenerFields[4].Descriptor()
+	// listener.ConsumerTeamNameValidator is a validator for the "consumer_team_name" field. It is called by the builders before save.
+	listener.ConsumerTeamNameValidator = listenerDescConsumerTeamName.Validators[0].(func(string) error)
+	// listenerDescProviderApplicationName is the schema descriptor for provider_application_name field.
+	listenerDescProviderApplicationName := listenerFields[5].Descriptor()
+	// listener.ProviderApplicationNameValidator is a validator for the "provider_application_name" field. It is called by the builders before save.
+	listener.ProviderApplicationNameValidator = listenerDescProviderApplicationName.Validators[0].(func(string) error)
+	// listenerDescProviderTeamName is the schema descriptor for provider_team_name field.
+	listenerDescProviderTeamName := listenerFields[6].Descriptor()
+	// listener.ProviderTeamNameValidator is a validator for the "provider_team_name" field. It is called by the builders before save.
+	listener.ProviderTeamNameValidator = listenerDescProviderTeamName.Validators[0].(func(string) error)
 	mcpserverMixin := schema.McpServer{}.Mixin()
 	mcpserver.Policy = privacy.NewPolicies(mcpserverMixin[0], schema.McpServer{})
 	mcpserver.Hooks[0] = func(next ent.Mutator) ent.Mutator {

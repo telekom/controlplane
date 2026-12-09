@@ -251,14 +251,7 @@ The values of `jumper_config` and `routing_config` are base64-encoded JSON. They
 
 ### Reviewing blocked changes
 
-A Route or Consumer whose changes are blocked during reconciliation has
-`Ready=True` with reason `MigrationBlocked`, a `Blocked` processing condition,
-a Warning event and the field `status.migration`. Ready does not mean the
-changes were applied. Other errors still make the resource not ready. Blocked
-deletions remain not ready and retain their finalizer. A blocked Route's
-planned consumer status is not applied, so a ConsumeRoute can still wait for
-its consumer to appear in the Route's status. The migration field exists only
-while the changes are blocked:
+A blocked Route or Consumer has a `Processing` condition with the reason `Blocked`, a Warning event and the field `status.migration`. Kong keeps serving what was last written, so the resource stays `Ready=True` with the reason `MigrationBlocked`. The field exists only while the changes are blocked:
 
 ```bash
 kubectl get route eni-echo-v1 -o jsonpath='{.status.migration}' | jq
