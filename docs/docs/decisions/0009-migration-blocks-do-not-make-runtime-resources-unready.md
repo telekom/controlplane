@@ -24,8 +24,7 @@ The Logic layer waits for Runtime-Config resources to become ready. Reporting a
 migration block as not ready stops the Logic layer too. Teaching each Logic
 domain to ignore this particular block would spread temporary migration logic
 across more domains, which would also need to be changed back later.
-The Runtime-Config layer comprises Gateway, Identity, PubSub and SFTP; File is
-in the Logic layer.
+The Runtime-Config layer comprises Gateway, Identity, PubSub and SFTP.
 
 ## Decision
 
