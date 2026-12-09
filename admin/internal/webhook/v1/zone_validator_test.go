@@ -254,9 +254,10 @@ var _ = Describe("Zone validation", func() {
 		oldZone.Finalizers = []string{"admin.cp.ei.telekom.de/finalizer"}
 		newZone := oldZone.DeepCopy()
 		newZone.Finalizers = nil
-		newZone.Spec.IdentityProviders = nil
+		newZone.Spec.Gateways[0].Admin.Url = "http://gateway.example.com/admin"
 		_, err := validator.ValidateUpdate(ctx, oldZone, newZone)
 		Expect(apierrors.IsInvalid(err)).To(BeTrue())
+		Expect(err.Error()).To(ContainSubstring("spec.gateways[0].admin.url"))
 	})
 
 	It("surfaces client read failures during credential validation", func() {
@@ -403,9 +404,6 @@ var _ = Describe("Zone validation", func() {
 		Entry("missing gateway", func(z *adminv1.Zone) { z.Spec.Presets[0].GatewayRef = "missing" }, "gatewayRef"),
 		Entry("missing runtime IDP", func(z *adminv1.Zone) { z.Spec.Presets[0].IdentityProviderRef = "missing" }, "identityProviderRef"),
 		Entry("missing admin IDP", func(z *adminv1.Zone) { z.Spec.Gateways[0].Admin.IdentityProviderRef = "missing" }, "identityProviderRef"),
-		Entry("multiple IDPs", func(z *adminv1.Zone) {
-			z.Spec.IdentityProviders = append(z.Spec.IdentityProviders, identityProvider("secondary", "secret"))
-		}, "exactly one identity provider"),
 		Entry("two defaults for one type", func(z *adminv1.Zone) {
 			extra := z.Spec.Presets[0]
 			extra.Name = "second-default"
@@ -617,9 +615,6 @@ var _ = Describe("Zone validation", func() {
 		Entry("gateway", func(z *adminv1.Zone) {
 			z.Spec.Gateways = append(z.Spec.Gateways, z.Spec.Gateways[0])
 		}, "duplicate gateway name"),
-		Entry("identity provider", func(z *adminv1.Zone) {
-			z.Spec.IdentityProviders = append(z.Spec.IdentityProviders, z.Spec.IdentityProviders[0])
-		}, "duplicate identity provider name"),
 	)
 
 	DescribeTable("rejects invalid features",

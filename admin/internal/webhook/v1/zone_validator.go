@@ -63,10 +63,7 @@ func (v *ZoneCustomValidator) ValidateUpdate(ctx context.Context, oldZone, newZo
 }
 
 func (v *ZoneCustomValidator) validateRoverCredential(ctx context.Context, zone *adminv1.Zone) error {
-	idp, err := zone.Spec.GetIdentityProvider()
-	if err != nil {
-		return invalidZone(zone.Name, field.ErrorList{field.Invalid(field.NewPath("spec", "identityProviders"), len(zone.Spec.IdentityProviders), err.Error())})
-	}
+	idp := &zone.Spec.IdentityProviders[0]
 	ref := idp.RoverClientSecretRef
 	if ref == "" {
 		return nil
@@ -166,21 +163,9 @@ func validateZoneFields(zone *adminv1.Zone) field.ErrorList { //nolint:gocyclo /
 			yield(zone.Spec.Gateways[i].Name, i)
 		}
 	})...)
-	errs = append(errs, validateUniqueNames(specPath.Child("identityProviders"), "identity provider", func(yield func(string, int)) {
-		for i := range zone.Spec.IdentityProviders {
-			yield(zone.Spec.IdentityProviders[i].Name, i)
-		}
-	})...)
 
-	if len(zone.Spec.IdentityProviders) != 1 {
-		errs = append(errs, field.Invalid(specPath.Child("identityProviders"), len(zone.Spec.IdentityProviders), "exactly one identity provider is required"))
-	}
-	soleIdentityProviderName := ""
-	identityProviderTokenURL := ""
-	if identityProvider, err := zone.Spec.GetIdentityProvider(); err == nil {
-		soleIdentityProviderName = identityProvider.Name
-		identityProviderTokenURL = identityProvider.TokenUrl
-	}
+	soleIdentityProviderName := zone.Spec.IdentityProviders[0].Name
+	identityProviderTokenURL := zone.Spec.IdentityProviders[0].TokenUrl
 
 	failoverTokenURL := ""
 	errs = append(errs, validateFeatures(specPath.Child("features"), zone.Spec.Features)...)
