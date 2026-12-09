@@ -3,13 +3,14 @@ title: "Migration blocks do not make runtime resources unready"
 status: proposed
 date: 2026-12-09
 origin: authored
-domains: [common, gateway, identity, pubsub]
+domains: [common, gateway, identity, pubsub, sftp]
 governs:
   - "common/pkg/changeset/**"
   - "common/pkg/types/changes.go"
   - "gateway/internal/handler/**"
   - "identity/internal/handler/**"
   - "pubsub/internal/handler/**"
+  - "sftp/internal/handler/**"
 supersedes: [0006]
 ---
 
@@ -23,16 +24,19 @@ The Logic layer waits for Runtime-Config resources to become ready. Reporting a
 migration block as not ready stops the Logic layer too. Teaching each Logic
 domain to ignore this particular block would spread temporary migration logic
 across more domains, which would also need to be changed back later.
+The Runtime-Config layer comprises Gateway, Identity, PubSub and SFTP; File is
+in the Logic layer.
 
 ## Decision
 
-Backend operators continue to use the shared change pipeline in
+Gateway, Identity and PubSub continue to use the shared change pipeline in
 `common/pkg/changeset`. Each operator supplies how to read, compare and write
-its own backend entities; all backend writes pass through the pipeline.
+its own backend entities; their backend writes pass through the pipeline.
 
-When Migration Mode blocks a change, the Runtime-Config resource reports
-`Ready=True` with reason `MigrationBlocked`. The pipeline still holds the
-backend changes for review and approval; ready does not mean they were applied.
+In Gateway, Identity, PubSub and SFTP, a Runtime-Config resource whose change
+is blocked by Migration Mode reports `Ready=True` with reason
+`MigrationBlocked`. The blocked backend changes remain held for review and
+approval; ready does not mean they were applied.
 Technical errors keep their existing behavior and report `Ready=False`.
 The Logic layer continues to use readiness as before, without
 migration-specific handling.
