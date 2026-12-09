@@ -13,10 +13,12 @@ import (
 	v1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	logf "sigs.k8s.io/controller-runtime/pkg/log"
 
+	"github.com/telekom/controlplane/common/pkg/changeset"
 	"github.com/telekom/controlplane/common/pkg/condition"
 	"github.com/telekom/controlplane/common/pkg/errors/ctrlerrors"
 	"github.com/telekom/controlplane/common/pkg/handler"
 	sftpv1 "github.com/telekom/controlplane/sftp/api/v1"
+	"github.com/telekom/controlplane/sftp/internal/migration"
 	"github.com/telekom/controlplane/sftp/internal/service"
 )
 
@@ -31,6 +33,7 @@ var _ handler.Handler[*sftpv1.Instance] = &InstanceHandler{}
 
 type InstanceHandler struct {
 	serviceFactory service.Factory
+	Gate           *changeset.Gate
 }
 
 func New(serviceFactory service.Factory) (*InstanceHandler, error) {
@@ -56,11 +59,25 @@ func (h *InstanceHandler) CreateOrUpdate(ctx context.Context, obj *sftpv1.Instan
 	}
 
 	conditionReady := meta.FindStatusCondition(obj.GetConditions(), condition.ConditionTypeReady)
-	if conditionReady == nil || conditionReady.ObservedGeneration != obj.Generation || conditionReady.Status != v1.ConditionTrue {
+	if conditionReady == nil || conditionReady.ObservedGeneration != obj.Generation || conditionReady.Status != v1.ConditionTrue || conditionReady.Reason == condition.ReasonMigrationBlocked {
 		log.Info("Instance spec has changed, provisioning SFTP user in external service")
-		obj.SetCondition(condition.NewProcessingCondition("Provisioning", "Instance is being provided"))
 
-		err = h.createOrUpdateServiceUser(ctx, sftpService, obj)
+		sftpUser := service.RoverSftpUserModel{
+			SftpUserName:              obj.Name,
+			Description:               &obj.Spec.Description,
+			HorizonNotificationEvents: &events,
+		}
+		request := struct {
+			Config string
+			User   service.RoverSftpUserModel
+		}{obj.Spec.SFTPServiceConfigRef.String(), sftpUser}
+		err = migration.Run(ctx, h.Gate, obj, "sftp-user", "create-or-update-user", request, func(ctx context.Context) error {
+			obj.SetCondition(condition.NewProcessingCondition("Provisioning", "Instance is being provided"))
+			if applyErr := sftpService.CreateOrUpdateSFTPUser(ctx, sftpUser); applyErr != nil {
+				return fmt.Errorf("creating or updating SFTP user %q: %w", obj.Name, applyErr)
+			}
+			return nil
+		})
 		if err != nil {
 			return err
 		}
@@ -80,25 +97,15 @@ func (h *InstanceHandler) Delete(ctx context.Context, obj *sftpv1.Instance) erro
 		return err
 	}
 
-	err = sftpService.DeleteSFTPUser(ctx, obj.Name)
-	if err != nil && !errors.Is(err, service.ErrNotFound) {
-		return fmt.Errorf("deleting SFTP user %q: %w", obj.Name, err)
-	}
-
-	return nil
-}
-
-func (h *InstanceHandler) createOrUpdateServiceUser(ctx context.Context, sftpService service.Service, instance *sftpv1.Instance) error {
-	sftpUser := service.RoverSftpUserModel{
-		SftpUserName:              instance.Name,
-		HorizonNotificationEvents: &events,
-	}
-
-	sftpUser.Description = &instance.Spec.Description
-
-	if err := sftpService.CreateOrUpdateSFTPUser(ctx, sftpUser); err != nil {
-		return fmt.Errorf("creating or updating SFTP user %q: %w", instance.Name, err)
-	}
-
-	return nil
+	request := struct {
+		Config string
+		User   string
+	}{obj.Spec.SFTPServiceConfigRef.String(), obj.Name}
+	return migration.Run(ctx, h.Gate, obj, "sftp-user", "delete-user", request, func(ctx context.Context) error {
+		err := sftpService.DeleteSFTPUser(ctx, obj.Name)
+		if err != nil && !errors.Is(err, service.ErrNotFound) {
+			return fmt.Errorf("deleting SFTP user %q: %w", obj.Name, err)
+		}
+		return nil
+	})
 }

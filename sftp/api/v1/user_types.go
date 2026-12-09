@@ -30,6 +30,8 @@ type UserSpec struct {
 
 // UserStatus defines the observed state of User
 type UserStatus struct {
+	Migration          *types.MigrationStatus `json:"migration,omitempty"`
+	LastAppliedChanges *types.AppliedChanges  `json:"lastAppliedChanges,omitempty"`
 	// +listType=map
 	// +listMapKey=type
 	// +patchStrategy=merge
@@ -53,6 +55,14 @@ type User struct {
 }
 
 var _ types.Object = &User{}
+
+func (u *User) SetMigrationStatus(status *types.MigrationStatus) {
+	u.Status.Migration = status
+}
+
+func (u *User) SetLastAppliedChanges(applied *types.AppliedChanges) {
+	u.Status.LastAppliedChanges = applied
+}
 
 func (u *User) GetConditions() []metav1.Condition {
 	return u.Status.Conditions

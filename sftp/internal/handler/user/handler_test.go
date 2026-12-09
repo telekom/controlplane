@@ -16,6 +16,7 @@ import (
 	k8stypes "k8s.io/apimachinery/pkg/types"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
+	"github.com/telekom/controlplane/common/pkg/changeset"
 	cclient "github.com/telekom/controlplane/common/pkg/client"
 	"github.com/telekom/controlplane/common/pkg/client/fake"
 	"github.com/telekom/controlplane/common/pkg/condition"
@@ -38,6 +39,34 @@ const (
 )
 
 var _ = Describe("UserHandler", func() {
+	It("requires separate approval for updating and clearing keys", func() {
+		instance := testInstanceWithReadyStatus()
+		user := testUser()
+		user.Spec.SSHPublicKeys = []string{"ssh-rsa test-key"}
+		handler, ctx, mockService, mockClient := newTestHandler()
+		handler.serviceFactory = recordingFactory{svc: mockService}
+		var err error
+		handler.Gate, err = changeset.New(changeset.Options{Operator: "sftp", Mode: changeset.ModeStrict}, changeset.Config{})
+		Expect(err).NotTo(HaveOccurred())
+		mockClient.EXPECT().
+			Get(ctx, k8stypes.NamespacedName{Name: userHandlerTestInstance, Namespace: userHandlerTestNamespace}, &sftpv1.Instance{}).
+			Run(func(_ context.Context, _ k8stypes.NamespacedName, out client.Object, _ ...client.GetOption) {
+				*out.(*sftpv1.Instance) = *instance
+			}).Return(nil).Times(4)
+
+		Expect(handler.CreateOrUpdate(ctx, user)).To(HaveOccurred())
+		Expect(user.Status.Migration).NotTo(BeNil())
+		user.Annotations = map[string]string{changeset.ApprovalAnnotation: user.Status.Migration.Hash}
+		mockService.EXPECT().UpdatePublicKeysForSFTPUser(mock.Anything, instance.Name, userClientID(user), mock.Anything).Return(nil).Once()
+		Expect(handler.CreateOrUpdate(ctx, user)).To(Succeed())
+
+		Expect(handler.Delete(ctx, user)).To(HaveOccurred())
+		Expect(user.Status.Migration).NotTo(BeNil())
+		user.Annotations[changeset.ApprovalAnnotation] = user.Status.Migration.Hash
+		mockService.EXPECT().UpdatePublicKeysForSFTPUser(mock.Anything, instance.Name, userClientID(user), getRoverPublicKeys(nil, instance.Name, userClientID(user))).Return(nil).Once()
+		Expect(handler.Delete(ctx, user)).To(Succeed())
+	})
+
 	It("requires a service factory", func() {
 		handler, err := New(nil)
 

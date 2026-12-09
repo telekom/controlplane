@@ -138,6 +138,196 @@ spec:
                 x-kubernetes-list-map-keys:
                 - type
                 x-kubernetes-list-type: map
+              lastAppliedChanges:
+                description: |-
+                  AppliedChanges records the last backend change of an object that was written. It is
+                  replaced on every applied change and kept as an audit record.
+                properties:
+                  appliedAt:
+                    description: AppliedAt is the time the change was written.
+                    format: date-time
+                    type: string
+                  approvedHash:
+                    description: ApprovedHash is the approved hash if the change was
+                      approved.
+                    type: string
+                  changes:
+                    description: Changes are the backend entities the change created,
+                      updated or deleted.
+                    items:
+                      description: Change is the change of one backend entity.
+                      properties:
+                        diffs:
+                          description: Diffs are the differences between the desired
+                            and the current entity.
+                          items:
+                            description: Diff is one difference between the desired
+                              and the current state of a backend entity.
+                            properties:
+                              current:
+                                description: |-
+                                  Current is the value the backend holds, as JSON. It is empty if the operator adds a
+                                  value. For a deleted entity, it is the entity's body, or its name if the body is not
+                                  known. Secrets are masked and long values are truncated.
+                                type: string
+                              desired:
+                                description: |-
+                                  Desired is the value the operator writes, as JSON. It is empty if the backend has a
+                                  value the operator removes. Secrets are masked and long values are truncated.
+                                type: string
+                              ignored:
+                                description: Ignored is true if the difference is
+                                  on the ignore list.
+                                type: boolean
+                              path:
+                                description: Path is the JSON path of the difference,
+                                  such as $.tags or $.config.minute.
+                                type: string
+                            required:
+                            - path
+                            type: object
+                          type: array
+                          x-kubernetes-list-type: atomic
+                        id:
+                          description: ID is the backend ID of an existing entity.
+                          type: string
+                        kind:
+                          description: Kind is the backend entity kind, such as route,
+                            plugin or client.
+                          type: string
+                        name:
+                          description: Name names the entity in the backend.
+                          type: string
+                        operation:
+                          description: Operation is create, update or delete.
+                          type: string
+                        parents:
+                          additionalProperties:
+                            type: string
+                          description: |-
+                            Parents name the entities it is bound to by kind, such as the route and the consumer
+                            of a plugin.
+                          type: object
+                      required:
+                      - kind
+                      - name
+                      - operation
+                      type: object
+                    type: array
+                    x-kubernetes-list-type: atomic
+                  decision:
+                    description: 'Decision tells why the change was written: allowed
+                      or approved.'
+                    type: string
+                  generation:
+                    description: Generation is the metadata.generation the change
+                      was built from.
+                    format: int64
+                    type: integer
+                  hash:
+                    description: Hash identifies the applied change.
+                    type: string
+                  mode:
+                    description: 'Mode is the Migration Mode at the time of the change:
+                      off, on or strict.'
+                    type: string
+                  truncated:
+                    description: Truncated is true if changes or values were cut to
+                      fit the size limits.
+                    type: boolean
+                required:
+                - appliedAt
+                - decision
+                - generation
+                - hash
+                - mode
+                type: object
+              migration:
+                description: |-
+                  MigrationStatus is the pending backend change of an object that Migration Mode blocked.
+                  It is set only while the change is blocked.
+                properties:
+                  changes:
+                    description: Changes are the backend entities the change creates,
+                      updates or deletes.
+                    items:
+                      description: Change is the change of one backend entity.
+                      properties:
+                        diffs:
+                          description: Diffs are the differences between the desired
+                            and the current entity.
+                          items:
+                            description: Diff is one difference between the desired
+                              and the current state of a backend entity.
+                            properties:
+                              current:
+                                description: |-
+                                  Current is the value the backend holds, as JSON. It is empty if the operator adds a
+                                  value. For a deleted entity, it is the entity's body, or its name if the body is not
+                                  known. Secrets are masked and long values are truncated.
+                                type: string
+                              desired:
+                                description: |-
+                                  Desired is the value the operator writes, as JSON. It is empty if the backend has a
+                                  value the operator removes. Secrets are masked and long values are truncated.
+                                type: string
+                              ignored:
+                                description: Ignored is true if the difference is
+                                  on the ignore list.
+                                type: boolean
+                              path:
+                                description: Path is the JSON path of the difference,
+                                  such as $.tags or $.config.minute.
+                                type: string
+                            required:
+                            - path
+                            type: object
+                          type: array
+                          x-kubernetes-list-type: atomic
+                        id:
+                          description: ID is the backend ID of an existing entity.
+                          type: string
+                        kind:
+                          description: Kind is the backend entity kind, such as route,
+                            plugin or client.
+                          type: string
+                        name:
+                          description: Name names the entity in the backend.
+                          type: string
+                        operation:
+                          description: Operation is create, update or delete.
+                          type: string
+                        parents:
+                          additionalProperties:
+                            type: string
+                          description: |-
+                            Parents name the entities it is bound to by kind, such as the route and the consumer
+                            of a plugin.
+                          type: object
+                      required:
+                      - kind
+                      - name
+                      - operation
+                      type: object
+                    type: array
+                    x-kubernetes-list-type: atomic
+                  hash:
+                    description: |-
+                      Hash identifies the pending change. Setting the annotation
+                      cp.ei.telekom.de/migration-approved-hash to this value approves it.
+                    type: string
+                  mode:
+                    description: 'Mode is the Migration Mode that blocked the change:
+                      on or strict.'
+                    type: string
+                  truncated:
+                    description: Truncated is true if changes or values were cut to
+                      fit the size limits.
+                    type: boolean
+                required:
+                - hash
+                - mode
+                type: object
             type: object
         type: object
     served: true
