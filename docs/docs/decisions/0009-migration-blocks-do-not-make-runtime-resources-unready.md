@@ -24,61 +24,57 @@ they reach Kong, Keycloak or Horizon.
 
 The Logic layer waits for Runtime-Config resources to become ready. Reporting a
 migration block as not ready stops the Logic layer too. Teaching each Logic
-domain to ignore this particular block would spread temporary migration logic
-across more domains, which would also need to be changed back later.
-The Runtime-Config layer comprises Gateway, Identity, PubSub and SFTP.
+domain to ignore this block would spread temporary migration logic that must
+later be removed again.
 
 ## Decision
 
-Gateway, Identity and PubSub continue to use the shared change pipeline in
-`common/pkg/changeset`. Each operator supplies how to read, compare and write
-its own backend entities; their backend writes pass through the pipeline.
-
-In Gateway, Identity, PubSub and SFTP, a Runtime-Config resource whose change
-is blocked by Migration Mode reports `Ready=True` with reason
-`MigrationBlocked`. The blocked backend changes remain held for review and
-approval; ready does not mean they were applied.
-Technical errors keep their existing behavior and report `Ready=False`.
-The Logic layer continues to use readiness as before, without
-migration-specific handling. This removes a readiness wait, but other
-dependencies can still prevent progress.
+In Gateway, Identity, PubSub and SFTP, a resource whose change Migration Mode
+blocks reports `Ready=True` with reason `MigrationBlocked`, but only when its
+backend configuration is confirmed to be serving. A blocked first-time create,
+or any case that cannot be confirmed, stays `Ready=False`. Technical errors
+stay `Ready=False` as well.
 
 ```mermaid
 flowchart LR
-    P["Plan backend changes"] --> G{"Migration<br/>block?"}
-    G -->|yes| B["Hold backend writes"]
-    B --> R["Ready=True<br/>MigrationBlocked"]
-    R --> L["Readiness wait<br/>removed"]
-    G -->|no| W["Apply allowed<br/>changes"]
+    G{"Migration<br/>block?"} -->|no| W["Apply changes"]
+    G -->|yes| E{"Serving backend<br/>confirmed?"}
+    E -->|yes| R["Ready=True<br/>MigrationBlocked"]
+    E -->|no or unknown| N["Ready=False"]
 ```
 
-The shared pipeline still plans, compares, hashes and gates changes as one
-bundle. Each operator has its own mode and ignore list. A person approves a
-blocked bundle by its hash; a changed plan needs a new approval.
+A serving Identity Client does not prove that its secret matches Keycloak. This
+decision relies on no secret changing during the migration: the same Keycloak
+stays in place, no operator writes to it, rover-server is frozen and no
+Applications are added. The imported secrets come from the legacy Control Plane
+and match Keycloak. An Application publishes the secret from its own unchanged
+spec, so it keeps matching Keycloak. A planned client-secret change means this
+assumption broke; it is investigated, not approved. A blocked client-secret
+change does not count as serving, so the Client stays `Ready=False`.
 
-The pipeline also runs with Migration Mode `off` and records the last applied
-changes. Secrets are masked before they are recorded, logged or emitted in
-events.
+Gateway, Identity and PubSub keep using the shared change pipeline in
+`common/pkg/changeset`. It gates each plan as one bundle, approved by its hash,
+and records every applied change, also with Migration Mode `off`. Secrets are
+masked before anything is recorded. Each operator has its own mode and ignore
+list.
 
 ## Options considered
 
-- **Report migration blocks as ready in the Runtime-Config layer** (chosen):
-  the Logic layer needs no migration-specific changes or later rollback.
+- **Report migration blocks on a serving backend as ready** (chosen): the
+  Logic layer needs no migration-specific changes or later rollback.
+- **Report every migration block as ready**: a blocked first-time create
+  would look usable although nothing serves it.
 - **Report `Ready=False` and teach the Logic layer to ignore migration blocks**:
-  this requires changes in more domains and a later rollback in each of them.
-- **A separate pipeline per backend operator**: copies would drift in
-  behavior, configuration and status format.
-- **Share only the diff**: the gate, status and approval flow would still
-  differ between operators.
-- **A separate service comparing backend snapshots**: it would find
-  differences only after they were written and could not block them.
+  needs changes, and a later rollback, in every Logic domain.
+- **A separate pipeline per backend operator**: the copies would drift apart.
+- **Share only the diff**: the gate, status and approval would still differ.
+- **A separate service comparing backend snapshots**: it sees changes only
+  after they are written.
 
 ## Consequences
 
-- Readiness alone no longer says whether a migration-gated backend change was
-  applied. Reviewers must check the reason and pending migration status.
-- A blocked Route's planned consumer status is not applied. A ConsumeRoute can
-  still wait for its consumer to appear in the Route's status.
-- Removing the temporary readiness behavior later affects the Runtime-Config
-  layer, not the Logic layer.
+- Readiness alone no longer says whether a blocked change was applied.
+  Reviewers must check the reason and the pending migration status.
+- A blocked Route does not record new consumers, so their ConsumeRoutes
+  still wait.
 - Each operator must test that no secret is recorded in clear.
