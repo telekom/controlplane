@@ -1,3 +1,12 @@
+## [0.52.1](https://github.com/telekom/controlplane/compare/v0.52.0...v0.52.1) (2026-12-07)
+
+
+### Bug Fixes
+
+* **event:** do not block on Zone readiness ([#919](https://github.com/telekom/controlplane/issues/919)) ([904fff8](https://github.com/telekom/controlplane/commit/904fff816efe1d2e91d86fc372c51d02f840cfb9))
+* **organization:** scope managed zone lookup by environment ([#906](https://github.com/telekom/controlplane/issues/906)) ([2cb1df4](https://github.com/telekom/controlplane/commit/2cb1df4cc5b6737bc0c029aebe118137d37a93a6))
+* **secret-manager:** initialize environment namespaces during onboarding ([#907](https://github.com/telekom/controlplane/issues/907)) ([d66b605](https://github.com/telekom/controlplane/commit/d66b605aaeeac51a29687041633c270a007a024b))
+
 # [0.52.0](https://github.com/telekom/controlplane/compare/v0.51.1...v0.52.0) (2026-12-04)
 
 

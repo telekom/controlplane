@@ -1,6 +1,6 @@
 ---
 title: "Backend operators share one change pipeline"
-status: proposed
+status: accepted
 date: 2026-11-20
 origin: authored
 domains: [common, gateway, identity, pubsub]

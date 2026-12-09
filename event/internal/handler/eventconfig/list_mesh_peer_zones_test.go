@@ -25,7 +25,7 @@ import (
 	. "github.com/onsi/gomega"
 )
 
-// readyPeerZone builds a Ready adminv1.Zone (GetZone requires readiness).
+// readyPeerZone builds a Ready adminv1.Zone.
 func readyPeerZone(name string) *adminv1.Zone {
 	z := &adminv1.Zone{
 		ObjectMeta: metav1.ObjectMeta{Name: name, Namespace: "default"},
