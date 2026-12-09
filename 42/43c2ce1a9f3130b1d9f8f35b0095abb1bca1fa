@@ -1,0 +1,25 @@
+docs/docs/architecture/pubsub.mdx
+  s_0e661bd9ff3140::t_026935e2adcdc7 47-50
+pubsub/internal/handler/subscriber/handler_test.go
+  s_0e661bd9ff3140::t_0720b940d78846 614-620,622-623,625-649,656,677
+pubsub/internal/handler/subscriber/entity.go
+  s_0e661bd9ff3140::t_fb93a48a12a68a 24-26,34-35,38,40,42,45,51,55-56,59-63,70-73,75-77,79
+pubsub/internal/handler/subscriber/handler.go
+  s_0e661bd9ff3140::t_fb93a48a12a68a 64-65,120
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.14",
+  "base_commit_sha": "4243c2ce1a9f3130b1d9f8f35b0095abb1bca1fa",
+  "prompts": {},
+  "sessions": {
+    "s_0e661bd9ff3140": {
+      "agent_id": {
+        "tool": "github-copilot-cli",
+        "id": "7e07e8f7-fe3b-473c-8281-aa6ca63efeea",
+        "model": "unknown"
+      },
+      "human_author": "Ron Gummich <ron.gummich@telekom.de>"
+    }
+  }
+}

@@ -1,0 +1,20 @@
+docs/docs/decisions/0009-environments-read-shared-resources-from-a-reserved-shared-en.md
+  s_177942dbe200ea::t_40a36862fadd7a 7-14,19,21-22,24-40,42,46-49,53-55
+  s_177942dbe200ea::t_832290774fa2bf 1-6,15-18,20,23,41,43-45,50-52
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.14",
+  "base_commit_sha": "55c7f0469ecd8bf92bfc3deabe86f86d662e0517",
+  "prompts": {},
+  "sessions": {
+    "s_177942dbe200ea": {
+      "agent_id": {
+        "tool": "github-copilot-cli",
+        "id": "a9f7b9ce-0f0f-451c-9e66-76b1c1b67e70",
+        "model": "unknown"
+      },
+      "human_author": "Ron Gummich <ron.gummich@telekom.de>"
+    }
+  }
+}

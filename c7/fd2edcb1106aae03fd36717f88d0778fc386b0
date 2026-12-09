@@ -1,0 +1,21 @@
+common/pkg/controller/controller_test.go
+  s_e3f9846bb67e9a::t_374ec656869be3 112-117,119-123
+common/pkg/controller/controller.go
+  s_e3f9846bb67e9a::t_374ec656869be3 299-300,318-319
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.14",
+  "base_commit_sha": "c7fd2edcb1106aae03fd36717f88d0778fc386b0",
+  "prompts": {},
+  "sessions": {
+    "s_e3f9846bb67e9a": {
+      "agent_id": {
+        "tool": "github-copilot-cli",
+        "id": "6135ab7c-3768-46a6-a628-b05f2bc71750",
+        "model": "claude-opus-5.5"
+      },
+      "human_author": "Ron Gummich <ron.gummich@telekom.de>"
+    }
+  }
+}
