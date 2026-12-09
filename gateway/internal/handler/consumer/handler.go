@@ -29,7 +29,13 @@ type ConsumerHandler struct {
 
 func (h *ConsumerHandler) CreateOrUpdate(ctx context.Context, consumer *gatewayv1.Consumer) error {
 	// The Kong changes of the Consumer are planned, decided on as one bundle and only then written.
-	if err := changeset.Run(ctx, kongutil.Gate(), consumer, "Consumer", h.build); err != nil {
+	gate := kongutil.Gate()
+	if err := changeset.Run(ctx, gate, consumer, "Consumer", h.build); err != nil {
+		if gate != nil && consumer.Status.Migration != nil {
+			// audit:ignore 02-no-reconcile-loops/observed-generation SetMigrationBlocked only uses SetCondition with common/pkg/condition constructors
+			kongutil.SetMigrationBlocked(ctx, consumer, err)
+			return nil
+		}
 		return err
 	}
 
