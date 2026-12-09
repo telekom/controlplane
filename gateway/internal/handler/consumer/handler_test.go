@@ -6,6 +6,7 @@ package consumer_test
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	"github.com/stretchr/testify/mock"
@@ -19,8 +20,8 @@ import (
 	cc "github.com/telekom/controlplane/common/pkg/client"
 	fakeclient "github.com/telekom/controlplane/common/pkg/client/fake"
 	"github.com/telekom/controlplane/common/pkg/condition"
+	"github.com/telekom/controlplane/common/pkg/controller"
 	"github.com/telekom/controlplane/common/pkg/types"
-	"github.com/telekom/controlplane/common/pkg/util/contextutil"
 	gatewayv1 "github.com/telekom/controlplane/gateway/api/v1"
 	"github.com/telekom/controlplane/gateway/internal/features"
 	featmock "github.com/telekom/controlplane/gateway/internal/features/mock"
@@ -132,16 +133,22 @@ var _ = Describe("ConsumerHandler", func() {
 			builds := 0
 			mockBuilder.EXPECT().BuildForConsumer(mock.Anything).RunAndReturn(func(ctx context.Context) error {
 				builds++
-				_, err := guard.CheckWrite(ctx, changeset.Ref{Kind: "consumer", Name: "my-consumer"},
+				_, writeErr := guard.CheckWrite(ctx, changeset.Ref{Kind: "consumer", Name: "my-consumer"},
 					map[string]any{"username": "new"}, map[string]any{"username": "old"}, true)
-				return err
+				return writeErr
 			})
 			recorder := record.NewFakeRecorder(10)
-			ctx = contextutil.WithRecorder(ctx, recorder)
 
-			Expect(handler.CreateOrUpdate(ctx, consumer)).To(Succeed())
+			err = handler.CreateOrUpdate(ctx, consumer)
+			Expect(errors.As(err, new(changeset.MigrationBlockedError))).To(BeTrue())
 			Expect(builds).To(Equal(1))
 			Expect(consumer.Status.Migration).NotTo(BeNil())
+
+			// The controller handles the returned error as follows.
+			controller.EnsureNotReadyOnError(ctx, nil, consumer, err)
+			result, err := controller.HandleError(ctx, err, consumer, recorder)
+			Expect(err).NotTo(HaveOccurred())
+			Expect(result.RequeueAfter).To(BeNumerically(">", 0), "a blocked consumer is checked again")
 			ready := meta.FindStatusCondition(consumer.GetConditions(), condition.ConditionTypeReady)
 			Expect(ready.Status).To(Equal(metav1.ConditionTrue))
 			Expect(ready.Reason).To(Equal(condition.ReasonMigrationBlocked))
@@ -194,7 +201,6 @@ var _ = Describe("ConsumerHandler", func() {
 			It("returns error when BuildForConsumer fails", func() {
 				setupReadyGatewayGet()
 				setupFeatureBuilderOverrides()
-				consumer.Status.Migration = &types.MigrationStatus{Hash: "old"}
 
 				mockBuilder.EXPECT().EnableFeature(mock.Anything).Maybe()
 				mockBuilder.EXPECT().BuildForConsumer(mock.Anything).Return(fmt.Errorf("build consumer failed"))

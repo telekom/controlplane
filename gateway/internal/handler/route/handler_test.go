@@ -23,7 +23,6 @@ import (
 	"github.com/telekom/controlplane/common/pkg/controller"
 	"github.com/telekom/controlplane/common/pkg/errors/ctrlerrors"
 	"github.com/telekom/controlplane/common/pkg/types"
-	"github.com/telekom/controlplane/common/pkg/util/contextutil"
 	gatewayv1 "github.com/telekom/controlplane/gateway/api/v1"
 	"github.com/telekom/controlplane/gateway/internal/features"
 	featmock "github.com/telekom/controlplane/gateway/internal/features/mock"
@@ -241,15 +240,22 @@ var _ = Describe("RouteHandler", func() {
 			})
 
 			It("plans the bundle, blocks it and shows it in the status", func() {
-				recorder := record.NewFakeRecorder(10)
-				ctx = contextutil.WithRecorder(ctx, recorder)
-				Expect(handler.CreateOrUpdate(ctx, route)).To(Succeed())
+				err := handler.CreateOrUpdate(ctx, route)
 
+				Expect(errors.As(err, new(changeset.MigrationBlockedError))).To(BeTrue())
 				Expect(builds).To(Equal(1), "only the plan runs")
 				Expect(route.Status.Migration).NotTo(BeNil())
 				Expect(route.Status.Migration.Changes).To(ConsistOf(HaveField("Diffs", ConsistOf(
 					types.Diff{Path: "$.paths[0]", Desired: `"/new"`, Current: `"/old"`},
 				))))
+				Expect(err.Error()).To(ContainSubstring(route.Status.Migration.Hash))
+
+				// The controller handles the returned error as follows.
+				recorder := record.NewFakeRecorder(10)
+				controller.EnsureNotReadyOnError(ctx, nil, route, err)
+				result, err := controller.HandleError(ctx, err, route, recorder)
+				Expect(err).NotTo(HaveOccurred())
+				Expect(result.RequeueAfter).To(BeNumerically(">", 0), "a blocked route is checked again")
 				ready := meta.FindStatusCondition(route.GetConditions(), condition.ConditionTypeReady)
 				Expect(ready.Status).To(Equal(metav1.ConditionTrue))
 				Expect(ready.Reason).To(Equal(condition.ReasonMigrationBlocked))
@@ -261,7 +267,7 @@ var _ = Describe("RouteHandler", func() {
 			})
 
 			It("applies an approved bundle and removes the status", func() {
-				Expect(handler.CreateOrUpdate(ctx, route)).To(Succeed())
+				Expect(handler.CreateOrUpdate(ctx, route)).To(HaveOccurred())
 				route.Annotations = map[string]string{changeset.ApprovalAnnotation: route.Status.Migration.Hash}
 
 				Expect(handler.CreateOrUpdate(ctx, route)).To(Succeed())
@@ -274,12 +280,15 @@ var _ = Describe("RouteHandler", func() {
 				))
 			})
 
-			It("returns a planning error after an earlier migration block", func() {
-				Expect(handler.CreateOrUpdate(ctx, route)).To(Succeed())
+			It("reports a planning error after an earlier migration block as not ready", func() {
+				err := handler.CreateOrUpdate(ctx, route)
+				controller.EnsureNotReadyOnError(ctx, nil, route, err)
+				Expect(meta.FindStatusCondition(route.GetConditions(), condition.ConditionTypeReady).Reason).To(Equal(condition.ReasonMigrationBlocked))
 				buildErr = fmt.Errorf("Kong unavailable")
 
-				err := handler.CreateOrUpdate(ctx, route)
+				err = handler.CreateOrUpdate(ctx, route)
 				Expect(err).To(MatchError(ContainSubstring("Kong unavailable")))
+				Expect(errors.As(err, new(changeset.MigrationBlockedError))).To(BeFalse())
 				Expect(route.Status.Migration).To(BeNil())
 				controller.EnsureNotReadyOnError(ctx, nil, route, err)
 				ready := meta.FindStatusCondition(route.GetConditions(), condition.ConditionTypeReady)

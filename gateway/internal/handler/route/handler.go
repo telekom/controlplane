@@ -36,13 +36,7 @@ type RouteHandler struct {
 
 func (h *RouteHandler) CreateOrUpdate(ctx context.Context, route *gatewayv1.Route) error {
 	// The Kong changes of the Route are planned, decided on as one bundle and only then written.
-	gate := kongutil.Gate()
-	if err := changeset.Run(ctx, gate, route, "Route", h.reconcileKong); err != nil {
-		if gate != nil && route.Status.Migration != nil {
-			// audit:ignore 02-no-reconcile-loops/observed-generation SetMigrationBlocked only uses SetCondition with common/pkg/condition constructors
-			kongutil.SetMigrationBlocked(ctx, route, err)
-			return nil
-		}
+	if err := changeset.Run(ctx, kongutil.Gate(), route, "Route", h.reconcileKong); err != nil {
 		return err
 	}
 
