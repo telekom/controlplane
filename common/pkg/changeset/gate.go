@@ -335,6 +335,11 @@ func (MigrationBlockedError) IsMigrationBlocked() bool {
 	return true
 }
 
+// Unwrap returns the CtrlError, so errors.As still finds it.
+func (e MigrationBlockedError) Unwrap() error {
+	return e.CtrlError
+}
+
 func migrationBlockedErrorf(format string, a ...any) MigrationBlockedError {
 	return MigrationBlockedError{CtrlError: ctrlerrors.BlockedErrorf(format, a...)}
 }
