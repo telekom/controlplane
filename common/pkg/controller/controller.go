@@ -295,6 +295,9 @@ func HandleError(ctx context.Context, err error, obj common_types.Object, record
 // already False with reason Error, its message is kept, so errors whose text changes on every
 // attempt do not cause a status write each time. Either kind replaces a Ready=False with reason
 // Error or Blocked. A Ready=False with any other reason was set by the handler and is kept.
+// TODO(migration-mode-cleanup): temporary, remove after the migration has been completed.
+// A Ready=True with reason MigrationBlocked was set by a handler whose backend changes Migration
+// Mode blocked; the resource still works, so it is kept for the error of that block.
 // Conflict errors are ignored, as in HandleError.
 //
 // The return value reports whether the condition changed; it is best-effort and callers
@@ -311,12 +314,24 @@ func EnsureNotReadyOnError(_ context.Context, _ client.Client, obj common_types.
 
 	var be ctrlerrors.BlockedError
 	if errors.As(err, &be) && be.IsBlocked() {
+		// TODO(migration-mode-cleanup): temporary, remove after the migration has been completed.
+		if mbe, ok := errors.AsType[migrationBlockedError](err); ok && mbe.IsMigrationBlocked() &&
+			ready != nil && ready.Status == metav1.ConditionTrue && ready.Reason == condition.ReasonMigrationBlocked {
+			return false
+		}
 		return obj.SetCondition(condition.NewNotReadyCondition(condition.ReasonBlocked, err.Error()))
 	}
 	if notReady && ready.Reason == condition.ReasonError {
 		return false
 	}
 	return obj.SetCondition(condition.NewNotReadyCondition(condition.ReasonError, err.Error()))
+}
+
+// TODO(migration-mode-cleanup): temporary, remove after the migration has been completed.
+// migrationBlockedError is implemented by changeset.MigrationBlockedError.
+type migrationBlockedError interface {
+	error
+	IsMigrationBlocked() bool
 }
 
 // StampObservedGeneration sets ObservedGeneration on all conditions to match

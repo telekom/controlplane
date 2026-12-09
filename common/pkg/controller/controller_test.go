@@ -25,6 +25,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/controller/controllerutil"
 	"sigs.k8s.io/controller-runtime/pkg/reconcile"
 
+	"github.com/telekom/controlplane/common/pkg/changeset"
 	"github.com/telekom/controlplane/common/pkg/condition"
 	"github.com/telekom/controlplane/common/pkg/config"
 	"github.com/telekom/controlplane/common/pkg/errors/ctrlerrors"
@@ -108,6 +109,16 @@ var _ = Describe("EnsureNotReadyOnError", func() {
 		Entry("keeps a Ready=False with a handler-specific reason for a blocked error",
 			ptr.To(condition.NewNotReadyCondition(condition.ReasonAccessDenied, "visibility not allowed")), ctrlerrors.BlockedErrorf("blocked"),
 			condition.NewNotReadyCondition(condition.ReasonAccessDenied, "visibility not allowed")),
+		Entry("keeps a Ready=True/MigrationBlocked for a migration block",
+			ptr.To(condition.NewReadyCondition(condition.ReasonMigrationBlocked, "changes blocked")),
+			fmt.Errorf("planning: %w", changeset.MigrationBlockedError{CtrlError: ctrlerrors.BlockedErrorf("migration mode")}),
+			condition.NewReadyCondition(condition.ReasonMigrationBlocked, "changes blocked")),
+		Entry("replaces a Ready=True/MigrationBlocked for another blocked error",
+			ptr.To(condition.NewReadyCondition(condition.ReasonMigrationBlocked, "changes blocked")), ctrlerrors.BlockedErrorf("route missing"),
+			condition.NewNotReadyCondition(condition.ReasonBlocked, "route missing")),
+		Entry("replaces a Ready=True/MigrationBlocked for a generic error",
+			ptr.To(condition.NewReadyCondition(condition.ReasonMigrationBlocked, "changes blocked")), errors.New("boom"),
+			condition.NewNotReadyCondition(condition.ReasonError, "boom")),
 	)
 })
 
