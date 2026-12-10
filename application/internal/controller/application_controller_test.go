@@ -361,7 +361,7 @@ var _ = Describe("Application Controller", func() {
 			}, timeout, interval).Should(Succeed())
 		})
 
-		It("provisions the Identity Client for migration while the Zone token URL is pending", func() {
+		It("should block an application when the selected preset token URL is empty", func() {
 			zoneA.Status.Presets[0].Links.TokenUrl = ""
 			Expect(k8sClient.Status().Update(ctx, zoneA)).To(Succeed())
 
@@ -370,17 +370,14 @@ var _ = Describe("Application Controller", func() {
 					Name:      "test-application-empty-token-url",
 					Namespace: testNamespace,
 					Labels: map[string]string{
-						config.EnvironmentLabelKey:   testEnvironment,
-						config.BuildLabelKey("zone"): zoneA.Name,
+						config.EnvironmentLabelKey: testEnvironment,
 					},
 				},
 				Spec: applicationv1.ApplicationSpec{
-					Team:          "test-my-team",
-					TeamEmail:     "team@example.com",
-					Secret:        "test-secret",
-					Zone:          *ctypes.ObjectRefFromObject(zoneA),
-					NeedsClient:   true,
-					NeedsConsumer: true,
+					Team:      "test-my-team",
+					TeamEmail: "team@example.com",
+					Secret:    "test-secret",
+					Zone:      *ctypes.ObjectRefFromObject(zoneA),
 				},
 			}
 			Expect(k8sClient.Create(ctx, application)).To(Succeed())
@@ -391,22 +388,6 @@ var _ = Describe("Application Controller", func() {
 				g.Expect(processing).NotTo(BeNil())
 				g.Expect(processing.Status).To(Equal(metav1.ConditionFalse))
 				g.Expect(processing.Reason).To(Equal(condition.ReasonBlocked))
-				g.Expect(condition.IsReady(application)).To(BeFalse())
-				g.Expect(application.Status.TokenUrl).To(BeEmpty())
-				g.Expect(application.Status.Clients).To(HaveLen(1))
-				cl := &identityv1.Client{}
-				g.Expect(k8sClient.Get(ctx, application.Status.Clients[0].K8s(), cl)).To(Succeed())
-				g.Expect(cl.Spec.Realm.K8s()).To(Equal(zoneA.Status.IdentityRealm.K8s()))
-				g.Expect(application.Status.Consumers).To(BeEmpty())
-			}, timeout, interval).Should(Succeed())
-
-			zoneA.Status.Presets[0].Links.TokenUrl = "https://identity.example.com/token"
-			Expect(k8sClient.Status().Update(ctx, zoneA)).To(Succeed())
-			markIdentityClientReady(ctx, application.Status.Clients[0].Name, testNamespace)
-			Eventually(func(g Gomega) {
-				g.Expect(k8sClient.Get(ctx, client.ObjectKeyFromObject(application), application)).To(Succeed())
-				g.Expect(application.Status.TokenUrl).To(Equal(zoneA.Status.Presets[0].Links.TokenUrl))
-				g.Expect(condition.IsReady(application)).To(BeTrue())
 			}, timeout, interval).Should(Succeed())
 		})
 	})

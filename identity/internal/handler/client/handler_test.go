@@ -624,10 +624,9 @@ var _ = Describe("HandlerClient", func() {
 			By("verifying SecretRotation condition was set")
 			cond := meta.FindStatusCondition(cl.GetConditions(), identityv1.SecretRotationConditionType)
 			Expect(cond).ToNot(BeNil())
-			// The handler sets Accepted before CreateOrReplaceClient (line 93).
-			// Because GetClientSecretRotationInfo returns no rotated secret and the
-			// existing condition has reason Accepted, the handler transitions it to
-			// Completed (line 143-144).
+			// BeforeForceRotation sets Accepted when the rotation is written. Because
+			// GetClientSecretRotationInfo returns no rotated secret, clearRotationStatus
+			// then transitions the Accepted condition to Completed.
 			Expect(cond.Reason).To(Equal(identityv1.SecretRotationReasonCompleted))
 			Expect(cond.ObservedGeneration).To(Equal(cl.Generation))
 		})

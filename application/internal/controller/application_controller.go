@@ -22,7 +22,6 @@ import (
 	adminv1 "github.com/telekom/controlplane/admin/api/v1"
 	applicationv1 "github.com/telekom/controlplane/application/api/v1"
 	"github.com/telekom/controlplane/application/internal/handler/application"
-	"github.com/telekom/controlplane/common/pkg/changeset"
 	cconfig "github.com/telekom/controlplane/common/pkg/config"
 	cc "github.com/telekom/controlplane/common/pkg/controller"
 	"github.com/telekom/controlplane/common/pkg/controller/index"
@@ -36,8 +35,6 @@ type ApplicationReconciler struct {
 	client.Client
 	Scheme   *runtime.Scheme
 	Recorder record.EventRecorder
-	// ChangesetMode is the migration mode passed to the Application handler.
-	ChangesetMode changeset.Mode
 
 	cc.Controller[*applicationv1.Application]
 }
@@ -64,7 +61,7 @@ func (r *ApplicationReconciler) Reconcile(ctx context.Context, req ctrl.Request)
 // SetupWithManager sets up the controller with the Manager.
 func (r *ApplicationReconciler) SetupWithManager(mgr ctrl.Manager) error {
 	r.Recorder = mgr.GetEventRecorderFor("application-controller")
-	r.Controller = cc.NewController(&application.ApplicationHandler{ChangesetMode: r.ChangesetMode}, r.Client, r.Recorder)
+	r.Controller = cc.NewController(&application.ApplicationHandler{}, r.Client, r.Recorder)
 
 	ctx := context.TODO()
 
