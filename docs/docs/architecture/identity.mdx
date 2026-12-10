@@ -73,7 +73,7 @@ See [standalone examples](../admin-journey/environments-and-zones.md#standalone-
 
 ## Migration Mode
 
-The Identity operator takes over Keycloak from the legacy operator with the same Migration Mode as the Gateway operator: the shared change pipeline in `common/pkg/changeset` ([ADR-0006](../decisions/0006-backend-operators-share-one-change-pipeline.md)). Every Keycloak write and delete is planned first, decided on as one bundle and only then written. Modes, review, approval, `status.lastAppliedChanges`, the flags and the ignore-list format are described in [Gateway: Migration Mode](./gateway-realm-migration.mdx#migration-mode); this section lists what differs.
+The Identity operator takes over Keycloak from the legacy operator with the same Migration Mode as the Gateway operator: the shared change pipeline in `common/pkg/changeset` ([ADR-0009](../decisions/0009-migration-blocks-do-not-make-runtime-resources-unready.md)). Every Keycloak write and delete is planned first, decided on as one bundle and only then written. Modes, review, approval, `status.lastAppliedChanges`, the flags and the ignore-list format are described in [Gateway: Migration Mode](./gateway-realm-migration.mdx#migration-mode); this section lists what differs.
 
 | Bundle | Keycloak changes |
 | ------ | ---------------- |
@@ -85,7 +85,8 @@ The ignore list may name the kinds `realm`, `client`, `client_scope`, `protocol_
 
 - **What is compared.** Only the fields the operator manages. A client is compared as the operator's own equality check sees it, so Keycloak defaults are never reported.
 - **Secrets.** The client secret, client attributes and realm attributes are masked as `sha256:<hash>`. A deleted realm or client is shown masked as a whole.
-- **Client of an unready Realm.** In mode `on` or `strict`, a Client whose Realm is not ready, for example because the Realm's own changes wait for approval, still plans its changes and shows them in `status.migration`. Nothing is written, even if the hash is approved; the approval takes effect once the Realm is ready and the plan has the same hash ([ADR-0013](../decisions/0013-dependents-of-a-blocked-parent-are-planned-but-not-written.md)).
+- **Readiness.** As with Routes and Consumers, a Realm or Client whose changes are blocked stays `Ready=True` with the reason `MigrationBlocked`; Keycloak keeps serving what it holds. A blocked Realm without an issuer URL publishes the issuer its plan resolved, so its dependents can proceed. An issuer that is already set is kept.
+- **Client of a blocked or unready Realm.** In mode `on` or `strict`, a Client whose Realm is not ready, or whose Realm's own changes wait for approval, still plans its changes and shows them in `status.migration`. Nothing is written, even if the hash is approved; the approval takes effect once the Realm is ready without blocked changes and the plan has the same hash ([ADR-0013](../decisions/0013-dependents-of-a-blocked-parent-are-planned-but-not-written.md)). While only its Realm's changes are blocked, the Client stays `Ready=True` with the reason `MigrationBlocked`.
 
 ## Domain Interactions
 

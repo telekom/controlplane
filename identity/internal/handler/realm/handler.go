@@ -6,6 +6,7 @@ package realm
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
@@ -81,6 +82,7 @@ func (h *HandlerRealm) CreateOrUpdate(ctx context.Context, realm *identityv1.Rea
 
 	// The Keycloak changes of the Realm are planned, decided on as one bundle and only then
 	// written. In a plan, target is a copy that is discarded unless the plan is applied.
+	var resolvedIssuer string
 	build := func(ctx context.Context, target *identityv1.Realm) error {
 		syncResult, err := realmClient.CreateOrReplaceRealm(ctx, target)
 		if err != nil {
@@ -100,6 +102,7 @@ func (h *HandlerRealm) CreateOrUpdate(ctx context.Context, realm *identityv1.Rea
 			logger.Info("resolved realm issuer", "issuerUrl", issuerUrl)
 		}
 		target.Status.IssuerUrl = issuerUrl
+		resolvedIssuer = issuerUrl
 
 		// If secret rotation is configured, ensure the Keycloak realm has the
 		// corresponding client-policy profile + policy. Otherwise, remove any
@@ -125,6 +128,12 @@ func (h *HandlerRealm) CreateOrUpdate(ctx context.Context, realm *identityv1.Rea
 		return nil
 	}
 	if err := changeset.Run(ctx, h.Gate, realm, "Realm", build); err != nil {
+		// TODO(migration-mode-cleanup): temporary, remove after the migration has been completed.
+		// A blocked Realm stays Ready (see ADR-0009), so publish the issuer the plan resolved
+		// for its dependents. A confirmed issuer is kept.
+		if errors.As(err, new(changeset.MigrationBlockedError)) && realm.Status.IssuerUrl == "" {
+			realm.Status.IssuerUrl = resolvedIssuer
+		}
 		return err
 	}
 

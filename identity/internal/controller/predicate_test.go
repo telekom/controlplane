@@ -83,9 +83,9 @@ var _ = Describe("RealmRelevantForClientPredicate", func() {
 				IdentityProvider: types.ObjectRef{Name: "idp", Namespace: "ns", UID: "uid"},
 			}
 		}, true),
-		Entry("Status.Migration changes", func(r *identityv1.Realm) {
+		Entry("Status.Migration is set", func(r *identityv1.Realm) {
 			r.Status.Migration = &types.MigrationStatus{Hash: "abc123", Mode: "on"}
-		}, false),
+		}, true),
 		Entry("Status.LastAppliedChanges changes", func(r *identityv1.Realm) {
 			r.Status.LastAppliedChanges = &types.AppliedChanges{Hash: "abc123", AppliedAt: metav1.Now()}
 		}, false),
@@ -99,6 +99,14 @@ var _ = Describe("RealmRelevantForClientPredicate", func() {
 			})
 		}, false),
 	)
+
+	It("ignores a changed hash of a Realm that stays blocked", func() {
+		old := baseRealmForPredicate()
+		old.Status.Migration = &types.MigrationStatus{Hash: "abc123", Mode: "on"}
+		updated := old.DeepCopy()
+		updated.Status.Migration.Hash = "def456"
+		Expect(p.Update(event.UpdateEvent{ObjectOld: old, ObjectNew: updated})).To(BeFalse())
+	})
 
 	It("admits non-Realm objects and create/delete/generic events", func() {
 		Expect(p.Update(event.UpdateEvent{ObjectOld: &corev1.ConfigMap{}, ObjectNew: &corev1.ConfigMap{}})).To(BeTrue())

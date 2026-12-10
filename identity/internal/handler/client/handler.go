@@ -109,8 +109,8 @@ func (h *HandlerClient) CreateOrUpdate(ctx context.Context, client *identityv1.C
 		target.Status.ClientUid = withSecret.Status.ClientUid
 		return nil
 	}
-	if !ready {
-		return h.planOnly(ctx, client, build)
+	if !ready || (h.Gate.Mode() != changeset.ModeOff && realm.Status.Migration != nil) {
+		return h.planOnly(ctx, client, ready, build)
 	}
 	if runErr := changeset.Run(ctx, h.Gate, client, "Client", build); runErr != nil {
 		return runErr
@@ -148,8 +148,9 @@ func (h *HandlerClient) resolveRealm(ctx context.Context, client *identityv1.Cli
 }
 
 // planOnly records the pending Keycloak changes of client in status.migration while its
-// Realm is usable but not ready (see ADR-0013). Nothing is written, even if the plan is approved.
-func (h *HandlerClient) planOnly(ctx context.Context, client *identityv1.Client, build func(context.Context, *identityv1.Client) error) error {
+// Realm is usable but not ready, or ready with changes that Migration Mode blocked (see
+// ADR-0013). Nothing is written, even if the plan is approved.
+func (h *HandlerClient) planOnly(ctx context.Context, client *identityv1.Client, realmReady bool, build func(context.Context, *identityv1.Client) error) error {
 	plan := changeset.NewPlan()
 	if err := build(changeset.WithPlan(ctx, plan), client.DeepCopy()); err != nil {
 		return fmt.Errorf("planning Client: %w", err)
@@ -157,7 +158,13 @@ func (h *HandlerClient) planOnly(ctx context.Context, client *identityv1.Client,
 	if len(plan.Changes()) > 0 {
 		client.SetMigrationStatus(plan.Status(plan.Hash(), h.Gate.Mode()))
 	}
-	return ctrlerrors.BlockedErrorf("Realm %q is not ready", client.Spec.Realm.String())
+	if !realmReady {
+		return ctrlerrors.BlockedErrorf("Realm %q is not ready", client.Spec.Realm.String())
+	}
+	// A Client waiting only for its Realm's blocked changes stays Ready, like the Realm (see ADR-0009).
+	return changeset.MigrationBlockedError{
+		CtrlError: ctrlerrors.BlockedErrorf("migration mode: Realm %q has blocked changes", client.Spec.Realm.String()),
+	}
 }
 
 // shouldSkipForceRotation reports whether the force-rotation step should be

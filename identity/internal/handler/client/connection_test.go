@@ -6,6 +6,7 @@ package client
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 	"time"
@@ -18,6 +19,8 @@ import (
 	"github.com/telekom/controlplane/common/pkg/changeset"
 	"github.com/telekom/controlplane/common/pkg/client"
 	"github.com/telekom/controlplane/common/pkg/client/fake"
+	"github.com/telekom/controlplane/common/pkg/condition"
+	"github.com/telekom/controlplane/common/pkg/controller"
 	common "github.com/telekom/controlplane/common/pkg/types"
 	identityv1 "github.com/telekom/controlplane/identity/api/v1"
 	"github.com/telekom/controlplane/identity/pkg/api"
@@ -109,6 +112,30 @@ var _ = Describe("HandlerClient connection", func() {
 		realm.Status.AdminPassword = ""
 		Expect(h.CreateOrUpdate(ctx, cl)).To(MatchError(ContainSubstring("AdminPassword is empty")))
 		Expect(cl.Status.Migration).To(BeNil())
+	})
+
+	It("plans against a Realm with blocked changes, stays ready and never writes", func() {
+		realm.Status.Migration = &common.MigrationStatus{Hash: "realm-hash", Mode: string(changeset.ModeOn)}
+		mockRealmGet(mockK8s, realm)
+		kc := keycloakclient.NewMockKeycloakClient(GinkgoT())
+		kc.EXPECT().GetRealmClientsWithResponse(mock.Anything, realm.Name, mock.Anything).
+			Return(&api.GetRealmClientsResponse{HTTPResponse: &http.Response{StatusCode: http.StatusOK}, JSON2XX: &[]api.ClientRepresentation{}}, nil).Twice()
+		gate, err := changeset.Load(changeset.Options{Mode: changeset.ModeOn}, "")
+		Expect(err).NotTo(HaveOccurred())
+		h := &HandlerClient{ServiceFactory: &recordingFactory{svc: keycloak.NewKeycloakService(kc, keycloak.WithGate(gate))}, Gate: gate}
+		cl := newValidClient()
+
+		err = h.CreateOrUpdate(ctx, cl)
+		Expect(errors.As(err, new(changeset.MigrationBlockedError))).To(BeTrue())
+		Expect(err).To(MatchError(ContainSubstring("blocked changes")))
+		Expect(cl.Status.Migration).NotTo(BeNil())
+		controller.EnsureNotReadyOnError(ctx, nil, cl, err)
+		ready := meta.FindStatusCondition(cl.GetConditions(), condition.ConditionTypeReady)
+		Expect(ready.Status).To(Equal(metav1.ConditionTrue))
+		Expect(ready.Reason).To(Equal(condition.ReasonMigrationBlocked))
+
+		cl.Annotations = map[string]string{changeset.ApprovalAnnotation: cl.Status.Migration.Hash}
+		Expect(errors.As(h.CreateOrUpdate(ctx, cl), new(changeset.MigrationBlockedError))).To(BeTrue())
 	})
 
 	It("keeps graceful secret rotation in the plan across a blocked reconcile and applies it once approved", func() {

@@ -17,6 +17,7 @@ import (
 	"k8s.io/client-go/tools/record"
 	pkgclient "sigs.k8s.io/controller-runtime/pkg/client"
 
+	"github.com/telekom/controlplane/common/pkg/changeset"
 	"github.com/telekom/controlplane/common/pkg/client"
 	"github.com/telekom/controlplane/common/pkg/client/fake"
 	"github.com/telekom/controlplane/common/pkg/condition"
@@ -610,6 +611,36 @@ var _ = Describe("HandlerRealm", func() {
 
 			Expect(handlerFor(mockSvc).CreateOrUpdate(ctx, realm)).ToNot(Succeed())
 			Expect(realm.Status.ManagedAttributes).To(Equal([]string{"a"}))
+		})
+
+		It("should publish the planned issuer of a Realm that Migration Mode blocks", func() {
+			realm := newValidRealm()
+			expectIdP()
+			gate, err := changeset.Load(changeset.Options{Mode: changeset.ModeStrict, Kinds: keycloak.EntityKinds}, "")
+			Expect(err).NotTo(HaveOccurred())
+
+			mockSvc := keycloakservice.NewMockKeycloakService(GinkgoT())
+			mockSvc.EXPECT().CreateOrReplaceRealm(mock.Anything, mock.Anything).
+				RunAndReturn(func(ctx context.Context, r *identityv1.Realm) (*keycloak.RealmSyncResult, error) {
+					_, writeErr := gate.CheckWrite(ctx, changeset.Ref{Kind: "realm", Name: r.Name},
+						map[string]any{"displayName": "new"}, map[string]any{"displayName": "old"}, true)
+					return &keycloak.RealmSyncResult{}, writeErr
+				})
+			mockSvc.EXPECT().ResolveIssuerUrl(mock.Anything, "test-realm", "").Return(testIssuerUrl, nil)
+			mockSvc.EXPECT().DeleteSecretRotationPolicy(mock.Anything, "test-realm").Return(nil)
+			mockSvc.EXPECT().ConfigureClientScopes(mock.Anything, "test-realm", mock.Anything).Return(nil)
+			h := handlerFor(mockSvc)
+			h.Gate = gate
+
+			err = h.CreateOrUpdate(ctx, realm)
+			Expect(errors.As(err, new(changeset.MigrationBlockedError))).To(BeTrue())
+			Expect(realm.Status.Migration).NotTo(BeNil())
+			Expect(realm.Status.IssuerUrl).To(Equal(testIssuerUrl))
+
+			By("keeping an issuer that was already confirmed")
+			realm.Status.IssuerUrl = "https://confirmed.example.com/realms/test-realm"
+			Expect(errors.As(h.CreateOrUpdate(ctx, realm), new(changeset.MigrationBlockedError))).To(BeTrue())
+			Expect(realm.Status.IssuerUrl).To(Equal("https://confirmed.example.com/realms/test-realm"))
 		})
 
 		It("should keep previous ownership when the realm sync fails", func() {

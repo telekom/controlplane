@@ -19,12 +19,12 @@ import (
 
 // RealmRelevantForClientPredicate admits a Realm event to the Client controller
 // only when a field the Client handler reads has changed: the Ready condition,
-// environment label, AllowedOrigins, SecretRotation, IssuerUrl, admin
-// credentials/URLs, or Connection.
+// whether status.migration is set, environment label, AllowedOrigins,
+// SecretRotation, IssuerUrl, admin credentials/URLs, or Connection.
 //
-// Status-only Realm writes such as status.migration, status.lastAppliedChanges,
-// status.managedAttributes and the Processing condition do not fan out to every
-// Client of the Realm.
+// Other status-only Realm writes such as the content of status.migration,
+// status.lastAppliedChanges, status.managedAttributes and the Processing
+// condition do not fan out to every Client of the Realm.
 type RealmRelevantForClientPredicate struct{ predicate.Funcs }
 
 func (RealmRelevantForClientPredicate) Update(e event.UpdateEvent) bool {
@@ -36,6 +36,12 @@ func (RealmRelevantForClientPredicate) Update(e event.UpdateEvent) bool {
 
 	if meta.IsStatusConditionTrue(oldRealm.GetConditions(), condition.ConditionTypeReady) !=
 		meta.IsStatusConditionTrue(newRealm.GetConditions(), condition.ConditionTypeReady) {
+		return true
+	}
+
+	// A Realm can stay ready while Migration Mode blocks its changes (see ADR-0009); its
+	// Clients are only planned until the block ends.
+	if (oldRealm.Status.Migration == nil) != (newRealm.Status.Migration == nil) {
 		return true
 	}
 
