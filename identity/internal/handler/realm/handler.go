@@ -129,9 +129,11 @@ func (h *HandlerRealm) CreateOrUpdate(ctx context.Context, realm *identityv1.Rea
 	}
 	if err := changeset.Run(ctx, h.Gate, realm, "Realm", build); err != nil {
 		// TODO(migration-mode-cleanup): temporary, remove after the migration has been completed.
-		// A blocked Realm stays Ready (see ADR-0009), so publish the issuer the plan resolved
-		// for its dependents. A confirmed issuer is kept.
-		if errors.As(err, new(changeset.MigrationBlockedError)) && realm.Status.IssuerUrl == "" {
+		// A new Realm CR has no issuer yet. While Migration Mode blocks its first plan it stays
+		// Ready (see ADR-0009), so publish the issuer the plan resolved for its dependents, but
+		// only if Keycloak already serves it. A confirmed issuer is kept.
+		if errors.As(err, new(changeset.MigrationBlockedError)) && realm.Status.IssuerUrl == "" &&
+			servesPlannedIssuer(realm.Status.Migration) {
 			realm.Status.IssuerUrl = resolvedIssuer
 		}
 		return err
@@ -141,6 +143,31 @@ func (h *HandlerRealm) CreateOrUpdate(ctx context.Context, realm *identityv1.Rea
 	realm.SetCondition(condition.NewReadyCondition(condition.ReasonProvisioned, "Realm is ready"))
 
 	return nil
+}
+
+// TODO(migration-mode-cleanup): temporary, remove after the migration has been completed.
+//
+// servesPlannedIssuer reports whether Keycloak already serves the issuer a blocked plan
+// resolved: the realm exists and its frontendUrl does not change. A truncated status
+// cannot confirm it.
+func servesPlannedIssuer(status *types.MigrationStatus) bool {
+	if status == nil || status.Truncated {
+		return false
+	}
+	for _, change := range status.Changes {
+		if change.Kind != "realm" {
+			continue
+		}
+		if change.Operation == changeset.OperationCreate {
+			return false
+		}
+		for _, diff := range change.Diffs {
+			if diff.Path == "$.attributes."+keycloak.FrontendUrlAttribute {
+				return false
+			}
+		}
+	}
+	return true
 }
 
 func (h *HandlerRealm) Delete(ctx context.Context, realm *identityv1.Realm) error {
