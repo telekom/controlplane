@@ -200,6 +200,97 @@ var _ = Describe("HandlerClient connection", func() {
 		Expect(cl.Status.SecretExpiresAt).NotTo(BeNil())
 	})
 
+	It("needs a second approval for the client update after an approved rotation whose client PUT failed", func() {
+		realm.Spec.SecretRotation = &identityv1.SecretRotationConfig{
+			ExpirationPeriod:        metav1.Duration{Duration: 29 * 24 * time.Hour},
+			GracePeriod:             metav1.Duration{Duration: time.Hour},
+			RemainingRotationPeriod: metav1.Duration{Duration: 10 * 24 * time.Hour},
+		}
+		mockRealmGet(mockK8s, realm)
+
+		cl := newValidClient()
+		cl.Generation = 1
+		// held returns a fresh copy of the client Keycloak holds on each read, because the
+		// service merges the desired fields into the client it read.
+		held := func(secret string, attributes map[string]interface{}) *api.ClientRepresentation {
+			rep := util.MapToClientRepresentation(cl)
+			rep.Id = ptr.To("client-uid")
+			rep.Secret = ptr.To(secret)
+			for k, v := range attributes {
+				(*rep.Attributes)[k] = v
+			}
+			return &rep
+		}
+		search := func(secret string) func(context.Context, string, *api.GetRealmClientsParams, ...api.RequestEditorFn) (*api.GetRealmClientsResponse, error) {
+			return func(context.Context, string, *api.GetRealmClientsParams, ...api.RequestEditorFn) (*api.GetRealmClientsResponse, error) {
+				return &api.GetRealmClientsResponse{HTTPResponse: &http.Response{StatusCode: http.StatusOK}, JSON2XX: &[]api.ClientRepresentation{*held(secret, nil)}}, nil
+			}
+		}
+		byID := func(secret string, attributes map[string]interface{}) func(context.Context, string, string, ...api.RequestEditorFn) (*api.GetRealmClientsIdResponse, error) {
+			return func(context.Context, string, string, ...api.RequestEditorFn) (*api.GetRealmClientsIdResponse, error) {
+				return &api.GetRealmClientsIdResponse{HTTPResponse: &http.Response{StatusCode: http.StatusOK}, JSON2XX: held(secret, attributes)}, nil
+			}
+		}
+
+		kc := keycloakclient.NewMockKeycloakClient(GinkgoT())
+		kc.EXPECT().GetRealmClientsWithResponse(mock.Anything, realm.Name, mock.Anything).RunAndReturn(search("legacy-secret")).Twice()
+		gate, err := changeset.Load(changeset.Options{Mode: changeset.ModeStrict, Kinds: keycloak.EntityKinds}, "")
+		Expect(err).NotTo(HaveOccurred())
+		h := NewHandlerClient(&recordingFactory{svc: keycloak.NewKeycloakService(kc, keycloak.WithGate(gate))}, gate)
+
+		By("holding the rotation and the client update")
+		Expect(h.CreateOrUpdate(ctx, cl)).To(MatchError(ContainSubstring("migration mode:")))
+		firstHash := cl.Status.Migration.Hash
+
+		By("rotating once approved, then failing the client PUT")
+		cl.Annotations = map[string]string{changeset.ApprovalAnnotation: firstHash}
+		kc.EXPECT().DeleteRealmClientsIdClientSecretRotatedWithResponse(mock.Anything, realm.Name, "client-uid").
+			Return(&api.DeleteRealmClientsIdClientSecretRotatedResponse{HTTPResponse: &http.Response{StatusCode: http.StatusNoContent}}, nil).Once()
+		kc.EXPECT().PostRealmClientsIdClientSecretWithResponse(mock.Anything, realm.Name, "client-uid").
+			Return(&api.PostRealmClientsIdClientSecretResponse{HTTPResponse: &http.Response{StatusCode: http.StatusOK}}, nil).Once()
+		// After the forced rotation, Keycloak holds a random secret of its own.
+		kc.EXPECT().GetRealmClientsIdWithResponse(mock.Anything, realm.Name, "client-uid").RunAndReturn(byID("keycloak-random", nil)).Once()
+		kc.EXPECT().PutRealmClientsIdWithResponse(mock.Anything, realm.Name, "client-uid", mock.Anything).
+			Return(&api.PutRealmClientsIdResponse{HTTPResponse: &http.Response{StatusCode: http.StatusInternalServerError}}, nil).Once()
+
+		Expect(h.CreateOrUpdate(ctx, cl)).To(MatchError(ContainSubstring("updating client")))
+		accepted := meta.FindStatusCondition(cl.GetConditions(), identityv1.SecretRotationConditionType)
+		Expect(accepted).NotTo(BeNil())
+		Expect(accepted.Reason).To(Equal(identityv1.SecretRotationReasonAccepted))
+		Expect(accepted.ObservedGeneration).To(Equal(cl.Generation))
+
+		By("blocking the client-only follow-up plan, whose hash differs from the approved one")
+		// The failed write did not record the client UID, so the client is searched by clientId again.
+		kc.EXPECT().GetRealmClientsWithResponse(mock.Anything, realm.Name, mock.Anything).RunAndReturn(search("keycloak-random")).Twice()
+
+		err = h.CreateOrUpdate(ctx, cl)
+		Expect(errors.As(err, new(changeset.MigrationBlockedError))).To(BeTrue())
+		Expect(cl.Status.Migration.Changes).To(HaveExactElements(And(
+			HaveField("Kind", "client"),
+			HaveField("Diffs", ContainElement(HaveField("Path", "$.secret"))))))
+		secondHash := cl.Status.Migration.Hash
+		Expect(secondHash).NotTo(Equal(firstHash))
+
+		By("writing the client without a second rotation once the new hash is approved")
+		cl.Annotations[changeset.ApprovalAnnotation] = secondHash
+		kc.EXPECT().PutRealmClientsIdWithResponse(mock.Anything, realm.Name, "client-uid", mock.Anything).
+			Return(&api.PutRealmClientsIdResponse{HTTPResponse: &http.Response{StatusCode: http.StatusNoContent}}, nil).Once()
+		kc.EXPECT().GetRealmClientsIdWithResponse(mock.Anything, realm.Name, "client-uid").
+			RunAndReturn(byID("resolved", map[string]interface{}{util.RotatedSecretCreationTimeAttribute: "1750075200"})).Once()
+		kc.EXPECT().GetRealmClientsIdClientSecretRotatedWithResponse(mock.Anything, realm.Name, "client-uid").
+			Return(&api.GetRealmClientsIdClientSecretRotatedResponse{
+				HTTPResponse: &http.Response{StatusCode: http.StatusOK},
+				JSON2XX:      &api.CredentialRepresentation{Value: ptr.To("legacy-secret")},
+			}, nil).Once()
+
+		Expect(h.CreateOrUpdate(ctx, cl)).To(Succeed())
+		Expect(cl.Status.Migration).To(BeNil())
+		Expect(cl.Status.LastAppliedChanges.ApprovedHash).To(Equal(secondHash))
+		// The legacy secret is still in Keycloak's rotated slot: the grace period was kept.
+		rotation := meta.FindStatusCondition(cl.GetConditions(), identityv1.SecretRotationConditionType)
+		Expect(rotation.Reason).To(Equal(identityv1.SecretRotationReasonRotated))
+	})
+
 	It("releases the service after deletion", func() {
 		mockRealmGet(mockK8s, realm)
 		svc := keycloakservice.NewMockKeycloakService(GinkgoT())
