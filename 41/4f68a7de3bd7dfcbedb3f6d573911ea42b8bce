@@ -1,0 +1,128 @@
+controlplane-api/ent/client.go
+  s_8e421d81584c57::t_e0d14f1cc411fc 1856-1859,1862-1868,4846,4853
+  s_8e421d81584c57::t_1a68eb36e6b30e 38,85-86,127,242,284,322-323,336-337,380-381,1853-1855,1860-1861,3827-3976,4845,4852
+controlplane-api/ent/tx.go
+  s_8e421d81584c57::t_1a68eb36e6b30e 52-53,212
+projector/internal/domain/listenerdelivery/repository.go
+  s_8e421d81584c57::t_5a1200935e7d68 1-98
+controlplane-api/internal/interceptor/team_filter_test.go
+  s_8e421d81584c57::t_dcc8bdce1844f6 386-410
+  s_8e421d81584c57::t_ac497615acc4c6 11,14
+controlplane-api/ent/ent.go
+  s_8e421d81584c57::t_1a68eb36e6b30e 35,118
+controlplane-api/ent/gql_collection.go
+  s_8e421d81584c57::t_1a68eb36e6b30e 33,1863-1873,3629-3699,3701
+  s_8e421d81584c57::t_54783747c05393 3700,3702
+controlplane-api/ent/application/application.go
+  s_8e421d81584c57::t_1a68eb36e6b30e 84-85,172-178,543-544,546,633,636-637
+  s_8e421d81584c57::t_e0d14f1cc411fc 542,545,547-548,634-635,639
+  s_8e421d81584c57::t_e86dc8a8b3ccd2 638
+controlplane-api/ent/mutation.go
+  s_8e421d81584c57::t_e0d14f1cc411fc 10625-10626,10630-10631,10635-10636,10641-10644,10646,10650-10654,10659-10660,11164,11203,11287,11382,11474
+  s_8e421d81584c57::t_1a68eb36e6b30e 34,70,9081-9082,10622-10624,10627-10629,10632-10634,10637-10640,10645,10647-10649,10655-10658,11201-11202,11277-11280,11419-11421,11453-11454,11472-11473,11519-11521,24720-25441
+  s_8e421d81584c57::t_72e438740f81ae 25442
+controlplane-api/ent/listenerdelivery/listenerdelivery.go
+  s_8e421d81584c57::t_1a68eb36e6b30e 1-185
+projector/internal/domain/listenerdelivery/translator.go
+  s_8e421d81584c57::t_5a1200935e7d68 1-69
+controlplane-api/internal/interceptor/team_filter.go
+  s_8e421d81584c57::t_f55edc507307e1 29,201-203,210-239
+  s_8e421d81584c57::t_22e64ac7f2ade3 26
+  s_8e421d81584c57::t_20839f153193d2 240
+controlplane-api/ent/listenerdelivery.go
+  s_8e421d81584c57::t_1a68eb36e6b30e 1-209
+controlplane-api/ent/gql_edge.go
+  s_8e421d81584c57::t_1a68eb36e6b30e 306-313
+controlplane-api/ent/application/where.go
+  s_8e421d81584c57::t_1a68eb36e6b30e 1387-1388,1392,1398-1399,1401
+  s_8e421d81584c57::t_e0d14f1cc411fc 1389-1391,1393-1397,1400,1402-1409
+controlplane-api/ent/application_update.go
+  s_8e421d81584c57::t_e0d14f1cc411fc 534-536,539,541-544,548-549,1461-1463,1466-1467,1469-1472,1474-1476,1479-1480,1994-1996,1999,2001-2004,2008-2009,2951-2953,2956-2957,2959-2962,2964-2966,2969-2970,2972-2973,2976,2978
+  s_8e421d81584c57::t_1a68eb36e6b30e 28,531-533,537-538,540,545-547,762-767,1460,1464-1465,1468,1473,1477-1478,1481-1488,1991-1993,1997-1998,2000,2005-2007,2222-2227,2950,2954-2955,2958,2963,2967-2968,2971
+  s_8e421d81584c57::t_bd959c3a3665ed 2974-2975,2977
+controlplane-api/ent/privacy/privacy.go
+  s_8e421d81584c57::t_1a68eb36e6b30e 524-547
+controlplane-api/ent/predicate/predicate.go
+  s_8e421d81584c57::t_1a68eb36e6b30e 63-65
+controlplane-api/ent.graphql
+  s_8e421d81584c57::t_1a68eb36e6b30e 1916-1919,4590-4608
+projector/internal/domain/listenerdelivery/module.go
+  s_8e421d81584c57::t_5a1200935e7d68 1-12,22
+  s_8e421d81584c57::t_2f815ec191c96a 13-21
+projector/internal/domain/listenerdelivery/types.go
+  s_8e421d81584c57::t_5a1200935e7d68 1-22
+controlplane-api/ent/gql_node.go
+  s_8e421d81584c57::t_1a68eb36e6b30e 37,136-140,377-385,776-779
+  s_8e421d81584c57::t_fc6cb2877441e6 780-791
+controlplane-api/ent/application.go
+  s_8e421d81584c57::t_1a68eb36e6b30e 17,99-100,105,232,234-236,238,240,491-493
+  s_8e421d81584c57::t_e0d14f1cc411fc 103,233,237,239,241-242,494
+  s_8e421d81584c57::t_ccf9a1e3082823 495
+controlplane-api/ent/schema/application.go
+  s_8e421d81584c57::t_56c479b56bd3f2 116
+  s_8e421d81584c57::t_1a68eb36e6b30e 115,117-118
+controlplane-api/ent/listenerdelivery_delete.go
+  s_8e421d81584c57::t_1a68eb36e6b30e 1-91
+controlplane-api/ent/listenerdelivery_update.go
+  s_8e421d81584c57::t_1a68eb36e6b30e 1-581
+projector/internal/domain/listenerdelivery/listenerdelivery_suite_test.go
+  s_8e421d81584c57::t_64d16b3b7ecf75 1-17
+controlplane-api/ent/runtime/runtime.go
+  s_8e421d81584c57::t_1a68eb36e6b30e 29,812-831
+projector/internal/domain/listenerdelivery/repository_test.go
+  s_8e421d81584c57::t_64d16b3b7ecf75 1-79
+projector/internal/domain/listenerdelivery/translator_test.go
+  s_8e421d81584c57::t_64d16b3b7ecf75 1-61
+docs/docs/architecture/controlplane-api.mdx
+  s_8e421d81584c57::t_fd3e9666eeb9bb 140,236
+  s_8e421d81584c57::t_2e8a47ac216d5d 237
+controlplane-api/ent/listenerdelivery_query.go
+  s_8e421d81584c57::t_1a68eb36e6b30e 1-637
+controlplane-api/ent/migrate/schema.go
+  s_8e421d81584c57::t_1a68eb36e6b30e 967-998,1187,1235
+controlplane-api/ent/application_create.go
+  s_8e421d81584c57::t_1a68eb36e6b30e 27,446-448,452-453,455,460-462,879,883-884,887
+  s_8e421d81584c57::t_e0d14f1cc411fc 449-451,454,456-459,463-464,880-882,885-886,894
+  s_8e421d81584c57::t_c5c079cc026b21 888-893
+controlplane-api/ent/hook/hook.go
+  s_8e421d81584c57::t_1a68eb36e6b30e 219-230
+projector/README.md
+  s_8e421d81584c57::t_2f815ec191c96a 110
+  s_8e421d81584c57::t_fd3e9666eeb9bb 39,104
+  s_8e421d81584c57::t_a59da79e431a14 111
+controlplane-api/ent/application_query.go
+  s_8e421d81584c57::t_1a68eb36e6b30e 29,55,368-370,381-382,594,733-736,740,842,959-964,1407,1415-1416,1423,1425,1429
+  s_8e421d81584c57::t_e0d14f1cc411fc 371-380,383-389,737-739,742,829,1408-1414,1417-1422,1424,1426-1428,1430,1432,1434
+  s_8e421d81584c57::t_a7624ba0e04478 741,743,1431,1433
+controlplane-api/ent/schema/listener_delivery.go
+  s_8e421d81584c57::t_1a68eb36e6b30e 1-78
+controlplane-api/ent/gql_pagination.go
+  s_8e421d81584c57::t_1a68eb36e6b30e 37,5561-5804,5807-5808
+  s_8e421d81584c57::t_681954868fd3b4 5805-5806,5809
+controlplane-api/ent/listenerdelivery/where.go
+  s_8e421d81584c57::t_1a68eb36e6b30e 1-495
+projector/internal/bootstrap/bootstrap.go
+  s_8e421d81584c57::t_5a1200935e7d68 66,102
+controlplane-api/ent/listenerdelivery_create.go
+  s_8e421d81584c57::t_1a68eb36e6b30e 1-844
+controlplane-api/internal/resolvers/ent.generated.go
+  s_8e421d81584c57::t_eb8f28770761d2 37,6688-6719,12379-12470,36573-36577,39372-39409,42685-42737,45506-45515,48232-48238
+controlplane-api/internal/resolvers/root_.generated.go
+  s_8e421d81584c57::t_03be8c212f8794 385,885-891,2520-2525,4582-4606,8033-8036,10707-10725,14227-14228,15195-15208
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.14",
+  "base_commit_sha": "414f68a7de3bd7dfcbedb3f6d573911ea42b8bce",
+  "prompts": {},
+  "sessions": {
+    "s_8e421d81584c57": {
+      "agent_id": {
+        "tool": "github-copilot-cli",
+        "id": "8a5daa0e-f340-4995-baa8-62f78ce2e9f2",
+        "model": "claude-opus-5.5"
+      },
+      "human_author": "Ron Gummich <ron.gummich@telekom.de>"
+    }
+  }
+}
