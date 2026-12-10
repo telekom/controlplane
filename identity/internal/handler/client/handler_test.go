@@ -16,6 +16,7 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/client-go/tools/record"
+	"k8s.io/utils/ptr"
 	pkgclient "sigs.k8s.io/controller-runtime/pkg/client"
 
 	"github.com/telekom/controlplane/common/pkg/changeset"
@@ -424,134 +425,51 @@ var _ = Describe("HandlerClient", func() {
 			Expect(readyFound).To(BeTrue(), "client should remain Ready=True during rotation")
 		})
 
-		It("should set RotatedSecretExpiresAt directly from ExpiresAt attribute", func() {
-			cl := newValidClient()
-			cl.Spec.ClientSecret = "plain-secret" // use non-reference so rotated secret is exposed in status
+		DescribeTable("should store the rotated secret and set RotatedSecretExpiresAt only from ExpiresAt",
+			func(createdAt, expiresAt *int64, expected *time.Time) {
+				cl := newValidClient()
+				cl.Spec.ClientSecret = "plain-secret" // use non-reference so rotated secret is exposed in status
 
-			realm := newValidRealm()
-			realm.Spec.SecretRotation = &identityv1.SecretRotationConfig{
-				ExpirationPeriod:        metav1.Duration{Duration: 29 * 24 * time.Hour},
-				GracePeriod:             metav1.Duration{Duration: 1 * time.Hour},
-				RemainingRotationPeriod: metav1.Duration{Duration: 10 * 24 * time.Hour},
-			}
+				realm := newValidRealm()
+				realm.Spec.SecretRotation = &identityv1.SecretRotationConfig{
+					ExpirationPeriod:        metav1.Duration{Duration: 29 * 24 * time.Hour},
+					GracePeriod:             metav1.Duration{Duration: 1 * time.Hour},
+					RemainingRotationPeriod: metav1.Duration{Duration: 10 * 24 * time.Hour},
+				}
 
-			overrideSecretsGet(func(_ context.Context, _ string) (string, error) {
-				return "resolved-secret", nil
-			})
-			mockRealmGet(mockK8s, realm)
+				overrideSecretsGet(func(_ context.Context, _ string) (string, error) {
+					return "resolved-secret", nil
+				})
+				mockRealmGet(mockK8s, realm)
 
-			// Simulate a rotated secret that expires at 2025-06-16T12:05:00Z
-			// = 1750075500 epoch seconds
-			var expiresAt int64 = 1750075500
-			var createdAt int64 = 1750075200
-			mockSvc := keycloakservice.NewMockKeycloakService(GinkgoT())
-			mockSvc.EXPECT().
-				CreateOrReplaceClient(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
-				Return(nil)
-			mockSvc.EXPECT().
-				GetClientSecretRotationInfo(mock.Anything, mock.Anything, mock.Anything).
-				Return(&keycloak.ClientSecretRotationInfo{RotatedSecret: "old-secret-value", RotatedCreatedAt: &createdAt, RotatedExpiresAt: &expiresAt}, nil)
+				mockSvc := keycloakservice.NewMockKeycloakService(GinkgoT())
+				mockSvc.EXPECT().
+					CreateOrReplaceClient(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+					Return(nil)
+				mockSvc.EXPECT().
+					GetClientSecretRotationInfo(mock.Anything, mock.Anything, mock.Anything).
+					Return(&keycloak.ClientSecretRotationInfo{RotatedSecret: "old-secret-value", RotatedCreatedAt: createdAt, RotatedExpiresAt: expiresAt}, nil)
 
-			factory := keycloak.ServiceFactoryFunc(func(_ context.Context, _ *identityv1.Realm, _ identityv1.RealmStatus) (keycloak.KeycloakService, func(), error) {
-				return mockSvc, func() {}, nil
-			})
+				factory := keycloak.ServiceFactoryFunc(func(_ context.Context, _ *identityv1.Realm, _ identityv1.RealmStatus) (keycloak.KeycloakService, func(), error) {
+					return mockSvc, func() {}, nil
+				})
 
-			handler := NewHandlerClient(factory, testGate())
-			err := handler.CreateOrUpdate(ctx, cl)
+				Expect(NewHandlerClient(factory, testGate()).CreateOrUpdate(ctx, cl)).To(Succeed())
 
-			Expect(err).ToNot(HaveOccurred())
-
-			By("verifying RotatedSecretExpiresAt is set directly from ExpiresAt")
-			expectedTime := time.Date(2025, 6, 16, 12, 5, 0, 0, time.UTC)
-			Expect(cl.Status.RotatedSecretExpiresAt).ToNot(BeNil())
-			Expect(cl.Status.RotatedSecretExpiresAt.Time.Equal(expectedTime)).To(BeTrue(),
-				"expected %v but got %v", expectedTime, cl.Status.RotatedSecretExpiresAt.Time)
-
-			By("verifying RotatedClientSecret is stored")
-			Expect(cl.Status.RotatedClientSecret).To(Equal("old-secret-value"))
-		})
-
-		It("should not set RotatedSecretExpiresAt when ExpiresAt is nil", func() {
-			cl := newValidClient()
-			cl.Spec.ClientSecret = "plain-secret" // use non-reference so rotated secret is exposed in status
-
-			realm := newValidRealm()
-			realm.Spec.SecretRotation = &identityv1.SecretRotationConfig{
-				ExpirationPeriod:        metav1.Duration{Duration: 29 * 24 * time.Hour},
-				GracePeriod:             metav1.Duration{Duration: 1 * time.Hour},
-				RemainingRotationPeriod: metav1.Duration{Duration: 10 * 24 * time.Hour},
-			}
-
-			overrideSecretsGet(func(_ context.Context, _ string) (string, error) {
-				return "resolved-secret", nil
-			})
-			mockRealmGet(mockK8s, realm)
-
-			// ExpiresAt is nil — only CreatedAt is set
-			var createdAt int64 = 1750075200
-			mockSvc := keycloakservice.NewMockKeycloakService(GinkgoT())
-			mockSvc.EXPECT().
-				CreateOrReplaceClient(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
-				Return(nil)
-			mockSvc.EXPECT().
-				GetClientSecretRotationInfo(mock.Anything, mock.Anything, mock.Anything).
-				Return(&keycloak.ClientSecretRotationInfo{RotatedSecret: "old-secret-value", RotatedCreatedAt: &createdAt}, nil)
-
-			factory := keycloak.ServiceFactoryFunc(func(_ context.Context, _ *identityv1.Realm, _ identityv1.RealmStatus) (keycloak.KeycloakService, func(), error) {
-				return mockSvc, func() {}, nil
-			})
-
-			handler := NewHandlerClient(factory, testGate())
-			err := handler.CreateOrUpdate(ctx, cl)
-
-			Expect(err).ToNot(HaveOccurred())
-
-			By("verifying RotatedSecretExpiresAt is nil (no ExpiresAt in RotatedSecretInfo)")
-			Expect(cl.Status.RotatedSecretExpiresAt).To(BeNil())
-
-			By("verifying RotatedClientSecret is still stored")
-			Expect(cl.Status.RotatedClientSecret).To(Equal("old-secret-value"))
-		})
-
-		It("should not set RotatedSecretExpiresAt when both CreatedAt and ExpiresAt are nil", func() {
-			cl := newValidClient()
-			cl.Spec.ClientSecret = "plain-secret" // use non-reference so rotated secret is exposed in status
-
-			realm := newValidRealm()
-			realm.Spec.SecretRotation = &identityv1.SecretRotationConfig{
-				ExpirationPeriod:        metav1.Duration{Duration: 29 * 24 * time.Hour},
-				GracePeriod:             metav1.Duration{Duration: 1 * time.Hour},
-				RemainingRotationPeriod: metav1.Duration{Duration: 10 * 24 * time.Hour},
-			}
-
-			overrideSecretsGet(func(_ context.Context, _ string) (string, error) {
-				return "resolved-secret", nil
-			})
-			mockRealmGet(mockK8s, realm)
-
-			mockSvc := keycloakservice.NewMockKeycloakService(GinkgoT())
-			mockSvc.EXPECT().
-				CreateOrReplaceClient(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
-				Return(nil)
-			mockSvc.EXPECT().
-				GetClientSecretRotationInfo(mock.Anything, mock.Anything, mock.Anything).
-				Return(&keycloak.ClientSecretRotationInfo{RotatedSecret: "old-secret-value"}, nil)
-
-			factory := keycloak.ServiceFactoryFunc(func(_ context.Context, _ *identityv1.Realm, _ identityv1.RealmStatus) (keycloak.KeycloakService, func(), error) {
-				return mockSvc, func() {}, nil
-			})
-
-			handler := NewHandlerClient(factory, testGate())
-			err := handler.CreateOrUpdate(ctx, cl)
-
-			Expect(err).ToNot(HaveOccurred())
-
-			By("verifying RotatedSecretExpiresAt is nil (no timestamps available)")
-			Expect(cl.Status.RotatedSecretExpiresAt).To(BeNil())
-
-			By("verifying RotatedClientSecret is still stored")
-			Expect(cl.Status.RotatedClientSecret).To(Equal("old-secret-value"))
-		})
+				Expect(cl.Status.RotatedClientSecret).To(Equal("old-secret-value"))
+				if expected == nil {
+					Expect(cl.Status.RotatedSecretExpiresAt).To(BeNil())
+					return
+				}
+				Expect(cl.Status.RotatedSecretExpiresAt).ToNot(BeNil())
+				Expect(cl.Status.RotatedSecretExpiresAt.Time.Equal(*expected)).To(BeTrue(),
+					"expected %v but got %v", *expected, cl.Status.RotatedSecretExpiresAt.Time)
+			},
+			// 1750075500 epoch seconds = 2025-06-16T12:05:00Z
+			Entry("ExpiresAt set", ptr.To[int64](1750075200), ptr.To[int64](1750075500), ptr.To(time.Date(2025, 6, 16, 12, 5, 0, 0, time.UTC))),
+			Entry("only CreatedAt set", ptr.To[int64](1750075200), nil, nil),
+			Entry("no timestamps", nil, nil, nil),
+		)
 
 		It("should set SecretExpiresAt when expiration time attribute is present", func() {
 			cl := newValidClient()
