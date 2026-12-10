@@ -14,6 +14,7 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 
 	"github.com/telekom/controlplane/common/pkg/changeset"
+	"github.com/telekom/controlplane/common/pkg/errors/ctrlerrors"
 	"github.com/telekom/controlplane/common/pkg/types"
 
 	. "github.com/onsi/ginkgo/v2"
@@ -141,6 +142,8 @@ var _ = Describe("Gate", func() {
 		decision, status, err := g.Decide(ctx, plan, "Route", route(""))
 		Expect(decision).To(Equal(changeset.DecisionBlocked))
 		Expect(isBlocked(err)).To(BeTrue())
+		Expect(errors.As(err, new(changeset.MigrationBlockedError))).To(BeTrue())
+		Expect(errors.As(err, new(*ctrlerrors.CtrlError))).To(BeTrue())
 		Expect(err).To(MatchError(And(
 			ContainSubstring("3 backend change(s) have 2 unexpected diff(s)"),
 			ContainSubstring(`plugin "acl" $`),

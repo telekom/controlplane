@@ -1,3 +1,12 @@
+# [0.53.0](https://github.com/telekom/controlplane/compare/v0.52.1...v0.53.0) (2026-12-09)
+
+
+### Features
+
+* **common:** keep Ready=True on a Migration Mode block ([#937](https://github.com/telekom/controlplane/issues/937)) ([d36b2f5](https://github.com/telekom/controlplane/commit/d36b2f5bb1eeac72ed340e5bb3e6c14368a34763))
+* **condition:** introduce reason MigrationBlocked ([#929](https://github.com/telekom/controlplane/issues/929)) ([19cbe3b](https://github.com/telekom/controlplane/commit/19cbe3bde07aff5ad8eef4647dc2f4c4f4247db5))
+* **controlplane-api,projector:** add spectre listeners ([#665](https://github.com/telekom/controlplane/issues/665)) ([dd8be75](https://github.com/telekom/controlplane/commit/dd8be75f786f94794472c86f6dd728b623936822))
+
 ## [0.52.1](https://github.com/telekom/controlplane/compare/v0.52.0...v0.52.1) (2026-12-07)
 
 
