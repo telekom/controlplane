@@ -711,6 +711,8 @@ type ZoneStatus struct {
 
 	TeamApiIdentityRealm *types.ObjectRef  `json:"teamApiIdentityRealm,omitempty"`
 	ManagedRoutes        []types.ObjectRef `json:"managedRoutes,omitempty"`
+	// IdentityRoutes references the OIDC identity routes (issuer, certs, discovery) of every gateway.
+	IdentityRoutes []types.ObjectRef `json:"identityRoutes,omitempty"`
 
 	// RealmName as an abstraction layer and is retrieved from Env.Spec.RealmName
 	RealmName string `json:"realmName,omitempty"`

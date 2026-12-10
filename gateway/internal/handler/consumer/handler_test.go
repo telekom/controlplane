@@ -6,17 +6,21 @@ package consumer_test
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	"github.com/stretchr/testify/mock"
 	"k8s.io/apimachinery/pkg/api/meta"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	pkgtypes "k8s.io/apimachinery/pkg/types"
+	"k8s.io/client-go/tools/record"
 	pkgclient "sigs.k8s.io/controller-runtime/pkg/client"
 
+	"github.com/telekom/controlplane/common/pkg/changeset"
 	cc "github.com/telekom/controlplane/common/pkg/client"
 	fakeclient "github.com/telekom/controlplane/common/pkg/client/fake"
 	"github.com/telekom/controlplane/common/pkg/condition"
+	"github.com/telekom/controlplane/common/pkg/controller"
 	"github.com/telekom/controlplane/common/pkg/types"
 	gatewayv1 "github.com/telekom/controlplane/gateway/api/v1"
 	"github.com/telekom/controlplane/gateway/internal/features"
@@ -118,6 +122,47 @@ var _ = Describe("ConsumerHandler", func() {
 	}
 
 	Describe("CreateOrUpdate()", func() {
+		It("reports a blocked strict migration as ready until it is approved", func() {
+			guard, err := changeset.New(changeset.Options{Operator: "gateway", Mode: changeset.ModeStrict, Kinds: kongclient.EntityKinds}, changeset.Config{})
+			Expect(err).NotTo(HaveOccurred())
+			kongutil.SetGate(guard)
+			DeferCleanup(func() { kongutil.SetGate(nil) })
+			setupReadyGatewayGet()
+			setupFeatureBuilderOverrides()
+			mockBuilder.EXPECT().EnableFeature(mock.Anything).Maybe()
+			builds := 0
+			mockBuilder.EXPECT().BuildForConsumer(mock.Anything).RunAndReturn(func(ctx context.Context) error {
+				builds++
+				_, writeErr := guard.CheckWrite(ctx, changeset.Ref{Kind: "consumer", Name: "my-consumer"},
+					map[string]any{"username": "new"}, map[string]any{"username": "old"}, true)
+				return writeErr
+			})
+			recorder := record.NewFakeRecorder(10)
+
+			err = handler.CreateOrUpdate(ctx, consumer)
+			Expect(errors.As(err, new(changeset.MigrationBlockedError))).To(BeTrue())
+			Expect(builds).To(Equal(1))
+			Expect(consumer.Status.Migration).NotTo(BeNil())
+
+			// The controller handles the returned error as follows.
+			controller.EnsureNotReadyOnError(ctx, nil, consumer, err)
+			result, err := controller.HandleError(ctx, err, consumer, recorder)
+			Expect(err).NotTo(HaveOccurred())
+			Expect(result.RequeueAfter).To(BeNumerically(">", 0), "a blocked consumer is checked again")
+			ready := meta.FindStatusCondition(consumer.GetConditions(), condition.ConditionTypeReady)
+			Expect(ready.Status).To(Equal(metav1.ConditionTrue))
+			Expect(ready.Reason).To(Equal(condition.ReasonMigrationBlocked))
+			Expect(ready.Message).To(ContainSubstring(consumer.Status.Migration.Hash))
+			Expect(meta.FindStatusCondition(consumer.GetConditions(), condition.ConditionTypeProcessing).Reason).To(Equal(condition.ReasonBlocked))
+			Expect(recorder.Events).To(Receive(ContainSubstring("Warning Blocked")))
+
+			consumer.Annotations = map[string]string{changeset.ApprovalAnnotation: consumer.Status.Migration.Hash}
+			Expect(handler.CreateOrUpdate(ctx, consumer)).To(Succeed())
+			Expect(builds).To(Equal(3))
+			Expect(consumer.Status.Migration).To(BeNil())
+			Expect(meta.FindStatusCondition(consumer.GetConditions(), condition.ConditionTypeReady).Reason).To(Equal("ConsumerReady"))
+		})
+
 		Context("happy path", func() {
 			It("builds for consumer and sets Ready condition", func() {
 				setupReadyGatewayGet()

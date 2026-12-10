@@ -32,7 +32,7 @@ later be removed again.
 In Gateway, Identity, PubSub and SFTP, a resource whose change Migration Mode
 blocks reports `Ready=True` with reason `MigrationBlocked`, but only when its
 backend configuration is confirmed to be serving. A blocked first-time create,
-or any case that cannot be confirmed, stays `Ready=False`. Technical errors
+though not serving yet, reports `Ready=True` too. Technical errors
 stay `Ready=False` as well.
 
 ```mermaid

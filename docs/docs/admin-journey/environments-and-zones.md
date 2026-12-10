@@ -461,6 +461,8 @@ Admin sets `spec.traffic.healthProbe: true` on the Route. Gateway configures HEA
 
 Hostnames and joined paths are sorted and deduplicated. Zone create/update admission rejects gateways whose combined presets exceed the Route limits of 20 distinct hostnames or 10 distinct joined paths, with an error on `spec.gateways[i].name`. These limits apply per gateway, not per preset or across the whole Zone. Base paths that normalize to the same joined path count once. The controller uses the same validation before creating identity or health routes, returning a blocked error for older invalid Zones rather than repeatedly failing CRD validation. Removing a gateway removes its health route, while removing managed routes does not.
 
+Identity routes (issuer, certs, discovery) are not prefixed with preset base paths, because the environment is already encoded in the realm path. They are served at `/auth/realms/<realm>/…` (with `/spacegate` in front on World zones), and the advertised `gatewayLmsIssuer` likewise omits the base path.
+
 ### Managed Routes
 
 Zones can optionally define **managed routes** — platform-managed gateway routes that are configured directly on the Zone resource rather than being created dynamically through Rover or API resources.

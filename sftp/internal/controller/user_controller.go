@@ -16,9 +16,11 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/controller"
 	"sigs.k8s.io/controller-runtime/pkg/handler"
+	"sigs.k8s.io/controller-runtime/pkg/log"
 	"sigs.k8s.io/controller-runtime/pkg/predicate"
 	"sigs.k8s.io/controller-runtime/pkg/reconcile"
 
+	"github.com/telekom/controlplane/common/pkg/changeset"
 	cconfig "github.com/telekom/controlplane/common/pkg/config"
 	cc "github.com/telekom/controlplane/common/pkg/controller"
 	commontypes "github.com/telekom/controlplane/common/pkg/types"
@@ -33,6 +35,7 @@ type UserReconciler struct {
 	Scheme         *runtime.Scheme
 	Recorder       record.EventRecorder
 	ServiceFactory service.Factory
+	MigrationGate  *changeset.Gate
 
 	cc.Controller[*sftpv1.User]
 }
@@ -54,6 +57,7 @@ func (r *UserReconciler) SetupWithManager(mgr ctrl.Manager) error {
 	if err != nil {
 		return fmt.Errorf("creating user handler: %w", err)
 	}
+	userHandler.Gate = r.MigrationGate
 
 	r.Recorder = mgr.GetEventRecorderFor("user-controller")
 	r.Controller = cc.NewController(userHandler, r.Client, r.Recorder)
@@ -62,7 +66,7 @@ func (r *UserReconciler) SetupWithManager(mgr ctrl.Manager) error {
 		For(&sftpv1.User{}).
 		Watches(&sftpv1.Instance{},
 			handler.EnqueueRequestsFromMapFunc(r.MapInstanceToUsers),
-			builder.WithPredicates(predicate.ResourceVersionChangedPredicate{}),
+			builder.WithPredicates(cc.Count("user", cc.RoleWatches, predicate.ResourceVersionChangedPredicate{}, cc.SkipInitialListPredicate{})),
 		).
 		WithOptions(controller.Options{
 			MaxConcurrentReconciles: cconfig.MaxConcurrentReconciles,
@@ -77,9 +81,16 @@ func (r *UserReconciler) MapInstanceToUsers(ctx context.Context, obj client.Obje
 		return nil
 	}
 
+	environment := instance.Labels[cconfig.EnvironmentLabelKey]
+	if environment == "" {
+		log.FromContext(ctx).V(1).Info("Instance has no environment label", "instance", client.ObjectKeyFromObject(instance))
+		return nil
+	}
+
 	list := &sftpv1.UserList{}
-	err := r.List(ctx, list, client.MatchingFields{sftpv1.IndexFieldSpecInstanceRef: commontypes.ObjectRefFromObject(instance).String()})
+	err := r.List(ctx, list, client.MatchingLabels{cconfig.EnvironmentLabelKey: environment}, client.MatchingFields{sftpv1.IndexFieldSpecInstanceRef: commontypes.ObjectRefFromObject(instance).String()})
 	if err != nil {
+		log.FromContext(ctx).Error(err, "Failed to list Users for Instance", "instance", client.ObjectKeyFromObject(instance))
 		return nil
 	}
 

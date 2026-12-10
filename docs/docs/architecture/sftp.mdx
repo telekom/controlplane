@@ -38,8 +38,15 @@ graph TD
 
 The SFTPServiceConfig controller validates the configured API credentials by creating or refreshing an SFTP service client. The Instance controller then uses that client to create or update the SFTP service user in the external service.
 
-When User resources change, the Instance controller collects all Users that reference the Instance, canonicalizes their SSH public keys, deduplicates them by fingerprint, and updates the public key set for the SFTP service user.
-After a successful key sync, the Instance status records the observed per-User `Processing` condition. The User controller watches those Instance status changes, mirrors the relevant `Processing` condition onto each User, and derives the User `Ready` condition from it.
+The User controller waits for the referenced Instance to be ready and updates that User's public keys in the SFTP service. Deleting a User clears its keys; deleting an Instance removes its SFTP service user.
+
+## Migration Mode
+
+Set the operator's `--migration-mode` flag to `off` (default), `on`, or `strict`. In `on` and `strict`, every SFTP service user write, deletion, key update, or key cleanup requires approval. SFTP does not support ignore rules.
+
+When an operation is blocked, the resource reports `Ready=True` with reason `MigrationBlocked`; this does not mean the requested operation has been applied. Review `status.migration` and set the resource annotation `cp.ei.telekom.de/migration-approved-hash` to `status.migration.hash`. Deletion remains blocked by the finalizer until its own operation is approved. A changed request requires a new approval. Keep the SFTP endpoint unchanged during migration: changing it in the existing configuration does not invalidate an approval.
+
+The reported differences are synthetic operation intents, not a comparison with the backend. They contain an opaque fingerprint rather than request contents and cannot detect backend drift. In `off` mode, operations run without approval and applied changes are recorded in `status.lastAppliedChanges`.
 
 ## Domain Interactions
 
