@@ -13,12 +13,14 @@ import (
 	"k8s.io/apimachinery/pkg/api/meta"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	pkgtypes "k8s.io/apimachinery/pkg/types"
+	"k8s.io/client-go/tools/record"
 	pkgclient "sigs.k8s.io/controller-runtime/pkg/client"
 
 	"github.com/telekom/controlplane/common/pkg/changeset"
 	cc "github.com/telekom/controlplane/common/pkg/client"
 	fakeclient "github.com/telekom/controlplane/common/pkg/client/fake"
 	"github.com/telekom/controlplane/common/pkg/condition"
+	"github.com/telekom/controlplane/common/pkg/controller"
 	"github.com/telekom/controlplane/common/pkg/errors/ctrlerrors"
 	"github.com/telekom/controlplane/common/pkg/types"
 	gatewayv1 "github.com/telekom/controlplane/gateway/api/v1"
@@ -197,8 +199,9 @@ var _ = Describe("RouteHandler", func() {
 
 	Describe("Migration Mode", func() {
 		var (
-			guard  *changeset.Gate
-			builds int
+			guard    *changeset.Gate
+			builds   int
+			buildErr error
 		)
 
 		BeforeEach(func() {
@@ -208,6 +211,7 @@ var _ = Describe("RouteHandler", func() {
 			kongutil.SetGate(guard)
 			DeferCleanup(func() { kongutil.SetGate(nil) })
 			builds = 0
+			buildErr = nil
 			setupReadyGatewayGet()
 		})
 
@@ -228,6 +232,9 @@ var _ = Describe("RouteHandler", func() {
 				mockClient.EXPECT().List(mock.Anything, mock.Anything, mock.Anything).Return(nil)
 				mockBuilder.EXPECT().Build(mock.Anything).RunAndReturn(func(ctx context.Context) error {
 					builds++
+					if buildErr != nil {
+						return buildErr
+					}
 					return changePaths(ctx)
 				})
 			})
@@ -235,15 +242,28 @@ var _ = Describe("RouteHandler", func() {
 			It("plans the bundle, blocks it and shows it in the status", func() {
 				err := handler.CreateOrUpdate(ctx, route)
 
-				var ctrlErr *ctrlerrors.CtrlError
-				Expect(errors.As(err, &ctrlErr)).To(BeTrue())
-				Expect(ctrlErr.IsBlocked()).To(BeTrue())
+				Expect(errors.As(err, new(changeset.MigrationBlockedError))).To(BeTrue())
 				Expect(builds).To(Equal(1), "only the plan runs")
 				Expect(route.Status.Migration).NotTo(BeNil())
 				Expect(route.Status.Migration.Changes).To(ConsistOf(HaveField("Diffs", ConsistOf(
 					types.Diff{Path: "$.paths[0]", Desired: `"/new"`, Current: `"/old"`},
 				))))
 				Expect(err.Error()).To(ContainSubstring(route.Status.Migration.Hash))
+
+				// The controller handles the returned error as follows.
+				recorder := record.NewFakeRecorder(10)
+				controller.EnsureNotReadyOnError(ctx, nil, route, err)
+				result, err := controller.HandleError(ctx, err, route, recorder)
+				Expect(err).NotTo(HaveOccurred())
+				Expect(result.RequeueAfter).To(BeNumerically(">", 0), "a blocked route is checked again")
+				ready := meta.FindStatusCondition(route.GetConditions(), condition.ConditionTypeReady)
+				Expect(ready.Status).To(Equal(metav1.ConditionTrue))
+				Expect(ready.Reason).To(Equal(condition.ReasonMigrationBlocked))
+				Expect(ready.Message).To(ContainSubstring(route.Status.Migration.Hash))
+				processing := meta.FindStatusCondition(route.GetConditions(), condition.ConditionTypeProcessing)
+				Expect(processing.Status).To(Equal(metav1.ConditionFalse))
+				Expect(processing.Reason).To(Equal(condition.ReasonBlocked))
+				Expect(recorder.Events).To(Receive(ContainSubstring("Warning Blocked")))
 			})
 
 			It("applies an approved bundle and removes the status", func() {
@@ -253,10 +273,27 @@ var _ = Describe("RouteHandler", func() {
 				Expect(handler.CreateOrUpdate(ctx, route)).To(Succeed())
 				Expect(builds).To(Equal(3), "plan, plan and apply")
 				Expect(route.Status.Migration).To(BeNil())
+				Expect(meta.FindStatusCondition(route.GetConditions(), condition.ConditionTypeReady).Reason).To(Equal("RouteProcessed"))
 				Expect(route.Status.LastAppliedChanges).To(SatisfyAll(
 					HaveField("Decision", "approved"),
 					HaveField("Changes", ConsistOf(HaveField("Kind", "route"))),
 				))
+			})
+
+			It("reports a planning error after an earlier migration block as not ready", func() {
+				err := handler.CreateOrUpdate(ctx, route)
+				controller.EnsureNotReadyOnError(ctx, nil, route, err)
+				Expect(meta.FindStatusCondition(route.GetConditions(), condition.ConditionTypeReady).Reason).To(Equal(condition.ReasonMigrationBlocked))
+				buildErr = fmt.Errorf("Kong unavailable")
+
+				err = handler.CreateOrUpdate(ctx, route)
+				Expect(err).To(MatchError(ContainSubstring("Kong unavailable")))
+				Expect(errors.As(err, new(changeset.MigrationBlockedError))).To(BeFalse())
+				Expect(route.Status.Migration).To(BeNil())
+				controller.EnsureNotReadyOnError(ctx, nil, route, err)
+				ready := meta.FindStatusCondition(route.GetConditions(), condition.ConditionTypeReady)
+				Expect(ready.Status).To(Equal(metav1.ConditionFalse))
+				Expect(ready.Reason).To(Equal(condition.ReasonError))
 			})
 		})
 

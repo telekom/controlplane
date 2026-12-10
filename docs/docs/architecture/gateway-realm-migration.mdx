@@ -224,6 +224,7 @@ sequenceDiagram
         O->>K: Write the bundle
     else needs approval
         O->>R: Blocked, status.migration lists every change and its hash
+        O->>R: Ready=True, reason MigrationBlocked
         H->>R: Review status.migration
         H->>R: Annotate with the hash
         R->>O: Reconcile
