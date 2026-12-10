@@ -16,9 +16,11 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/controller"
 	"sigs.k8s.io/controller-runtime/pkg/handler"
+	"sigs.k8s.io/controller-runtime/pkg/log"
 	"sigs.k8s.io/controller-runtime/pkg/predicate"
 	"sigs.k8s.io/controller-runtime/pkg/reconcile"
 
+	"github.com/telekom/controlplane/common/pkg/changeset"
 	cconfig "github.com/telekom/controlplane/common/pkg/config"
 	cc "github.com/telekom/controlplane/common/pkg/controller"
 	commontypes "github.com/telekom/controlplane/common/pkg/types"
@@ -33,6 +35,7 @@ type InstanceReconciler struct {
 	Scheme         *runtime.Scheme
 	Recorder       record.EventRecorder
 	ServiceFactory service.Factory
+	MigrationGate  *changeset.Gate
 
 	cc.Controller[*sftpv1.Instance]
 }
@@ -54,6 +57,7 @@ func (r *InstanceReconciler) SetupWithManager(mgr ctrl.Manager) error {
 	if err != nil {
 		return fmt.Errorf("creating instance handler: %w", err)
 	}
+	instanceHandler.Gate = r.MigrationGate
 	r.Recorder = mgr.GetEventRecorderFor("instance-controller")
 
 	r.Controller = cc.NewController(instanceHandler, r.Client, r.Recorder)
@@ -62,7 +66,7 @@ func (r *InstanceReconciler) SetupWithManager(mgr ctrl.Manager) error {
 		For(&sftpv1.Instance{}).
 		Watches(&sftpv1.SFTPServiceConfig{},
 			handler.EnqueueRequestsFromMapFunc(r.MapSFTPServiceConfigToInstance),
-			builder.WithPredicates(predicate.ResourceVersionChangedPredicate{}),
+			builder.WithPredicates(cc.Count("instance", cc.RoleWatches, predicate.ResourceVersionChangedPredicate{}, cc.SkipInitialListPredicate{})),
 		).
 		WithOptions(controller.Options{
 			MaxConcurrentReconciles: cconfig.MaxConcurrentReconciles,
@@ -77,11 +81,18 @@ func (r *InstanceReconciler) MapSFTPServiceConfigToInstance(ctx context.Context,
 		return nil
 	}
 
+	environment := sftpServiceConfig.Labels[cconfig.EnvironmentLabelKey]
+	if environment == "" {
+		log.FromContext(ctx).V(1).Info("SFTPServiceConfig has no environment label", "sftpServiceConfig", client.ObjectKeyFromObject(sftpServiceConfig))
+		return nil
+	}
+
 	list := &sftpv1.InstanceList{}
-	err := r.List(ctx, list, client.MatchingFields{
+	err := r.List(ctx, list, client.MatchingLabels{cconfig.EnvironmentLabelKey: environment}, client.MatchingFields{
 		sftpv1.IndexFieldSpecSFTPServiceConfigRef: commontypes.ObjectRefFromObject(sftpServiceConfig).String(),
 	})
 	if err != nil {
+		log.FromContext(ctx).Error(err, "Failed to list Instances for SFTPServiceConfig", "sftpServiceConfig", client.ObjectKeyFromObject(sftpServiceConfig))
 		return nil
 	}
 
