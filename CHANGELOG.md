@@ -1,3 +1,15 @@
+# [0.54.0](https://github.com/telekom/controlplane/compare/v0.53.0...v0.54.0) (2026-12-10)
+
+
+### Bug Fixes
+
+* **admin:** serve identity routes without preset base path ([#938](https://github.com/telekom/controlplane/issues/938)) ([55925b8](https://github.com/telekom/controlplane/commit/55925b8c119f8a7fd5c27cb9bf399a240fcac9ae))
+
+
+### Features
+
+* **sftp:** add migration approval mode ([#935](https://github.com/telekom/controlplane/issues/935)) ([4bf4eb5](https://github.com/telekom/controlplane/commit/4bf4eb534ec00716bccb5170710afe581daf9818))
+
 # [0.53.0](https://github.com/telekom/controlplane/compare/v0.52.1...v0.53.0) (2026-12-09)
 
 
