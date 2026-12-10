@@ -71,7 +71,7 @@ func (h *InstanceHandler) CreateOrUpdate(ctx context.Context, obj *sftpv1.Instan
 			Config string
 			User   service.RoverSftpUserModel
 		}{obj.Spec.SFTPServiceConfigRef.String(), sftpUser}
-		err = migration.Run(ctx, h.Gate, obj, "sftp-user", "create-or-update-user", request, func(ctx context.Context) error {
+		err = migration.Run(ctx, h.Gate, obj, "sftp-user", migration.CreateOrUpdateUser, request, func(ctx context.Context) error {
 			obj.SetCondition(condition.NewProcessingCondition("Provisioning", "Instance is being provided"))
 			if applyErr := sftpService.CreateOrUpdateSFTPUser(ctx, sftpUser); applyErr != nil {
 				return fmt.Errorf("creating or updating SFTP user %q: %w", obj.Name, applyErr)
@@ -101,7 +101,7 @@ func (h *InstanceHandler) Delete(ctx context.Context, obj *sftpv1.Instance) erro
 		Config string
 		User   string
 	}{obj.Spec.SFTPServiceConfigRef.String(), obj.Name}
-	return migration.Run(ctx, h.Gate, obj, "sftp-user", "delete-user", request, func(ctx context.Context) error {
+	return migration.Run(ctx, h.Gate, obj, "sftp-user", migration.DeleteUser, request, func(ctx context.Context) error {
 		err := sftpService.DeleteSFTPUser(ctx, obj.Name)
 		if err != nil && !errors.Is(err, service.ErrNotFound) {
 			return fmt.Errorf("deleting SFTP user %q: %w", obj.Name, err)

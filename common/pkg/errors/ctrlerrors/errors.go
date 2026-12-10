@@ -24,9 +24,6 @@ type BlockedError interface {
 	IsBlocked() bool
 }
 
-// ErrMigrationApprovalRequired identifies a blocked operation awaiting migration approval.
-var ErrMigrationApprovalRequired = errors.New("migration approval required")
-
 type RetryableError interface {
 	error
 	IsRetryable() bool

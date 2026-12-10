@@ -40,7 +40,7 @@ var _ = Describe("SFTP operation approval", func() {
 	It("records and applies without approval when disabled", func() {
 		gate, err := changeset.New(changeset.Options{Operator: "sftp", Mode: changeset.ModeOff}, changeset.Config{})
 		Expect(err).NotTo(HaveOccurred())
-		err = Run(ctx, gate, obj, "sftp-user", "create-or-update-user", "request", func(context.Context) error {
+		err = Run(ctx, gate, obj, "sftp-user", CreateOrUpdateUser, "request", func(context.Context) error {
 			calls++
 			return nil
 		})
@@ -50,7 +50,7 @@ var _ = Describe("SFTP operation approval", func() {
 		Expect(obj.Status.Migration).To(BeNil())
 	})
 
-	DescribeTable("blocks until the current intent is approved", func(mode changeset.Mode, operation string) {
+	DescribeTable("blocks until the current intent is approved", func(mode changeset.Mode, operation Operation, recorded string) {
 		gate, err := changeset.New(changeset.Options{Operator: "sftp", Mode: mode}, changeset.Config{})
 		Expect(err).NotTo(HaveOccurred())
 		run := func(request string) error {
@@ -63,9 +63,12 @@ var _ = Describe("SFTP operation approval", func() {
 		err = run("sensitive-request")
 		var blocked ctrlerrors.BlockedError
 		Expect(errors.As(err, &blocked)).To(BeTrue())
-		Expect(errors.Is(err, ctrlerrors.ErrMigrationApprovalRequired)).To(BeTrue())
+		var migrationBlocked changeset.MigrationBlockedError
+		Expect(errors.As(err, &migrationBlocked)).To(BeTrue())
 		Expect(calls).To(BeZero())
 		Expect(obj.Status.Migration).NotTo(BeNil())
+		Expect(obj.Status.Migration.Changes).To(HaveLen(1))
+		Expect(obj.Status.Migration.Changes[0].Operation).To(Equal(recorded))
 		originalHash := obj.Status.Migration.Hash
 		status, err := json.Marshal(obj.Status)
 		Expect(err).NotTo(HaveOccurred())
@@ -81,16 +84,16 @@ var _ = Describe("SFTP operation approval", func() {
 		Expect(obj.Status.Migration).To(BeNil())
 		Expect(obj.Status.LastAppliedChanges).NotTo(BeNil())
 	},
-		Entry("on write", changeset.ModeOn, "create-or-update-user"),
-		Entry("strict write", changeset.ModeStrict, "update-public-keys"),
-		Entry("on delete", changeset.ModeOn, "delete-user"),
-		Entry("strict cleanup", changeset.ModeStrict, "clear-public-keys"),
+		Entry("on write", changeset.ModeOn, CreateOrUpdateUser, "update"),
+		Entry("strict write", changeset.ModeStrict, UpdatePublicKeys, "update"),
+		Entry("on delete", changeset.ModeOn, DeleteUser, "delete"),
+		Entry("strict cleanup", changeset.ModeStrict, ClearPublicKeys, "update"),
 	)
 
 	It("does not record failed operations as applied", func() {
 		gate, err := changeset.New(changeset.Options{Operator: "sftp", Mode: changeset.ModeOff}, changeset.Config{})
 		Expect(err).NotTo(HaveOccurred())
-		err = Run(ctx, gate, obj, "sftp-user", "delete-user", "request", func(context.Context) error {
+		err = Run(ctx, gate, obj, "sftp-user", DeleteUser, "request", func(context.Context) error {
 			return errors.New("backend failed")
 		})
 		Expect(err).To(MatchError("backend failed"))
@@ -100,10 +103,11 @@ var _ = Describe("SFTP operation approval", func() {
 	It("does not classify a blocked backend error as an approval block", func() {
 		gate, err := changeset.New(changeset.Options{Operator: "sftp", Mode: changeset.ModeOff}, changeset.Config{})
 		Expect(err).NotTo(HaveOccurred())
-		err = Run(ctx, gate, obj, "sftp-user", "delete-user", "request", func(context.Context) error {
+		err = Run(ctx, gate, obj, "sftp-user", DeleteUser, "request", func(context.Context) error {
 			return ctrlerrors.BlockedErrorf("backend blocked")
 		})
 		Expect(err).To(MatchError("backend blocked"))
-		Expect(errors.Is(err, ctrlerrors.ErrMigrationApprovalRequired)).To(BeFalse())
+		var migrationBlocked changeset.MigrationBlockedError
+		Expect(errors.As(err, &migrationBlocked)).To(BeFalse())
 	})
 })

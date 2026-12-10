@@ -9,15 +9,26 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
-	"errors"
 	"fmt"
 
 	"github.com/telekom/controlplane/common/pkg/changeset"
-	"github.com/telekom/controlplane/common/pkg/errors/ctrlerrors"
+)
+
+// Operation is a backend operation of the SFTP service. Delete selects how the gate records it.
+type Operation struct {
+	Name   string
+	Delete bool
+}
+
+var (
+	CreateOrUpdateUser = Operation{Name: "create-or-update-user"}
+	DeleteUser         = Operation{Name: "delete-user", Delete: true}
+	UpdatePublicKeys   = Operation{Name: "update-public-keys"}
+	ClearPublicKeys    = Operation{Name: "clear-public-keys"}
 )
 
 // Run records an opaque intent because SFTP cannot read the current backend state.
-func Run[T changeset.Object[T]](ctx context.Context, gate *changeset.Gate, obj T, kind, operation string, request any, apply func(context.Context) error) error {
+func Run[T changeset.Object[T]](ctx context.Context, gate *changeset.Gate, obj T, kind string, operation Operation, request any, apply func(context.Context) error) error {
 	if gate == nil {
 		return apply(ctx)
 	}
@@ -29,19 +40,18 @@ func Run[T changeset.Object[T]](ctx context.Context, gate *changeset.Gate, obj T
 		Generation int64
 		Operation  string
 		Request    any
-	}{string(obj.GetUID()), obj.GetNamespace(), obj.GetName(), obj.GetGeneration(), operation, request})
+	}{string(obj.GetUID()), obj.GetNamespace(), obj.GetName(), obj.GetGeneration(), operation.Name, request})
 	if err != nil {
 		return fmt.Errorf("encoding SFTP operation intent: %w", err)
 	}
 	digest := sha256.Sum256(input)
-	intent := map[string]string{"operation": operation, "fingerprint": hex.EncodeToString(digest[:])}
+	intent := map[string]string{"operation": operation.Name, "fingerprint": hex.EncodeToString(digest[:])}
 	ref := changeset.Ref{Kind: kind, Name: obj.GetNamespace() + "/" + obj.GetName()}
 
-	applying := false
-	err = changeset.Run(ctx, gate, obj, kind, func(ctx context.Context, _ T) error {
+	return changeset.Run(ctx, gate, obj, kind, func(ctx context.Context, _ T) error {
 		var allowed bool
 		var checkErr error
-		if operation == "delete-user" {
+		if operation.Delete {
 			allowed, checkErr = gate.CheckDelete(ctx, ref, intent)
 		} else {
 			allowed, checkErr = gate.CheckWrite(ctx, ref, intent, nil, true)
@@ -49,12 +59,6 @@ func Run[T changeset.Object[T]](ctx context.Context, gate *changeset.Gate, obj T
 		if checkErr != nil || !allowed {
 			return checkErr
 		}
-		applying = true
 		return apply(ctx)
 	})
-	var blocked ctrlerrors.BlockedError
-	if !applying && errors.As(err, &blocked) && blocked.IsBlocked() {
-		return fmt.Errorf("%w: %w", ctrlerrors.ErrMigrationApprovalRequired, err)
-	}
-	return err
 }

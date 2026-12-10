@@ -81,7 +81,7 @@ func (h *UserHandler) CreateOrUpdate(ctx context.Context, obj *sftpv1.User) erro
 		ClientID string
 		Keys     service.ClientPublicKeyMap
 	}{instance.Spec.SFTPServiceConfigRef.String(), instance.Name, userClientID(obj), sshPublicKeys}
-	err = migration.Run(ctx, h.Gate, obj, "sftp-public-keys", "update-public-keys", request, func(ctx context.Context) error {
+	err = migration.Run(ctx, h.Gate, obj, "sftp-public-keys", migration.UpdatePublicKeys, request, func(ctx context.Context) error {
 		obj.SetCondition(condition.NewProcessingCondition("UpdatingPublicKeys", "Updating SSH public keys in external service"))
 		if applyErr := sftpService.UpdatePublicKeysForSFTPUser(ctx, instance.Name, userClientID(obj), sshPublicKeys); applyErr != nil {
 			return fmt.Errorf("updating public keys for User %q on SFTP user %q: %w", obj.Name, instance.Name, applyErr)
@@ -128,7 +128,7 @@ func (h *UserHandler) Delete(ctx context.Context, obj *sftpv1.User) error {
 		Instance string
 		ClientID string
 	}{instance.Spec.SFTPServiceConfigRef.String(), instance.Name, clientID}
-	return migration.Run(ctx, h.Gate, obj, "sftp-public-keys", "clear-public-keys", request, func(ctx context.Context) error {
+	return migration.Run(ctx, h.Gate, obj, "sftp-public-keys", migration.ClearPublicKeys, request, func(ctx context.Context) error {
 		err := sftpService.UpdatePublicKeysForSFTPUser(ctx, instance.Name, clientID, getRoverPublicKeys(nil, instance.Name, clientID))
 		if err != nil && !errors.Is(err, service.ErrNotFound) {
 			return fmt.Errorf("removing public keys for User %q on SFTP user %q: %w", obj.Name, instance.Name, err)

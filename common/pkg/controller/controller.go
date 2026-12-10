@@ -306,9 +306,6 @@ func EnsureNotReadyOnError(_ context.Context, _ client.Client, obj common_types.
 	if err == nil || apierrors.IsConflict(err) {
 		return false
 	}
-	if errors.Is(err, ctrlerrors.ErrMigrationApprovalRequired) {
-		return obj.SetCondition(condition.NewReadyCondition(condition.ReasonMigrationBlocked, err.Error()))
-	}
 	ready := meta.FindStatusCondition(obj.GetConditions(), condition.ConditionTypeReady)
 	notReady := ready != nil && ready.Status == metav1.ConditionFalse
 	if notReady && ready.Reason != condition.ReasonError && ready.Reason != condition.ReasonBlocked {
