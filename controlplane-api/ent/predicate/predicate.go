@@ -60,6 +60,9 @@ type Group func(*sql.Selector)
 // Listener is the predicate function for listener builders.
 type Listener func(*sql.Selector)
 
+// ListenerDelivery is the predicate function for listenerdelivery builders.
+type ListenerDelivery func(*sql.Selector)
+
 // McpServer is the predicate function for mcpserver builders.
 type McpServer func(*sql.Selector)
 

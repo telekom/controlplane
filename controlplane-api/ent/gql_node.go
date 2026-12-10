@@ -34,6 +34,7 @@ import (
 	"github.com/telekom/controlplane/controlplane-api/ent/filetype"
 	"github.com/telekom/controlplane/controlplane-api/ent/group"
 	"github.com/telekom/controlplane/controlplane-api/ent/listener"
+	"github.com/telekom/controlplane/controlplane-api/ent/listenerdelivery"
 	"github.com/telekom/controlplane/controlplane-api/ent/mcpserver"
 	"github.com/telekom/controlplane/controlplane-api/ent/member"
 	"github.com/telekom/controlplane/controlplane-api/ent/permissionset"
@@ -131,6 +132,11 @@ var listenerImplementors = []string{"Listener", "Node"}
 
 // IsNode implements the Node interface check for GQLGen.
 func (*Listener) IsNode() {}
+
+var listenerdeliveryImplementors = []string{"ListenerDelivery", "Node"}
+
+// IsNode implements the Node interface check for GQLGen.
+func (*ListenerDelivery) IsNode() {}
 
 var mcpserverImplementors = []string{"McpServer", "Node"}
 
@@ -364,6 +370,15 @@ func (c *Client) noder(ctx context.Context, table string, id int) (Noder, error)
 			Where(listener.ID(id))
 		if fc := graphql.GetFieldContext(ctx); fc != nil {
 			if err := query.collectField(ctx, true, graphql.GetOperationContext(ctx), fc.Field, nil, listenerImplementors...); err != nil {
+				return nil, err
+			}
+		}
+		return query.Only(ctx)
+	case listenerdelivery.Table:
+		query := c.ListenerDelivery.Query().
+			Where(listenerdelivery.ID(id))
+		if fc := graphql.GetFieldContext(ctx); fc != nil {
+			if err := query.collectField(ctx, true, graphql.GetOperationContext(ctx), fc.Field, nil, listenerdeliveryImplementors...); err != nil {
 				return nil, err
 			}
 		}
@@ -746,6 +761,22 @@ func (c *Client) noders(ctx context.Context, table string, ids []int) ([]Noder, 
 		query := c.Listener.Query().
 			Where(listener.IDIn(ids...))
 		query, err := query.CollectFields(ctx, listenerImplementors...)
+		if err != nil {
+			return nil, err
+		}
+		nodes, err := query.All(ctx)
+		if err != nil {
+			return nil, err
+		}
+		for _, node := range nodes {
+			for _, noder := range idmap[node.ID] {
+				*noder = node
+			}
+		}
+	case listenerdelivery.Table:
+		query := c.ListenerDelivery.Query().
+			Where(listenerdelivery.IDIn(ids...))
+		query, err := query.CollectFields(ctx, listenerdeliveryImplementors...)
 		if err != nil {
 			return nil, err
 		}

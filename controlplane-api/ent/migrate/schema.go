@@ -964,6 +964,38 @@ var (
 			},
 		},
 	}
+	// ListenerDeliveriesColumns holds the columns for the "listener_deliveries" table.
+	ListenerDeliveriesColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt, Increment: true},
+		{Name: "namespace", Type: field.TypeString, Size: 2147483647},
+		{Name: "name", Type: field.TypeString, Size: 2147483647},
+		{Name: "environment", Type: field.TypeString, Nullable: true, Size: 2147483647},
+		{Name: "delivery_type", Type: field.TypeEnum, Enums: []string{"CALLBACK", "SERVER_SENT_EVENT"}},
+		{Name: "callback_url", Type: field.TypeString, Nullable: true, Size: 2147483647},
+		{Name: "sse_url", Type: field.TypeString, Nullable: true, Size: 2147483647},
+		{Name: "application_listener_delivery", Type: field.TypeInt, Unique: true},
+	}
+	// ListenerDeliveriesTable holds the schema information for the "listener_deliveries" table.
+	ListenerDeliveriesTable = &schema.Table{
+		Name:       "listener_deliveries",
+		Columns:    ListenerDeliveriesColumns,
+		PrimaryKey: []*schema.Column{ListenerDeliveriesColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "listener_deliveries_applications_listener_delivery",
+				Columns:    []*schema.Column{ListenerDeliveriesColumns[7]},
+				RefColumns: []*schema.Column{ApplicationsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "listenerdelivery_namespace_name",
+				Unique:  true,
+				Columns: []*schema.Column{ListenerDeliveriesColumns[1], ListenerDeliveriesColumns[2]},
+			},
+		},
+	}
 	// McpServersColumns holds the columns for the "mcp_servers" table.
 	McpServersColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt, Increment: true},
@@ -1152,6 +1184,7 @@ var (
 		FileTypesTable,
 		GroupsTable,
 		ListenersTable,
+		ListenerDeliveriesTable,
 		McpServersTable,
 		MembersTable,
 		PermissionSetsTable,
@@ -1199,6 +1232,7 @@ func init() {
 	ListenersTable.ForeignKeys[0].RefTable = APIExposuresTable
 	ListenersTable.ForeignKeys[1].RefTable = APISubscriptionsTable
 	ListenersTable.ForeignKeys[2].RefTable = ApplicationsTable
+	ListenerDeliveriesTable.ForeignKeys[0].RefTable = ApplicationsTable
 	McpServersTable.ForeignKeys[0].RefTable = TeamsTable
 	MembersTable.ForeignKeys[0].RefTable = TeamsTable
 	PermissionSetsTable.ForeignKeys[0].RefTable = ApplicationsTable

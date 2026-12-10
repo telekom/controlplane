@@ -25,6 +25,7 @@ import (
 	"github.com/telekom/controlplane/controlplane-api/ent/fileexposure"
 	"github.com/telekom/controlplane/controlplane-api/ent/filesubscription"
 	"github.com/telekom/controlplane/controlplane-api/ent/listener"
+	"github.com/telekom/controlplane/controlplane-api/ent/listenerdelivery"
 	"github.com/telekom/controlplane/controlplane-api/ent/permissionset"
 	"github.com/telekom/controlplane/controlplane-api/ent/predicate"
 	"github.com/telekom/controlplane/controlplane-api/ent/team"
@@ -527,6 +528,25 @@ func (_u *ApplicationUpdate) SetPermissionSet(v *PermissionSet) *ApplicationUpda
 	return _u.SetPermissionSetID(v.ID)
 }
 
+// SetListenerDeliveryID sets the "listener_delivery" edge to the ListenerDelivery entity by ID.
+func (_u *ApplicationUpdate) SetListenerDeliveryID(id int) *ApplicationUpdate {
+	_u.mutation.SetListenerDeliveryID(id)
+	return _u
+}
+
+// SetNillableListenerDeliveryID sets the "listener_delivery" edge to the ListenerDelivery entity by ID if the given value is not nil.
+func (_u *ApplicationUpdate) SetNillableListenerDeliveryID(id *int) *ApplicationUpdate {
+	if id != nil {
+		_u = _u.SetListenerDeliveryID(*id)
+	}
+	return _u
+}
+
+// SetListenerDelivery sets the "listener_delivery" edge to the ListenerDelivery entity.
+func (_u *ApplicationUpdate) SetListenerDelivery(v *ListenerDelivery) *ApplicationUpdate {
+	return _u.SetListenerDeliveryID(v.ID)
+}
+
 // Mutation returns the ApplicationMutation object of the builder.
 func (_u *ApplicationUpdate) Mutation() *ApplicationMutation {
 	return _u.mutation
@@ -736,6 +756,12 @@ func (_u *ApplicationUpdate) RemoveListeners(v ...*Listener) *ApplicationUpdate 
 // ClearPermissionSet clears the "permission_set" edge to the PermissionSet entity.
 func (_u *ApplicationUpdate) ClearPermissionSet() *ApplicationUpdate {
 	_u.mutation.ClearPermissionSet()
+	return _u
+}
+
+// ClearListenerDelivery clears the "listener_delivery" edge to the ListenerDelivery entity.
+func (_u *ApplicationUpdate) ClearListenerDelivery() *ApplicationUpdate {
+	_u.mutation.ClearListenerDelivery()
 	return _u
 }
 
@@ -1431,6 +1457,35 @@ func (_u *ApplicationUpdate) sqlSave(ctx context.Context) (_node int, err error)
 		}
 		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
+	if _u.mutation.ListenerDeliveryCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2O,
+			Inverse: false,
+			Table:   application.ListenerDeliveryTable,
+			Columns: []string{application.ListenerDeliveryColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(listenerdelivery.FieldID, field.TypeInt),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.ListenerDeliveryIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2O,
+			Inverse: false,
+			Table:   application.ListenerDeliveryTable,
+			Columns: []string{application.ListenerDeliveryColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(listenerdelivery.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
 			err = &NotFoundError{application.Label}
@@ -1933,6 +1988,25 @@ func (_u *ApplicationUpdateOne) SetPermissionSet(v *PermissionSet) *ApplicationU
 	return _u.SetPermissionSetID(v.ID)
 }
 
+// SetListenerDeliveryID sets the "listener_delivery" edge to the ListenerDelivery entity by ID.
+func (_u *ApplicationUpdateOne) SetListenerDeliveryID(id int) *ApplicationUpdateOne {
+	_u.mutation.SetListenerDeliveryID(id)
+	return _u
+}
+
+// SetNillableListenerDeliveryID sets the "listener_delivery" edge to the ListenerDelivery entity by ID if the given value is not nil.
+func (_u *ApplicationUpdateOne) SetNillableListenerDeliveryID(id *int) *ApplicationUpdateOne {
+	if id != nil {
+		_u = _u.SetListenerDeliveryID(*id)
+	}
+	return _u
+}
+
+// SetListenerDelivery sets the "listener_delivery" edge to the ListenerDelivery entity.
+func (_u *ApplicationUpdateOne) SetListenerDelivery(v *ListenerDelivery) *ApplicationUpdateOne {
+	return _u.SetListenerDeliveryID(v.ID)
+}
+
 // Mutation returns the ApplicationMutation object of the builder.
 func (_u *ApplicationUpdateOne) Mutation() *ApplicationMutation {
 	return _u.mutation
@@ -2142,6 +2216,12 @@ func (_u *ApplicationUpdateOne) RemoveListeners(v ...*Listener) *ApplicationUpda
 // ClearPermissionSet clears the "permission_set" edge to the PermissionSet entity.
 func (_u *ApplicationUpdateOne) ClearPermissionSet() *ApplicationUpdateOne {
 	_u.mutation.ClearPermissionSet()
+	return _u
+}
+
+// ClearListenerDelivery clears the "listener_delivery" edge to the ListenerDelivery entity.
+func (_u *ApplicationUpdateOne) ClearListenerDelivery() *ApplicationUpdateOne {
+	_u.mutation.ClearListenerDelivery()
 	return _u
 }
 
@@ -2860,6 +2940,35 @@ func (_u *ApplicationUpdateOne) sqlSave(ctx context.Context) (_node *Application
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(permissionset.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.ListenerDeliveryCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2O,
+			Inverse: false,
+			Table:   application.ListenerDeliveryTable,
+			Columns: []string{application.ListenerDeliveryColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(listenerdelivery.FieldID, field.TypeInt),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.ListenerDeliveryIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2O,
+			Inverse: false,
+			Table:   application.ListenerDeliveryTable,
+			Columns: []string{application.ListenerDeliveryColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(listenerdelivery.FieldID, field.TypeInt),
 			},
 		}
 		for _, k := range nodes {

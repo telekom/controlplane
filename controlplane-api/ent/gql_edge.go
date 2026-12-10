@@ -303,6 +303,14 @@ func (_m *Application) PermissionSet(ctx context.Context) (*PermissionSet, error
 	return result, MaskNotFound(err)
 }
 
+func (_m *Application) ListenerDelivery(ctx context.Context) (*ListenerDelivery, error) {
+	result, err := _m.Edges.ListenerDeliveryOrErr()
+	if IsNotLoaded(err) {
+		result, err = _m.QueryListenerDelivery().Only(ctx)
+	}
+	return result, MaskNotFound(err)
+}
+
 func (_m *EventExposure) Owner(ctx context.Context) (*Application, error) {
 	result, err := _m.Edges.OwnerOrErr()
 	if IsNotLoaded(err) {

@@ -31,6 +31,7 @@ import (
 	"github.com/telekom/controlplane/controlplane-api/ent/filetype"
 	"github.com/telekom/controlplane/controlplane-api/ent/group"
 	"github.com/telekom/controlplane/controlplane-api/ent/listener"
+	"github.com/telekom/controlplane/controlplane-api/ent/listenerdelivery"
 	"github.com/telekom/controlplane/controlplane-api/ent/mcpserver"
 	"github.com/telekom/controlplane/controlplane-api/ent/member"
 	"github.com/telekom/controlplane/controlplane-api/ent/permissionset"
@@ -66,6 +67,7 @@ const (
 	TypeFileType            = "FileType"
 	TypeGroup               = "Group"
 	TypeListener            = "Listener"
+	TypeListenerDelivery    = "ListenerDelivery"
 	TypeMcpServer           = "McpServer"
 	TypeMember              = "Member"
 	TypePermissionSet       = "PermissionSet"
@@ -9076,6 +9078,8 @@ type ApplicationMutation struct {
 	clearedlisteners             bool
 	permission_set               *int
 	clearedpermission_set        bool
+	listener_delivery            *int
+	clearedlistener_delivery     bool
 	done                         bool
 	oldValue                     func(context.Context) (*Application, error)
 	predicates                   []predicate.Application
@@ -10615,6 +10619,45 @@ func (m *ApplicationMutation) ResetPermissionSet() {
 	m.clearedpermission_set = false
 }
 
+// SetListenerDeliveryID sets the "listener_delivery" edge to the ListenerDelivery entity by id.
+func (m *ApplicationMutation) SetListenerDeliveryID(id int) {
+	m.listener_delivery = &id
+}
+
+// ClearListenerDelivery clears the "listener_delivery" edge to the ListenerDelivery entity.
+func (m *ApplicationMutation) ClearListenerDelivery() {
+	m.clearedlistener_delivery = true
+}
+
+// ListenerDeliveryCleared reports if the "listener_delivery" edge to the ListenerDelivery entity was cleared.
+func (m *ApplicationMutation) ListenerDeliveryCleared() bool {
+	return m.clearedlistener_delivery
+}
+
+// ListenerDeliveryID returns the "listener_delivery" edge ID in the mutation.
+func (m *ApplicationMutation) ListenerDeliveryID() (id int, exists bool) {
+	if m.listener_delivery != nil {
+		return *m.listener_delivery, true
+	}
+	return
+}
+
+// ListenerDeliveryIDs returns the "listener_delivery" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// ListenerDeliveryID instead. It exists only for internal usage by the builders.
+func (m *ApplicationMutation) ListenerDeliveryIDs() (ids []int) {
+	if id := m.listener_delivery; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetListenerDelivery resets all changes to the "listener_delivery" edge.
+func (m *ApplicationMutation) ResetListenerDelivery() {
+	m.listener_delivery = nil
+	m.clearedlistener_delivery = false
+}
+
 // Where appends a list predicates to the ApplicationMutation builder.
 func (m *ApplicationMutation) Where(ps ...predicate.Application) {
 	m.predicates = append(m.predicates, ps...)
@@ -11118,7 +11161,7 @@ func (m *ApplicationMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *ApplicationMutation) AddedEdges() []string {
-	edges := make([]string, 0, 12)
+	edges := make([]string, 0, 13)
 	if m.zone != nil {
 		edges = append(edges, application.EdgeZone)
 	}
@@ -11154,6 +11197,9 @@ func (m *ApplicationMutation) AddedEdges() []string {
 	}
 	if m.permission_set != nil {
 		edges = append(edges, application.EdgePermissionSet)
+	}
+	if m.listener_delivery != nil {
+		edges = append(edges, application.EdgeListenerDelivery)
 	}
 	return edges
 }
@@ -11228,13 +11274,17 @@ func (m *ApplicationMutation) AddedIDs(name string) []ent.Value {
 		if id := m.permission_set; id != nil {
 			return []ent.Value{*id}
 		}
+	case application.EdgeListenerDelivery:
+		if id := m.listener_delivery; id != nil {
+			return []ent.Value{*id}
+		}
 	}
 	return nil
 }
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *ApplicationMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 12)
+	edges := make([]string, 0, 13)
 	if m.removedexposed_apis != nil {
 		edges = append(edges, application.EdgeExposedApis)
 	}
@@ -11329,7 +11379,7 @@ func (m *ApplicationMutation) RemovedIDs(name string) []ent.Value {
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *ApplicationMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 12)
+	edges := make([]string, 0, 13)
 	if m.clearedzone {
 		edges = append(edges, application.EdgeZone)
 	}
@@ -11366,6 +11416,9 @@ func (m *ApplicationMutation) ClearedEdges() []string {
 	if m.clearedpermission_set {
 		edges = append(edges, application.EdgePermissionSet)
 	}
+	if m.clearedlistener_delivery {
+		edges = append(edges, application.EdgeListenerDelivery)
+	}
 	return edges
 }
 
@@ -11397,6 +11450,8 @@ func (m *ApplicationMutation) EdgeCleared(name string) bool {
 		return m.clearedlisteners
 	case application.EdgePermissionSet:
 		return m.clearedpermission_set
+	case application.EdgeListenerDelivery:
+		return m.clearedlistener_delivery
 	}
 	return false
 }
@@ -11413,6 +11468,9 @@ func (m *ApplicationMutation) ClearEdge(name string) error {
 		return nil
 	case application.EdgePermissionSet:
 		m.ClearPermissionSet()
+		return nil
+	case application.EdgeListenerDelivery:
+		m.ClearListenerDelivery()
 		return nil
 	}
 	return fmt.Errorf("unknown Application unique edge %s", name)
@@ -11457,6 +11515,9 @@ func (m *ApplicationMutation) ResetEdge(name string) error {
 		return nil
 	case application.EdgePermissionSet:
 		m.ResetPermissionSet()
+		return nil
+	case application.EdgeListenerDelivery:
+		m.ResetListenerDelivery()
 		return nil
 	}
 	return fmt.Errorf("unknown Application edge %s", name)
@@ -24654,6 +24715,729 @@ func (m *ListenerMutation) ResetEdge(name string) error {
 		return nil
 	}
 	return fmt.Errorf("unknown Listener edge %s", name)
+}
+
+// ListenerDeliveryMutation represents an operation that mutates the ListenerDelivery nodes in the graph.
+type ListenerDeliveryMutation struct {
+	config
+	op                 Op
+	typ                string
+	id                 *int
+	namespace          *string
+	name               *string
+	environment        *string
+	delivery_type      *listenerdelivery.DeliveryType
+	callback_url       *string
+	sse_url            *string
+	clearedFields      map[string]struct{}
+	application        *int
+	clearedapplication bool
+	done               bool
+	oldValue           func(context.Context) (*ListenerDelivery, error)
+	predicates         []predicate.ListenerDelivery
+}
+
+var _ ent.Mutation = (*ListenerDeliveryMutation)(nil)
+
+// listenerdeliveryOption allows management of the mutation configuration using functional options.
+type listenerdeliveryOption func(*ListenerDeliveryMutation)
+
+// newListenerDeliveryMutation creates new mutation for the ListenerDelivery entity.
+func newListenerDeliveryMutation(c config, op Op, opts ...listenerdeliveryOption) *ListenerDeliveryMutation {
+	m := &ListenerDeliveryMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeListenerDelivery,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withListenerDeliveryID sets the ID field of the mutation.
+func withListenerDeliveryID(id int) listenerdeliveryOption {
+	return func(m *ListenerDeliveryMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *ListenerDelivery
+		)
+		m.oldValue = func(ctx context.Context) (*ListenerDelivery, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().ListenerDelivery.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withListenerDelivery sets the old ListenerDelivery of the mutation.
+func withListenerDelivery(node *ListenerDelivery) listenerdeliveryOption {
+	return func(m *ListenerDeliveryMutation) {
+		m.oldValue = func(context.Context) (*ListenerDelivery, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m ListenerDeliveryMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m ListenerDeliveryMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *ListenerDeliveryMutation) ID() (id int, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *ListenerDeliveryMutation) IDs(ctx context.Context) ([]int, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []int{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().ListenerDelivery.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetNamespace sets the "namespace" field.
+func (m *ListenerDeliveryMutation) SetNamespace(s string) {
+	m.namespace = &s
+}
+
+// Namespace returns the value of the "namespace" field in the mutation.
+func (m *ListenerDeliveryMutation) Namespace() (r string, exists bool) {
+	v := m.namespace
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldNamespace returns the old "namespace" field's value of the ListenerDelivery entity.
+// If the ListenerDelivery object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ListenerDeliveryMutation) OldNamespace(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldNamespace is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldNamespace requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldNamespace: %w", err)
+	}
+	return oldValue.Namespace, nil
+}
+
+// ResetNamespace resets all changes to the "namespace" field.
+func (m *ListenerDeliveryMutation) ResetNamespace() {
+	m.namespace = nil
+}
+
+// SetName sets the "name" field.
+func (m *ListenerDeliveryMutation) SetName(s string) {
+	m.name = &s
+}
+
+// Name returns the value of the "name" field in the mutation.
+func (m *ListenerDeliveryMutation) Name() (r string, exists bool) {
+	v := m.name
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldName returns the old "name" field's value of the ListenerDelivery entity.
+// If the ListenerDelivery object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ListenerDeliveryMutation) OldName(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldName is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldName requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldName: %w", err)
+	}
+	return oldValue.Name, nil
+}
+
+// ResetName resets all changes to the "name" field.
+func (m *ListenerDeliveryMutation) ResetName() {
+	m.name = nil
+}
+
+// SetEnvironment sets the "environment" field.
+func (m *ListenerDeliveryMutation) SetEnvironment(s string) {
+	m.environment = &s
+}
+
+// Environment returns the value of the "environment" field in the mutation.
+func (m *ListenerDeliveryMutation) Environment() (r string, exists bool) {
+	v := m.environment
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldEnvironment returns the old "environment" field's value of the ListenerDelivery entity.
+// If the ListenerDelivery object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ListenerDeliveryMutation) OldEnvironment(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldEnvironment is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldEnvironment requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldEnvironment: %w", err)
+	}
+	return oldValue.Environment, nil
+}
+
+// ClearEnvironment clears the value of the "environment" field.
+func (m *ListenerDeliveryMutation) ClearEnvironment() {
+	m.environment = nil
+	m.clearedFields[listenerdelivery.FieldEnvironment] = struct{}{}
+}
+
+// EnvironmentCleared returns if the "environment" field was cleared in this mutation.
+func (m *ListenerDeliveryMutation) EnvironmentCleared() bool {
+	_, ok := m.clearedFields[listenerdelivery.FieldEnvironment]
+	return ok
+}
+
+// ResetEnvironment resets all changes to the "environment" field.
+func (m *ListenerDeliveryMutation) ResetEnvironment() {
+	m.environment = nil
+	delete(m.clearedFields, listenerdelivery.FieldEnvironment)
+}
+
+// SetDeliveryType sets the "delivery_type" field.
+func (m *ListenerDeliveryMutation) SetDeliveryType(lt listenerdelivery.DeliveryType) {
+	m.delivery_type = &lt
+}
+
+// DeliveryType returns the value of the "delivery_type" field in the mutation.
+func (m *ListenerDeliveryMutation) DeliveryType() (r listenerdelivery.DeliveryType, exists bool) {
+	v := m.delivery_type
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDeliveryType returns the old "delivery_type" field's value of the ListenerDelivery entity.
+// If the ListenerDelivery object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ListenerDeliveryMutation) OldDeliveryType(ctx context.Context) (v listenerdelivery.DeliveryType, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDeliveryType is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDeliveryType requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDeliveryType: %w", err)
+	}
+	return oldValue.DeliveryType, nil
+}
+
+// ResetDeliveryType resets all changes to the "delivery_type" field.
+func (m *ListenerDeliveryMutation) ResetDeliveryType() {
+	m.delivery_type = nil
+}
+
+// SetCallbackURL sets the "callback_url" field.
+func (m *ListenerDeliveryMutation) SetCallbackURL(s string) {
+	m.callback_url = &s
+}
+
+// CallbackURL returns the value of the "callback_url" field in the mutation.
+func (m *ListenerDeliveryMutation) CallbackURL() (r string, exists bool) {
+	v := m.callback_url
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCallbackURL returns the old "callback_url" field's value of the ListenerDelivery entity.
+// If the ListenerDelivery object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ListenerDeliveryMutation) OldCallbackURL(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCallbackURL is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCallbackURL requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCallbackURL: %w", err)
+	}
+	return oldValue.CallbackURL, nil
+}
+
+// ClearCallbackURL clears the value of the "callback_url" field.
+func (m *ListenerDeliveryMutation) ClearCallbackURL() {
+	m.callback_url = nil
+	m.clearedFields[listenerdelivery.FieldCallbackURL] = struct{}{}
+}
+
+// CallbackURLCleared returns if the "callback_url" field was cleared in this mutation.
+func (m *ListenerDeliveryMutation) CallbackURLCleared() bool {
+	_, ok := m.clearedFields[listenerdelivery.FieldCallbackURL]
+	return ok
+}
+
+// ResetCallbackURL resets all changes to the "callback_url" field.
+func (m *ListenerDeliveryMutation) ResetCallbackURL() {
+	m.callback_url = nil
+	delete(m.clearedFields, listenerdelivery.FieldCallbackURL)
+}
+
+// SetSseURL sets the "sse_url" field.
+func (m *ListenerDeliveryMutation) SetSseURL(s string) {
+	m.sse_url = &s
+}
+
+// SseURL returns the value of the "sse_url" field in the mutation.
+func (m *ListenerDeliveryMutation) SseURL() (r string, exists bool) {
+	v := m.sse_url
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSseURL returns the old "sse_url" field's value of the ListenerDelivery entity.
+// If the ListenerDelivery object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ListenerDeliveryMutation) OldSseURL(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSseURL is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSseURL requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSseURL: %w", err)
+	}
+	return oldValue.SseURL, nil
+}
+
+// ClearSseURL clears the value of the "sse_url" field.
+func (m *ListenerDeliveryMutation) ClearSseURL() {
+	m.sse_url = nil
+	m.clearedFields[listenerdelivery.FieldSseURL] = struct{}{}
+}
+
+// SseURLCleared returns if the "sse_url" field was cleared in this mutation.
+func (m *ListenerDeliveryMutation) SseURLCleared() bool {
+	_, ok := m.clearedFields[listenerdelivery.FieldSseURL]
+	return ok
+}
+
+// ResetSseURL resets all changes to the "sse_url" field.
+func (m *ListenerDeliveryMutation) ResetSseURL() {
+	m.sse_url = nil
+	delete(m.clearedFields, listenerdelivery.FieldSseURL)
+}
+
+// SetApplicationID sets the "application" edge to the Application entity by id.
+func (m *ListenerDeliveryMutation) SetApplicationID(id int) {
+	m.application = &id
+}
+
+// ClearApplication clears the "application" edge to the Application entity.
+func (m *ListenerDeliveryMutation) ClearApplication() {
+	m.clearedapplication = true
+}
+
+// ApplicationCleared reports if the "application" edge to the Application entity was cleared.
+func (m *ListenerDeliveryMutation) ApplicationCleared() bool {
+	return m.clearedapplication
+}
+
+// ApplicationID returns the "application" edge ID in the mutation.
+func (m *ListenerDeliveryMutation) ApplicationID() (id int, exists bool) {
+	if m.application != nil {
+		return *m.application, true
+	}
+	return
+}
+
+// ApplicationIDs returns the "application" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// ApplicationID instead. It exists only for internal usage by the builders.
+func (m *ListenerDeliveryMutation) ApplicationIDs() (ids []int) {
+	if id := m.application; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetApplication resets all changes to the "application" edge.
+func (m *ListenerDeliveryMutation) ResetApplication() {
+	m.application = nil
+	m.clearedapplication = false
+}
+
+// Where appends a list predicates to the ListenerDeliveryMutation builder.
+func (m *ListenerDeliveryMutation) Where(ps ...predicate.ListenerDelivery) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the ListenerDeliveryMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *ListenerDeliveryMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.ListenerDelivery, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *ListenerDeliveryMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *ListenerDeliveryMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (ListenerDelivery).
+func (m *ListenerDeliveryMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *ListenerDeliveryMutation) Fields() []string {
+	fields := make([]string, 0, 6)
+	if m.namespace != nil {
+		fields = append(fields, listenerdelivery.FieldNamespace)
+	}
+	if m.name != nil {
+		fields = append(fields, listenerdelivery.FieldName)
+	}
+	if m.environment != nil {
+		fields = append(fields, listenerdelivery.FieldEnvironment)
+	}
+	if m.delivery_type != nil {
+		fields = append(fields, listenerdelivery.FieldDeliveryType)
+	}
+	if m.callback_url != nil {
+		fields = append(fields, listenerdelivery.FieldCallbackURL)
+	}
+	if m.sse_url != nil {
+		fields = append(fields, listenerdelivery.FieldSseURL)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *ListenerDeliveryMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case listenerdelivery.FieldNamespace:
+		return m.Namespace()
+	case listenerdelivery.FieldName:
+		return m.Name()
+	case listenerdelivery.FieldEnvironment:
+		return m.Environment()
+	case listenerdelivery.FieldDeliveryType:
+		return m.DeliveryType()
+	case listenerdelivery.FieldCallbackURL:
+		return m.CallbackURL()
+	case listenerdelivery.FieldSseURL:
+		return m.SseURL()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *ListenerDeliveryMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case listenerdelivery.FieldNamespace:
+		return m.OldNamespace(ctx)
+	case listenerdelivery.FieldName:
+		return m.OldName(ctx)
+	case listenerdelivery.FieldEnvironment:
+		return m.OldEnvironment(ctx)
+	case listenerdelivery.FieldDeliveryType:
+		return m.OldDeliveryType(ctx)
+	case listenerdelivery.FieldCallbackURL:
+		return m.OldCallbackURL(ctx)
+	case listenerdelivery.FieldSseURL:
+		return m.OldSseURL(ctx)
+	}
+	return nil, fmt.Errorf("unknown ListenerDelivery field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *ListenerDeliveryMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case listenerdelivery.FieldNamespace:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetNamespace(v)
+		return nil
+	case listenerdelivery.FieldName:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetName(v)
+		return nil
+	case listenerdelivery.FieldEnvironment:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetEnvironment(v)
+		return nil
+	case listenerdelivery.FieldDeliveryType:
+		v, ok := value.(listenerdelivery.DeliveryType)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDeliveryType(v)
+		return nil
+	case listenerdelivery.FieldCallbackURL:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCallbackURL(v)
+		return nil
+	case listenerdelivery.FieldSseURL:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSseURL(v)
+		return nil
+	}
+	return fmt.Errorf("unknown ListenerDelivery field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *ListenerDeliveryMutation) AddedFields() []string {
+	return nil
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *ListenerDeliveryMutation) AddedField(name string) (ent.Value, bool) {
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *ListenerDeliveryMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	}
+	return fmt.Errorf("unknown ListenerDelivery numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *ListenerDeliveryMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(listenerdelivery.FieldEnvironment) {
+		fields = append(fields, listenerdelivery.FieldEnvironment)
+	}
+	if m.FieldCleared(listenerdelivery.FieldCallbackURL) {
+		fields = append(fields, listenerdelivery.FieldCallbackURL)
+	}
+	if m.FieldCleared(listenerdelivery.FieldSseURL) {
+		fields = append(fields, listenerdelivery.FieldSseURL)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *ListenerDeliveryMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *ListenerDeliveryMutation) ClearField(name string) error {
+	switch name {
+	case listenerdelivery.FieldEnvironment:
+		m.ClearEnvironment()
+		return nil
+	case listenerdelivery.FieldCallbackURL:
+		m.ClearCallbackURL()
+		return nil
+	case listenerdelivery.FieldSseURL:
+		m.ClearSseURL()
+		return nil
+	}
+	return fmt.Errorf("unknown ListenerDelivery nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *ListenerDeliveryMutation) ResetField(name string) error {
+	switch name {
+	case listenerdelivery.FieldNamespace:
+		m.ResetNamespace()
+		return nil
+	case listenerdelivery.FieldName:
+		m.ResetName()
+		return nil
+	case listenerdelivery.FieldEnvironment:
+		m.ResetEnvironment()
+		return nil
+	case listenerdelivery.FieldDeliveryType:
+		m.ResetDeliveryType()
+		return nil
+	case listenerdelivery.FieldCallbackURL:
+		m.ResetCallbackURL()
+		return nil
+	case listenerdelivery.FieldSseURL:
+		m.ResetSseURL()
+		return nil
+	}
+	return fmt.Errorf("unknown ListenerDelivery field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *ListenerDeliveryMutation) AddedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.application != nil {
+		edges = append(edges, listenerdelivery.EdgeApplication)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *ListenerDeliveryMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case listenerdelivery.EdgeApplication:
+		if id := m.application; id != nil {
+			return []ent.Value{*id}
+		}
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *ListenerDeliveryMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 1)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *ListenerDeliveryMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *ListenerDeliveryMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.clearedapplication {
+		edges = append(edges, listenerdelivery.EdgeApplication)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *ListenerDeliveryMutation) EdgeCleared(name string) bool {
+	switch name {
+	case listenerdelivery.EdgeApplication:
+		return m.clearedapplication
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *ListenerDeliveryMutation) ClearEdge(name string) error {
+	switch name {
+	case listenerdelivery.EdgeApplication:
+		m.ClearApplication()
+		return nil
+	}
+	return fmt.Errorf("unknown ListenerDelivery unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *ListenerDeliveryMutation) ResetEdge(name string) error {
+	switch name {
+	case listenerdelivery.EdgeApplication:
+		m.ResetApplication()
+		return nil
+	}
+	return fmt.Errorf("unknown ListenerDelivery edge %s", name)
 }
 
 // McpServerMutation represents an operation that mutates the McpServer nodes in the graph.

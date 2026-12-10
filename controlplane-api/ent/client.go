@@ -35,6 +35,7 @@ import (
 	"github.com/telekom/controlplane/controlplane-api/ent/filetype"
 	"github.com/telekom/controlplane/controlplane-api/ent/group"
 	"github.com/telekom/controlplane/controlplane-api/ent/listener"
+	"github.com/telekom/controlplane/controlplane-api/ent/listenerdelivery"
 	"github.com/telekom/controlplane/controlplane-api/ent/mcpserver"
 	"github.com/telekom/controlplane/controlplane-api/ent/member"
 	"github.com/telekom/controlplane/controlplane-api/ent/permissionset"
@@ -81,6 +82,8 @@ type Client struct {
 	Group *GroupClient
 	// Listener is the client for interacting with the Listener builders.
 	Listener *ListenerClient
+	// ListenerDelivery is the client for interacting with the ListenerDelivery builders.
+	ListenerDelivery *ListenerDeliveryClient
 	// McpServer is the client for interacting with the McpServer builders.
 	McpServer *McpServerClient
 	// Member is the client for interacting with the Member builders.
@@ -121,6 +124,7 @@ func (c *Client) init() {
 	c.FileType = NewFileTypeClient(c.config)
 	c.Group = NewGroupClient(c.config)
 	c.Listener = NewListenerClient(c.config)
+	c.ListenerDelivery = NewListenerDeliveryClient(c.config)
 	c.McpServer = NewMcpServerClient(c.config)
 	c.Member = NewMemberClient(c.config)
 	c.PermissionSet = NewPermissionSetClient(c.config)
@@ -235,6 +239,7 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		FileType:            NewFileTypeClient(cfg),
 		Group:               NewGroupClient(cfg),
 		Listener:            NewListenerClient(cfg),
+		ListenerDelivery:    NewListenerDeliveryClient(cfg),
 		McpServer:           NewMcpServerClient(cfg),
 		Member:              NewMemberClient(cfg),
 		PermissionSet:       NewPermissionSetClient(cfg),
@@ -276,6 +281,7 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		FileType:            NewFileTypeClient(cfg),
 		Group:               NewGroupClient(cfg),
 		Listener:            NewListenerClient(cfg),
+		ListenerDelivery:    NewListenerDeliveryClient(cfg),
 		McpServer:           NewMcpServerClient(cfg),
 		Member:              NewMemberClient(cfg),
 		PermissionSet:       NewPermissionSetClient(cfg),
@@ -313,8 +319,8 @@ func (c *Client) Use(hooks ...Hook) {
 		c.AgentCard, c.AgenticExposure, c.AgenticSubscription, c.Api, c.ApiExposure,
 		c.ApiSubscription, c.Application, c.Approval, c.ApprovalRequest,
 		c.EventExposure, c.EventSubscription, c.EventType, c.FileExposure,
-		c.FileSubscription, c.FileType, c.Group, c.Listener, c.McpServer, c.Member,
-		c.PermissionSet, c.Team, c.Zone,
+		c.FileSubscription, c.FileType, c.Group, c.Listener, c.ListenerDelivery,
+		c.McpServer, c.Member, c.PermissionSet, c.Team, c.Zone,
 	} {
 		n.Use(hooks...)
 	}
@@ -327,8 +333,8 @@ func (c *Client) Intercept(interceptors ...Interceptor) {
 		c.AgentCard, c.AgenticExposure, c.AgenticSubscription, c.Api, c.ApiExposure,
 		c.ApiSubscription, c.Application, c.Approval, c.ApprovalRequest,
 		c.EventExposure, c.EventSubscription, c.EventType, c.FileExposure,
-		c.FileSubscription, c.FileType, c.Group, c.Listener, c.McpServer, c.Member,
-		c.PermissionSet, c.Team, c.Zone,
+		c.FileSubscription, c.FileType, c.Group, c.Listener, c.ListenerDelivery,
+		c.McpServer, c.Member, c.PermissionSet, c.Team, c.Zone,
 	} {
 		n.Intercept(interceptors...)
 	}
@@ -371,6 +377,8 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.Group.mutate(ctx, m)
 	case *ListenerMutation:
 		return c.Listener.mutate(ctx, m)
+	case *ListenerDeliveryMutation:
+		return c.ListenerDelivery.mutate(ctx, m)
 	case *McpServerMutation:
 		return c.McpServer.mutate(ctx, m)
 	case *MemberMutation:
@@ -1835,6 +1843,22 @@ func (c *ApplicationClient) QueryPermissionSet(_m *Application) *PermissionSetQu
 			sqlgraph.From(application.Table, application.FieldID, id),
 			sqlgraph.To(permissionset.Table, permissionset.FieldID),
 			sqlgraph.Edge(sqlgraph.O2O, false, application.PermissionSetTable, application.PermissionSetColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryListenerDelivery queries the listener_delivery edge of a Application.
+func (c *ApplicationClient) QueryListenerDelivery(_m *Application) *ListenerDeliveryQuery {
+	query := (&ListenerDeliveryClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(application.Table, application.FieldID, id),
+			sqlgraph.To(listenerdelivery.Table, listenerdelivery.FieldID),
+			sqlgraph.Edge(sqlgraph.O2O, false, application.ListenerDeliveryTable, application.ListenerDeliveryColumn),
 		)
 		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
 		return fromV, nil
@@ -3800,6 +3824,156 @@ func (c *ListenerClient) mutate(ctx context.Context, m *ListenerMutation) (Value
 	}
 }
 
+// ListenerDeliveryClient is a client for the ListenerDelivery schema.
+type ListenerDeliveryClient struct {
+	config
+}
+
+// NewListenerDeliveryClient returns a client for the ListenerDelivery from the given config.
+func NewListenerDeliveryClient(c config) *ListenerDeliveryClient {
+	return &ListenerDeliveryClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `listenerdelivery.Hooks(f(g(h())))`.
+func (c *ListenerDeliveryClient) Use(hooks ...Hook) {
+	c.hooks.ListenerDelivery = append(c.hooks.ListenerDelivery, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `listenerdelivery.Intercept(f(g(h())))`.
+func (c *ListenerDeliveryClient) Intercept(interceptors ...Interceptor) {
+	c.inters.ListenerDelivery = append(c.inters.ListenerDelivery, interceptors...)
+}
+
+// Create returns a builder for creating a ListenerDelivery entity.
+func (c *ListenerDeliveryClient) Create() *ListenerDeliveryCreate {
+	mutation := newListenerDeliveryMutation(c.config, OpCreate)
+	return &ListenerDeliveryCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of ListenerDelivery entities.
+func (c *ListenerDeliveryClient) CreateBulk(builders ...*ListenerDeliveryCreate) *ListenerDeliveryCreateBulk {
+	return &ListenerDeliveryCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *ListenerDeliveryClient) MapCreateBulk(slice any, setFunc func(*ListenerDeliveryCreate, int)) *ListenerDeliveryCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &ListenerDeliveryCreateBulk{err: fmt.Errorf("calling to ListenerDeliveryClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*ListenerDeliveryCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &ListenerDeliveryCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for ListenerDelivery.
+func (c *ListenerDeliveryClient) Update() *ListenerDeliveryUpdate {
+	mutation := newListenerDeliveryMutation(c.config, OpUpdate)
+	return &ListenerDeliveryUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *ListenerDeliveryClient) UpdateOne(_m *ListenerDelivery) *ListenerDeliveryUpdateOne {
+	mutation := newListenerDeliveryMutation(c.config, OpUpdateOne, withListenerDelivery(_m))
+	return &ListenerDeliveryUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *ListenerDeliveryClient) UpdateOneID(id int) *ListenerDeliveryUpdateOne {
+	mutation := newListenerDeliveryMutation(c.config, OpUpdateOne, withListenerDeliveryID(id))
+	return &ListenerDeliveryUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for ListenerDelivery.
+func (c *ListenerDeliveryClient) Delete() *ListenerDeliveryDelete {
+	mutation := newListenerDeliveryMutation(c.config, OpDelete)
+	return &ListenerDeliveryDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *ListenerDeliveryClient) DeleteOne(_m *ListenerDelivery) *ListenerDeliveryDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *ListenerDeliveryClient) DeleteOneID(id int) *ListenerDeliveryDeleteOne {
+	builder := c.Delete().Where(listenerdelivery.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &ListenerDeliveryDeleteOne{builder}
+}
+
+// Query returns a query builder for ListenerDelivery.
+func (c *ListenerDeliveryClient) Query() *ListenerDeliveryQuery {
+	return &ListenerDeliveryQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeListenerDelivery},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a ListenerDelivery entity by its id.
+func (c *ListenerDeliveryClient) Get(ctx context.Context, id int) (*ListenerDelivery, error) {
+	return c.Query().Where(listenerdelivery.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *ListenerDeliveryClient) GetX(ctx context.Context, id int) *ListenerDelivery {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryApplication queries the application edge of a ListenerDelivery.
+func (c *ListenerDeliveryClient) QueryApplication(_m *ListenerDelivery) *ApplicationQuery {
+	query := (&ApplicationClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(listenerdelivery.Table, listenerdelivery.FieldID, id),
+			sqlgraph.To(application.Table, application.FieldID),
+			sqlgraph.Edge(sqlgraph.O2O, true, listenerdelivery.ApplicationTable, listenerdelivery.ApplicationColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *ListenerDeliveryClient) Hooks() []Hook {
+	hooks := c.hooks.ListenerDelivery
+	return append(hooks[:len(hooks):len(hooks)], listenerdelivery.Hooks[:]...)
+}
+
+// Interceptors returns the client interceptors.
+func (c *ListenerDeliveryClient) Interceptors() []Interceptor {
+	return c.inters.ListenerDelivery
+}
+
+func (c *ListenerDeliveryClient) mutate(ctx context.Context, m *ListenerDeliveryMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&ListenerDeliveryCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&ListenerDeliveryUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&ListenerDeliveryUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&ListenerDeliveryDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown ListenerDelivery mutation op: %q", m.Op())
+	}
+}
+
 // McpServerClient is a client for the McpServer schema.
 type McpServerClient struct {
 	config
@@ -4668,12 +4842,14 @@ type (
 		AgentCard, AgenticExposure, AgenticSubscription, Api, ApiExposure,
 		ApiSubscription, Application, Approval, ApprovalRequest, EventExposure,
 		EventSubscription, EventType, FileExposure, FileSubscription, FileType, Group,
-		Listener, McpServer, Member, PermissionSet, Team, Zone []ent.Hook
+		Listener, ListenerDelivery, McpServer, Member, PermissionSet, Team,
+		Zone []ent.Hook
 	}
 	inters struct {
 		AgentCard, AgenticExposure, AgenticSubscription, Api, ApiExposure,
 		ApiSubscription, Application, Approval, ApprovalRequest, EventExposure,
 		EventSubscription, EventType, FileExposure, FileSubscription, FileType, Group,
-		Listener, McpServer, Member, PermissionSet, Team, Zone []ent.Interceptor
+		Listener, ListenerDelivery, McpServer, Member, PermissionSet, Team,
+		Zone []ent.Interceptor
 	}
 )

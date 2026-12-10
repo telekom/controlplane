@@ -34,6 +34,7 @@ import (
 	"github.com/telekom/controlplane/controlplane-api/ent/filesubscription"
 	"github.com/telekom/controlplane/controlplane-api/ent/filetype"
 	"github.com/telekom/controlplane/controlplane-api/ent/listener"
+	"github.com/telekom/controlplane/controlplane-api/ent/listenerdelivery"
 	"github.com/telekom/controlplane/controlplane-api/ent/mcpserver"
 	"github.com/telekom/controlplane/controlplane-api/ent/permissionset"
 	"github.com/telekom/controlplane/controlplane-api/ent/team"
@@ -6684,6 +6685,38 @@ func (ec *executionContext) fieldContext_Application_permissionSet(_ context.Con
 	return fc, nil
 }
 
+func (ec *executionContext) _Application_listenerDelivery(ctx context.Context, field graphql.CollectedField, obj *ent.Application) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Application_listenerDelivery(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.ListenerDelivery(ctx)
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *ent.ListenerDelivery) graphql.Marshaler {
+			return ec.marshalOListenerDelivery2ᚖgithubᚗcomᚋtelekomᚋcontrolplaneᚋcontrolplaneᚑapiᚋentᚐListenerDelivery(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_Application_listenerDelivery(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Application",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_ListenerDelivery(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
 func (ec *executionContext) _Application_ownerTeam(ctx context.Context, field graphql.CollectedField, obj *ent.Application) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -12341,6 +12374,98 @@ func (ec *executionContext) _ListenerConnection_totalCount(ctx context.Context, 
 }
 func (ec *executionContext) fieldContext_ListenerConnection_totalCount(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
 	return graphql.NewScalarFieldContext("ListenerConnection", field, false, false, errors.New("field of type Int does not have child fields"))
+}
+
+func (ec *executionContext) _ListenerDelivery_id(ctx context.Context, field graphql.CollectedField, obj *ent.ListenerDelivery) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_ListenerDelivery_id(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.ID, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
+			return ec.marshalNID2int(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_ListenerDelivery_id(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("ListenerDelivery", field, false, false, errors.New("field of type ID does not have child fields"))
+}
+
+func (ec *executionContext) _ListenerDelivery_deliveryType(ctx context.Context, field graphql.CollectedField, obj *ent.ListenerDelivery) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_ListenerDelivery_deliveryType(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.DeliveryType, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v listenerdelivery.DeliveryType) graphql.Marshaler {
+			return ec.marshalNListenerDeliveryType2githubᚗcomᚋtelekomᚋcontrolplaneᚋcontrolplaneᚑapiᚋentᚋlistenerdeliveryᚐDeliveryType(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_ListenerDelivery_deliveryType(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("ListenerDelivery", field, false, false, errors.New("field of type ListenerDeliveryType does not have child fields"))
+}
+
+func (ec *executionContext) _ListenerDelivery_callbackURL(ctx context.Context, field graphql.CollectedField, obj *ent.ListenerDelivery) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_ListenerDelivery_callbackURL(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.CallbackURL, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
+			return ec.marshalOString2ᚖstring(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_ListenerDelivery_callbackURL(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("ListenerDelivery", field, false, false, errors.New("field of type String does not have child fields"))
+}
+
+func (ec *executionContext) _ListenerDelivery_sseURL(ctx context.Context, field graphql.CollectedField, obj *ent.ListenerDelivery) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_ListenerDelivery_sseURL(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.SseURL, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
+			return ec.marshalOString2ᚖstring(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_ListenerDelivery_sseURL(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("ListenerDelivery", field, false, false, errors.New("field of type String does not have child fields"))
 }
 
 func (ec *executionContext) _ListenerEdge_node(ctx context.Context, field graphql.CollectedField, obj *ent.ListenerEdge) (ret graphql.Marshaler) {
@@ -36445,6 +36570,11 @@ func (ec *executionContext) _Node(ctx context.Context, sel ast.SelectionSet, obj
 			return graphql.Null
 		}
 		return ec._McpServer(ctx, sel, obj)
+	case *ent.ListenerDelivery:
+		if obj == nil {
+			return graphql.Null
+		}
+		return ec._ListenerDelivery(ctx, sel, obj)
 	case *ent.Listener:
 		if obj == nil {
 			return graphql.Null
@@ -39212,6 +39342,44 @@ func (ec *executionContext) _Application(ctx context.Context, sel ast.SelectionS
 					}
 				}()
 				res = ec._Application_permissionSet(ctx, field, obj)
+				if res == graphql.RequiredNull {
+					atomic.AddUint32(&fs.Invalids, 1)
+				}
+				return res
+			}
+
+			if field.IsDeferred() {
+				deferredFieldSet.AddField(field)
+				fieldIndex := len(deferredFieldSet.Values) - 1
+				deferredFieldSet.Concurrently(fieldIndex, func(ctx context.Context) graphql.Marshaler {
+					return innerFunc(ctx, deferredFieldSet)
+				})
+
+				for _, deferrable := range field.Deferrables {
+					view, ok := deferLabelToView[deferrable.Label]
+					if !ok {
+						view = deferredFieldSet.NewView()
+						deferLabelToView[deferrable.Label] = view
+					}
+					view.AddIndices(fieldIndex)
+				}
+
+				// don't run the out.Concurrently() call below
+				out.Values[i] = graphql.Null
+				continue
+			}
+
+			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return innerFunc(ctx, out) })
+		case "listenerDelivery":
+			field := field
+
+			innerFunc := func(ctx context.Context, fs *graphql.FieldSet) (res graphql.Marshaler) {
+				defer func() {
+					if r := recover(); r != nil {
+						ec.Error(ctx, ec.Recover(ctx, r))
+					}
+				}()
+				res = ec._Application_listenerDelivery(ctx, field, obj)
 				if res == graphql.RequiredNull {
 					atomic.AddUint32(&fs.Invalids, 1)
 				}
@@ -42514,6 +42682,59 @@ func (ec *executionContext) _ListenerConnection(ctx context.Context, sel ast.Sel
 	return out
 }
 
+var listenerDeliveryImplementors = []string{"ListenerDelivery", "Node"}
+
+func (ec *executionContext) _ListenerDelivery(ctx context.Context, sel ast.SelectionSet, obj *ent.ListenerDelivery) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, listenerDeliveryImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferredFieldSet := graphql.NewFieldSet(nil)
+	deferLabelToView := make(map[string]*graphql.FieldSetView)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("ListenerDelivery")
+		case "id":
+			out.Values[i] = ec._ListenerDelivery_id(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "deliveryType":
+			out.Values[i] = ec._ListenerDelivery_deliveryType(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "callbackURL":
+			out.Values[i] = ec._ListenerDelivery_callbackURL(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		case "sseURL":
+			out.Values[i] = ec._ListenerDelivery_sseURL(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	atomic.AddInt32(&ec.Deferred, int32(min(len(deferLabelToView), math.MaxInt32)))
+
+	ec.ProcessDeferredGroup(graphql.DeferredGroup{
+		Defers:   deferLabelToView,
+		Path:     graphql.GetPath(ctx),
+		FieldSet: deferredFieldSet,
+		Context:  ctx,
+	})
+
+	return out
+}
+
 var listenerEdgeImplementors = []string{"ListenerEdge"}
 
 func (ec *executionContext) _ListenerEdge(ctx context.Context, sel ast.SelectionSet, obj *ent.ListenerEdge) graphql.Marshaler {
@@ -45282,6 +45503,16 @@ func (ec *executionContext) marshalNListenerConnection2ᚖgithubᚗcomᚋtelekom
 	return ec._ListenerConnection(ctx, sel, v)
 }
 
+func (ec *executionContext) unmarshalNListenerDeliveryType2githubᚗcomᚋtelekomᚋcontrolplaneᚋcontrolplaneᚑapiᚋentᚋlistenerdeliveryᚐDeliveryType(ctx context.Context, v any) (listenerdelivery.DeliveryType, error) {
+	var res listenerdelivery.DeliveryType
+	err := res.UnmarshalGQL(v)
+	return res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) marshalNListenerDeliveryType2githubᚗcomᚋtelekomᚋcontrolplaneᚋcontrolplaneᚑapiᚋentᚋlistenerdeliveryᚐDeliveryType(ctx context.Context, sel ast.SelectionSet, v listenerdelivery.DeliveryType) graphql.Marshaler {
+	return v
+}
+
 func (ec *executionContext) unmarshalNListenerOrder2ᚖgithubᚗcomᚋtelekomᚋcontrolplaneᚋcontrolplaneᚑapiᚋentᚐListenerOrder(ctx context.Context, v any) (*ent.ListenerOrder, error) {
 	res, err := ec.unmarshalInputListenerOrder(ctx, v)
 	return &res, graphql.ErrorOnPath(ctx, err)
@@ -47996,6 +48227,13 @@ func (ec *executionContext) marshalOListener2ᚖgithubᚗcomᚋtelekomᚋcontrol
 		return graphql.Null
 	}
 	return ec._Listener(ctx, sel, v)
+}
+
+func (ec *executionContext) marshalOListenerDelivery2ᚖgithubᚗcomᚋtelekomᚋcontrolplaneᚋcontrolplaneᚑapiᚋentᚐListenerDelivery(ctx context.Context, sel ast.SelectionSet, v *ent.ListenerDelivery) graphql.Marshaler {
+	if v == nil {
+		return graphql.Null
+	}
+	return ec._ListenerDelivery(ctx, sel, v)
 }
 
 func (ec *executionContext) marshalOListenerEdge2ᚕᚖgithubᚗcomᚋtelekomᚋcontrolplaneᚋcontrolplaneᚑapiᚋentᚐListenerEdge(ctx context.Context, sel ast.SelectionSet, v []*ent.ListenerEdge) graphql.Marshaler {
