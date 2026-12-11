@@ -15,6 +15,7 @@ import (
 	"github.com/go-logr/logr"
 	"k8s.io/utils/ptr"
 
+	"github.com/telekom/controlplane/common/pkg/changeset"
 	identityv1 "github.com/telekom/controlplane/identity/api/v1"
 	"github.com/telekom/controlplane/identity/pkg/api"
 	"github.com/telekom/controlplane/identity/pkg/keycloak/util"
@@ -173,11 +174,15 @@ func (k *keycloakService) DeleteSecretRotationPolicy(ctx context.Context, realmN
 // getName extracts the Name pointer from an item.
 func removeNamedClientPolicyEntry[T any](
 	ctx context.Context,
-	realmName, label, targetName string,
+	gate *changeset.Gate,
+	realmName, kind, label, targetName string,
 	getItems func() (*[]T, func(*[]T) error, error),
 	getName func(T) *string,
 ) error {
 	logger := logr.FromContextOrDiscard(ctx)
+	if realmPlanned(ctx, realmName) {
+		return nil
+	}
 
 	items, putItems, err := getItems()
 	if err != nil {
@@ -188,22 +193,25 @@ func removeNamedClientPolicyEntry[T any](
 	}
 
 	filtered := make([]T, 0, len(*items))
-	found := false
+	var found *T
 	for _, item := range *items {
 		if n := getName(item); n != nil && *n == targetName {
-			found = true
+			found = &item
 			continue
 		}
 		filtered = append(filtered, item)
 	}
 
-	if !found {
+	if found == nil {
 		logger.V(1).Info("secret rotation "+label+" not found, nothing to remove", "realm", realmName)
 		return nil
 	}
 
-	logger.V(1).Info("removing secret rotation "+label, "realm", realmName)
-	return putItems(&filtered)
+	ref := changeset.Ref{Kind: kind, Name: targetName, Parents: realmParents(realmName)}
+	return changeset.Delete(ctx, gate, ref, *found, func(context.Context) error {
+		logger.V(1).Info("removing secret rotation "+label, "realm", realmName)
+		return putItems(&filtered)
+	})
 }
 
 // removeSecretRotationProfile removes the "controlplane-secret-rotation"
@@ -211,8 +219,8 @@ func removeNamedClientPolicyEntry[T any](
 //
 //nolint:dupl // parallel structure with removeSecretRotationPolicyEntry; differs in API calls and generated types (ClientProfileRepresentation vs ClientPolicyRepresentation)
 func (k *keycloakService) removeSecretRotationProfile(ctx context.Context, realmName string) error {
-	return removeNamedClientPolicyEntry(ctx, realmName,
-		"profile", secretRotationProfileName,
+	return removeNamedClientPolicyEntry(ctx, k.gate, realmName,
+		kindClientProfile, "profile", secretRotationProfileName,
 		func() (*[]api.ClientProfileRepresentation, func(*[]api.ClientProfileRepresentation) error, error) {
 			getResp, err := k.Client.GetRealmClientPoliciesProfilesWithResponse(
 				ctx, realmName, &api.GetRealmClientPoliciesProfilesParams{})
@@ -251,8 +259,8 @@ func (k *keycloakService) removeSecretRotationProfile(ctx context.Context, realm
 //
 //nolint:dupl // parallel structure with removeSecretRotationProfile; differs in API calls and generated types (ClientPolicyRepresentation vs ClientProfileRepresentation)
 func (k *keycloakService) removeSecretRotationPolicyEntry(ctx context.Context, realmName string) error {
-	return removeNamedClientPolicyEntry(ctx, realmName,
-		"policy entry", secretRotationPolicyName,
+	return removeNamedClientPolicyEntry(ctx, k.gate, realmName,
+		kindClientPolicy, "policy entry", secretRotationPolicyName,
 		func() (*[]api.ClientPolicyRepresentation, func(*[]api.ClientPolicyRepresentation) error, error) {
 			getResp, err := k.Client.GetRealmClientPoliciesPoliciesWithResponse(
 				ctx, realmName, &api.GetRealmClientPoliciesPoliciesParams{})
@@ -291,19 +299,20 @@ func (k *keycloakService) removeSecretRotationPolicyEntry(ctx context.Context, r
 func (k *keycloakService) ensureSecretRotationProfile(ctx context.Context, realmName string, params SecretRotationParams) error {
 	logger := logr.FromContextOrDiscard(ctx)
 
-	getResp, err := k.Client.GetRealmClientPoliciesProfilesWithResponse(
-		ctx, realmName, &api.GetRealmClientPoliciesProfilesParams{})
-	if err != nil {
-		return fmt.Errorf("failed to get client profiles for realm %s: %w", realmName, err)
-	}
-	if responseErr := CheckStatusCode(getResp, http.StatusOK); responseErr != nil {
-		return fmt.Errorf("unexpected status getting client profiles for realm %s: %d: %w",
-			realmName, getResp.StatusCode(), responseErr)
-	}
-
-	profiles := getResp.JSON2XX
-	if profiles == nil {
-		profiles = &api.ClientProfilesRepresentation{}
+	profiles := &api.ClientProfilesRepresentation{}
+	if !realmPlanned(ctx, realmName) {
+		getResp, err := k.Client.GetRealmClientPoliciesProfilesWithResponse(
+			ctx, realmName, &api.GetRealmClientPoliciesProfilesParams{})
+		if err != nil {
+			return fmt.Errorf("failed to get client profiles for realm %s: %w", realmName, err)
+		}
+		if responseErr := CheckStatusCode(getResp, http.StatusOK); responseErr != nil {
+			return fmt.Errorf("unexpected status getting client profiles for realm %s: %d: %w",
+				realmName, getResp.StatusCode(), responseErr)
+		}
+		if getResp.JSON2XX != nil {
+			profiles = getResp.JSON2XX
+		}
 	}
 
 	// Keycloak's secret-rotation executor expects kebab-case configuration keys
@@ -329,9 +338,11 @@ func (k *keycloakService) ensureSecretRotationProfile(ctx context.Context, realm
 
 	// Look for an existing managed profile and update in place, or append.
 	found := false
+	var current api.ClientProfileRepresentation
 	if profiles.Profiles != nil {
 		for i, p := range *profiles.Profiles {
 			if p.Name != nil && *p.Name == secretRotationProfileName {
+				current = p
 				(*profiles.Profiles)[i] = desiredProfile
 				found = true
 				break
@@ -349,18 +360,44 @@ func (k *keycloakService) ensureSecretRotationProfile(ctx context.Context, realm
 	// included in the PUT body and differ from the server-side originals.
 	profiles.GlobalProfiles = nil
 
-	logger.V(1).Info("putting client profiles", "realm", realmName, "found", found)
+	ref := changeset.Ref{Kind: kindClientProfile, Name: secretRotationProfileName, Parents: realmParents(realmName)}
+	err := changeset.Write(ctx, k.gate, ref, profileChange(desiredProfile), profileChange(current), found, func(ctx context.Context) error {
+		logger.V(1).Info("putting client profiles", "realm", realmName, "found", found)
 
-	// PUT replaces the full profiles list. We preserved other profiles above.
-	putResp, err := k.Client.PutRealmClientPoliciesProfilesWithResponse(ctx, realmName, *profiles)
-	if err != nil {
-		return fmt.Errorf("failed to put client profiles for realm %s: %w", realmName, err)
+		// PUT replaces the full profiles list. We preserved other profiles above.
+		putResp, err := k.Client.PutRealmClientPoliciesProfilesWithResponse(ctx, realmName, *profiles)
+		if err != nil {
+			return fmt.Errorf("failed to put client profiles for realm %s: %w", realmName, err)
+		}
+		if responseErr := CheckStatusCode(putResp, http.StatusNoContent); responseErr != nil {
+			return fmt.Errorf("unexpected status putting client profiles for realm %s: %d: %w",
+				realmName, putResp.StatusCode(), responseErr)
+		}
+		return nil
+	})
+	return err
+}
+
+// profileChange is a client profile as the change pipeline compares it.
+func profileChange(p api.ClientProfileRepresentation) map[string]any {
+	var executors []map[string]any
+	if p.Executors != nil {
+		for _, e := range *p.Executors {
+			executors = append(executors, map[string]any{"executor": e.Executor, "configuration": stringConfig(e.Configuration)})
+		}
 	}
-	if responseErr := CheckStatusCode(putResp, http.StatusNoContent); responseErr != nil {
-		return fmt.Errorf("unexpected status putting client profiles for realm %s: %d: %w",
-			realmName, putResp.StatusCode(), responseErr)
+	return map[string]any{"name": p.Name, "description": p.Description, "executors": executors}
+}
+
+// policyChange is a client policy as the change pipeline compares it.
+func policyChange(p api.ClientPolicyRepresentation) map[string]any {
+	var conditions []map[string]any
+	if p.Conditions != nil {
+		for _, c := range *p.Conditions {
+			conditions = append(conditions, map[string]any{"condition": c.Condition, "configuration": stringConfig(c.Configuration)})
+		}
 	}
-	return nil
+	return map[string]any{"name": p.Name, "description": p.Description, "enabled": p.Enabled, "profiles": p.Profiles, "conditions": conditions}
 }
 
 // ensureSecretRotationPolicyEntry creates or updates the
@@ -368,19 +405,20 @@ func (k *keycloakService) ensureSecretRotationProfile(ctx context.Context, realm
 func (k *keycloakService) ensureSecretRotationPolicyEntry(ctx context.Context, realmName string) error {
 	logger := logr.FromContextOrDiscard(ctx)
 
-	getResp, err := k.Client.GetRealmClientPoliciesPoliciesWithResponse(
-		ctx, realmName, &api.GetRealmClientPoliciesPoliciesParams{})
-	if err != nil {
-		return fmt.Errorf("failed to get client policies for realm %s: %w", realmName, err)
-	}
-	if responseErr := CheckStatusCode(getResp, http.StatusOK); responseErr != nil {
-		return fmt.Errorf("unexpected status getting client policies for realm %s: %d: %w",
-			realmName, getResp.StatusCode(), responseErr)
-	}
-
-	policies := getResp.JSON2XX
-	if policies == nil {
-		policies = &api.ClientPoliciesRepresentation{}
+	policies := &api.ClientPoliciesRepresentation{}
+	if !realmPlanned(ctx, realmName) {
+		getResp, err := k.Client.GetRealmClientPoliciesPoliciesWithResponse(
+			ctx, realmName, &api.GetRealmClientPoliciesPoliciesParams{})
+		if err != nil {
+			return fmt.Errorf("failed to get client policies for realm %s: %w", realmName, err)
+		}
+		if responseErr := CheckStatusCode(getResp, http.StatusOK); responseErr != nil {
+			return fmt.Errorf("unexpected status getting client policies for realm %s: %d: %w",
+				realmName, getResp.StatusCode(), responseErr)
+		}
+		if getResp.JSON2XX != nil {
+			policies = getResp.JSON2XX
+		}
 	}
 
 	desiredPolicy := api.ClientPolicyRepresentation{
@@ -404,9 +442,11 @@ func (k *keycloakService) ensureSecretRotationPolicyEntry(ctx context.Context, r
 
 	// Look for an existing managed policy and update in place, or append.
 	found := false
+	var current api.ClientPolicyRepresentation
 	if policies.Policies != nil {
 		for i, p := range *policies.Policies {
 			if p.Name != nil && *p.Name == secretRotationPolicyName {
+				current = p
 				(*policies.Policies)[i] = desiredPolicy
 				found = true
 				break
@@ -423,17 +463,21 @@ func (k *keycloakService) ensureSecretRotationPolicyEntry(ctx context.Context, r
 	// Strip read-only global policies — same rationale as GlobalProfiles above.
 	policies.GlobalPolicies = nil
 
-	logger.V(1).Info("putting client policies", "realm", realmName, "found", found)
+	ref := changeset.Ref{Kind: kindClientPolicy, Name: secretRotationPolicyName, Parents: realmParents(realmName)}
+	err := changeset.Write(ctx, k.gate, ref, policyChange(desiredPolicy), policyChange(current), found, func(ctx context.Context) error {
+		logger.V(1).Info("putting client policies", "realm", realmName, "found", found)
 
-	putResp, err := k.Client.PutRealmClientPoliciesPoliciesWithResponse(ctx, realmName, *policies)
-	if err != nil {
-		return fmt.Errorf("failed to put client policies for realm %s: %w", realmName, err)
-	}
-	if responseErr := CheckStatusCode(putResp, http.StatusNoContent); responseErr != nil {
-		return fmt.Errorf("unexpected status putting client policies for realm %s: %d: %w",
-			realmName, putResp.StatusCode(), responseErr)
-	}
-	return nil
+		putResp, err := k.Client.PutRealmClientPoliciesPoliciesWithResponse(ctx, realmName, *policies)
+		if err != nil {
+			return fmt.Errorf("failed to put client policies for realm %s: %w", realmName, err)
+		}
+		if responseErr := CheckStatusCode(putResp, http.StatusNoContent); responseErr != nil {
+			return fmt.Errorf("unexpected status putting client policies for realm %s: %d: %w",
+				realmName, putResp.StatusCode(), responseErr)
+		}
+		return nil
+	})
+	return err
 }
 
 // GetClientSecretRotationInfo fetches the secret rotation state for a Keycloak
@@ -444,8 +488,9 @@ func (k *keycloakService) ensureSecretRotationPolicyEntry(ctx context.Context, r
 func (k *keycloakService) GetClientSecretRotationInfo(ctx context.Context, realmName string, client *identityv1.Client) (*ClientSecretRotationInfo, error) {
 	logger := logr.FromContextOrDiscard(ctx)
 
-	// Resolve the Keycloak-internal UUID for this client.
-	existing, err := k.getClient(ctx, realmName, client)
+	// Resolve the Keycloak-internal UUID for this client, reusing an unchanged
+	// lookup from the same reconcile when WithClientCache is active.
+	existing, err := k.getClientCached(ctx, realmName, client)
 	if err != nil {
 		return nil, fmt.Errorf("failed to look up client %q: %w", client.Spec.ClientId, err)
 	}

@@ -7,11 +7,14 @@ package keycloak
 import (
 	"context"
 	"fmt"
+	"maps"
 	"net/http"
+	"slices"
 
 	"github.com/go-logr/logr"
 	"k8s.io/utils/ptr"
 
+	"github.com/telekom/controlplane/common/pkg/changeset"
 	identityv1 "github.com/telekom/controlplane/identity/api/v1"
 	"github.com/telekom/controlplane/identity/pkg/api"
 	"github.com/telekom/controlplane/identity/pkg/keycloak/protocolmappers"
@@ -31,21 +34,26 @@ func (k *keycloakService) ConfigureClientScopes(ctx context.Context, realmName s
 	if err != nil {
 		return err
 	}
+	ref := changeset.Ref{Kind: kindClientScope, Name: ManagedClientScopeName, ID: existingID, Parents: realmParents(realmName)}
 
 	// No claims desired — clean up if the managed scope exists.
 	if len(claims) == 0 {
-		logger.Info("cleaning up client-scope")
-		if existing != nil {
-			return k.deleteManagedClientScope(ctx, realmName, existingID, logger)
+		if existing == nil {
+			return nil
 		}
-		return nil
+		logger.Info("cleaning up client-scope")
+		return changeset.Delete(ctx, k.gate, ref, existing, func(ctx context.Context) error {
+			return k.deleteManagedClientScope(ctx, realmName, existingID, logger)
+		})
 	}
 
 	desired := buildClaimsClientScope(claims)
 
 	if existing == nil {
 		logger.Info("initial creation of client-scope", "claimsCount", len(claims))
-		return k.createManagedClientScope(ctx, realmName, desired, logger)
+		err = changeset.Write(ctx, k.gate, ref, clientScopeChange{ClientScopeRepresentation: &desired, RealmDefault: true}, nil, false,
+			func(ctx context.Context) error { return k.createManagedClientScope(ctx, realmName, desired, logger) })
+		return err
 	}
 
 	existingCount := 0
@@ -57,7 +65,13 @@ func (k *keycloakService) ConfigureClientScopes(ctx context.Context, realmName s
 	// Ensure the scope is assigned as realm default (idempotent). This
 	// covers drift where the scope exists but was manually removed from
 	// realm defaults.
-	if err := k.assignAsRealmDefault(ctx, realmName, existingID, logger); err != nil {
+	alreadyDefault, err := k.isAlreadyRealmDefault(ctx, realmName, existingID)
+	if err != nil {
+		return err
+	}
+	err = changeset.Write(ctx, k.gate, ref, clientScopeChange{RealmDefault: true}, clientScopeChange{RealmDefault: alreadyDefault}, true,
+		func(ctx context.Context) error { return k.assignAsRealmDefault(ctx, realmName, existingID, logger) })
+	if err != nil {
 		return err
 	}
 
@@ -75,9 +89,24 @@ func (k *keycloakService) ConfigureClientScopes(ctx context.Context, realmName s
 	return nil
 }
 
+// clientScopeChange is a client scope as the change pipeline compares it: whether it is a
+// realm default scope is part of it.
+type clientScopeChange struct {
+	*api.ClientScopeRepresentation
+	RealmDefault bool `json:"realmDefault"`
+}
+
+// mapperChange is a protocol mapper as the change pipeline compares it.
+func mapperChange(m api.ProtocolMapperRepresentation) map[string]any {
+	return map[string]any{"protocolMapper": m.ProtocolMapper, "config": stringConfig(m.Config)}
+}
+
 // findManagedClientScope lists all client scopes in the realm and returns the
 // managed one (if any) along with its Keycloak ID.
 func (k *keycloakService) findManagedClientScope(ctx context.Context, realmName string) (*api.ClientScopeRepresentation, string, error) {
+	if realmPlanned(ctx, realmName) {
+		return nil, "", nil
+	}
 	resp, err := k.Client.GetRealmClientScopesWithResponse(ctx, realmName)
 	if err != nil {
 		return nil, "", fmt.Errorf("failed to list client scopes for realm %q: %w", realmName, err)
@@ -195,26 +224,14 @@ func ptrStringEqual(a, b *string) bool {
 
 // protocolMapperConfigEqual compares two protocol mapper config maps.
 func protocolMapperConfigEqual(a, b map[string]interface{}) bool {
-	if len(a) != len(b) {
-		return false
-	}
-	for k, va := range a {
-		vb, ok := b[k]
-		if !ok {
-			return false
-		}
-		if fmt.Sprintf("%v", va) != fmt.Sprintf("%v", vb) {
-			return false
-		}
-	}
-	return true
+	return maps.Equal(stringConfig(&a), stringConfig(&b))
 }
 
 // reconcileProtocolMappers diffs existing vs desired protocol mappers and
 // applies granular create/update/delete operations. This avoids removing the
 // client scope (which would cause a window where tokens lack the claims).
 //
-//nolint:gocyclo // The reconciliation flow keeps create, update, and delete decisions in one place.
+//nolint:gocyclo,funlen // The reconciliation flow keeps create, update, and delete decisions in one place.
 func (k *keycloakService) reconcileProtocolMappers(
 	ctx context.Context,
 	realmName, scopeID string,
@@ -249,9 +266,17 @@ func (k *keycloakService) reconcileProtocolMappers(
 		}
 	}
 
-	// Delete mappers that are no longer desired.
-	for name, em := range existingByName {
-		if _, wanted := desiredByName[name]; !wanted {
+	parents := map[string]string{kindRealm: realmName, kindClientScope: ManagedClientScopeName}
+
+	// Delete mappers that are no longer desired. Names are sorted so that the
+	// plan, and therefore its hash, is the same in every reconcile.
+	for _, name := range slices.Sorted(maps.Keys(existingByName)) {
+		if _, wanted := desiredByName[name]; wanted {
+			continue
+		}
+		em := existingByName[name]
+		ref := changeset.Ref{Kind: kindProtocolMapper, Name: name, ID: em.id, Parents: parents}
+		err := changeset.Delete(ctx, k.gate, ref, mapperChange(em.mapper), func(ctx context.Context) error {
 			logger.Info("deleting protocol mapper", "mapper", name, "mapperId", em.id)
 			resp, err := k.Client.DeleteRealmClientScopesId1ProtocolMappersModelsId2WithResponse(ctx, realmName, scopeID, em.id)
 			if err != nil {
@@ -260,42 +285,51 @@ func (k *keycloakService) reconcileProtocolMappers(
 			if responseErr := CheckStatusCode(resp, http.StatusNoContent); responseErr != nil {
 				return fmt.Errorf("deleting protocol mapper %q from scope %q: %w", name, scopeID, responseErr)
 			}
+			return nil
+		})
+		if err != nil {
+			return err
 		}
 	}
 
 	// Create or update desired mappers.
-	for name, dm := range desiredByName {
+	for _, name := range slices.Sorted(maps.Keys(desiredByName)) {
+		dm := desiredByName[name]
 		em, exists := existingByName[name]
+		ref := changeset.Ref{Kind: kindProtocolMapper, Name: name, ID: em.id, Parents: parents}
 		if !exists {
-			// New mapper — create it.
-			logger.Info("creating protocol mapper", "mapper", name)
-			resp, err := k.Client.PostRealmClientScopesIdProtocolMappersModelsWithResponse(ctx, realmName, scopeID, dm)
+			err := changeset.Write(ctx, k.gate, ref, mapperChange(dm), nil, false, func(ctx context.Context) error {
+				logger.Info("creating protocol mapper", "mapper", name)
+				resp, err := k.Client.PostRealmClientScopesIdProtocolMappersModelsWithResponse(ctx, realmName, scopeID, dm)
+				if err != nil {
+					return fmt.Errorf("failed to create protocol mapper %q in scope %q: %w", name, scopeID, err)
+				}
+				if responseErr := CheckStatusCode(resp, http.StatusCreated); responseErr != nil {
+					return fmt.Errorf("creating protocol mapper %q in scope %q: %w", name, scopeID, responseErr)
+				}
+				return nil
+			})
 			if err != nil {
-				return fmt.Errorf("failed to create protocol mapper %q in scope %q: %w", name, scopeID, err)
-			}
-			if responseErr := CheckStatusCode(resp, http.StatusCreated); responseErr != nil {
-				return fmt.Errorf("creating protocol mapper %q in scope %q: %w", name, scopeID, responseErr)
+				return err
 			}
 			continue
 		}
 
 		// Existing mapper — update only if type or config changed.
-		configsEqual := em.mapper.Config == nil && dm.Config == nil
-		if em.mapper.Config != nil && dm.Config != nil {
-			configsEqual = protocolMapperConfigEqual(*em.mapper.Config, *dm.Config)
-		}
-		if ptrStringEqual(em.mapper.ProtocolMapper, dm.ProtocolMapper) && configsEqual {
-			continue
-		}
-
-		logger.Info("updating protocol mapper", "mapper", name, "mapperId", em.id)
-		dm.Id = ptr.To(em.id)
-		resp, err := k.Client.PutRealmClientScopesId1ProtocolMappersModelsId2WithResponse(ctx, realmName, scopeID, em.id, dm)
+		err := changeset.Write(ctx, k.gate, ref, mapperChange(dm), mapperChange(em.mapper), true, func(ctx context.Context) error {
+			logger.Info("updating protocol mapper", "mapper", name, "mapperId", em.id)
+			dm.Id = ptr.To(em.id)
+			resp, err := k.Client.PutRealmClientScopesId1ProtocolMappersModelsId2WithResponse(ctx, realmName, scopeID, em.id, dm)
+			if err != nil {
+				return fmt.Errorf("failed to update protocol mapper %q in scope %q: %w", name, scopeID, err)
+			}
+			if responseErr := CheckStatusCode(resp, http.StatusNoContent); responseErr != nil {
+				return fmt.Errorf("updating protocol mapper %q in scope %q: %w", name, scopeID, responseErr)
+			}
+			return nil
+		})
 		if err != nil {
-			return fmt.Errorf("failed to update protocol mapper %q in scope %q: %w", name, scopeID, err)
-		}
-		if responseErr := CheckStatusCode(resp, http.StatusNoContent); responseErr != nil {
-			return fmt.Errorf("updating protocol mapper %q in scope %q: %w", name, scopeID, responseErr)
+			return err
 		}
 	}
 
@@ -354,6 +388,9 @@ func (k *keycloakService) deleteManagedClientScope(ctx context.Context, realmNam
 // isAlreadyRealmDefault checks whether the given scope ID is already assigned as
 // a realm-level default client scope.
 func (k *keycloakService) isAlreadyRealmDefault(ctx context.Context, realmName, scopeID string) (bool, error) {
+	if realmPlanned(ctx, realmName) || changeset.IsPlanned(scopeID) {
+		return false, nil
+	}
 	resp, err := k.Client.GetRealmDefaultDefaultClientScopesWithResponse(ctx, realmName)
 	if err != nil {
 		return false, fmt.Errorf("listing default client scopes in realm %q: %w", realmName, err)

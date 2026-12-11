@@ -118,6 +118,36 @@ func Reconcile[Req, Resp any](ctx context.Context, gate *Gate, e Entity[Req, Res
 	return result, OutcomeWritten, nil
 }
 
+// Write writes desired for the entity ref through write as far as gate allows (see
+// Gate.CheckWrite). It is Reconcile for an entity that has no Entity adapter: current is
+// ignored if exists is false. An existing entity that already equals desired is not a
+// change. A create that a plan records registers a placeholder ID (see PlannedID), so that
+// the entities that depend on it count as absent.
+func Write(ctx context.Context, gate *Gate, ref Ref, desired, current any, exists bool,
+	write func(ctx context.Context) error, maskers ...Masker,
+) error {
+	if exists {
+		diffs, err := Compare(desired, current, maskers...)
+		if err != nil {
+			return fmt.Errorf("comparing %s %q: %w", ref.Kind, ref.Name, err)
+		}
+		if len(diffs) == 0 {
+			return nil
+		}
+	}
+	ok, err := gate.CheckWrite(ctx, ref, desired, current, exists, maskers...)
+	if err != nil {
+		return err
+	}
+	if !ok {
+		if !exists {
+			PlannedID(ctx, ref.Kind, ref.Name)
+		}
+		return nil
+	}
+	return write(ctx)
+}
+
 // Delete deletes the entity ref through del as far as gate allows (see Gate.CheckDelete).
 func Delete(ctx context.Context, gate *Gate, ref Ref, current any, del func(ctx context.Context) error, maskers ...Masker) error {
 	write, err := gate.CheckDelete(ctx, ref, current, maskers...)

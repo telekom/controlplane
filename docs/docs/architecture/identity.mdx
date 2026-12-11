@@ -71,6 +71,24 @@ Legacy Realms without `status.connection` keep system-only behavior and Realm-sc
 
 See [standalone examples](../admin-journey/environments-and-zones.md#standalone-gateway-and-identityprovider) and [Outbound TLS Clients](./outbound-tls-clients.md) for the shared factory, leases, authentication lifetime, and recovery.
 
+## Migration Mode
+
+The Identity operator takes over Keycloak from the legacy operator with the same Migration Mode as the Gateway operator: the shared change pipeline in `common/pkg/changeset` ([ADR-0006](../decisions/0006-backend-operators-share-one-change-pipeline.md)). Every Keycloak write and delete is planned first, decided on as one bundle and only then written. Modes, review, approval, `status.lastAppliedChanges`, the flags and the ignore-list format are described in [Gateway: Migration Mode](./gateway-realm-migration.mdx#migration-mode); this section lists what differs.
+
+| Bundle | Keycloak changes |
+| ------ | ---------------- |
+| Realm | realm, secret rotation client profile and policy, the managed client scope `controlplane-claims` and its protocol mappers |
+| Client | forced secret rotation, then the client |
+| Deleted Realm or Client | the deletion of the realm or client |
+
+The ignore list may name the kinds `realm`, `client`, `client_scope`, `protocol_mapper`, `client_policy`, `client_profile` and `client_secret_rotation`. The entity name is the realm name, the `clientId`, or the name of the scope, mapper, profile or policy. A sample ConfigMap is shipped as `identity/config/samples/migration_ignore_configmap.yaml`.
+
+- **What is compared.** Only the fields the operator manages. A client is compared as the operator's own equality check sees it, so Keycloak defaults are never reported.
+- **Secrets.** The client secret, client attributes and realm attributes are masked as `sha256:<hash>`. A deleted realm or client is shown masked as a whole.
+- **Readiness.** As with Routes and Consumers, a Realm or Client whose changes are blocked stays `Ready=True` with the reason `MigrationBlocked`; Keycloak keeps serving what it holds. A new Realm resource has no issuer URL yet; while its first plan is blocked, it publishes the issuer the plan resolved, so the Zone and other dependents can proceed. This is skipped if the plan creates the realm or changes its `frontendUrl`, because Keycloak does not serve that issuer yet. An issuer that is already set is kept.
+- **Client of a blocked or unready Realm.** In mode `on` or `strict`, a Client whose Realm is not ready, or whose Realm's own changes wait for approval, still plans its changes and shows them in `status.migration`. Nothing is written, even if the hash is approved; the approval takes effect once the Realm is ready without blocked changes and the plan has the same hash (ADR-0013, proposed in [#931](https://github.com/telekom/controlplane/pull/931)). While only its Realm's changes are blocked, the Client stays `Ready=True` with the reason `MigrationBlocked`.
+- **Client update failed after an approved secret rotation.** An approved Client bundle first forces a secret rotation, which moves the current secret to Keycloak's rotated slot and lets Keycloak generate a new one, and then writes the client with the desired secret. If the rotation is written but the client update fails, the Client keeps the `SecretRotation` condition `Accepted`, and the next reconcile does not rotate again, so the old secret keeps its grace period. The new plan holds only the client update, compared against the secret Keycloak generated, so it has a new hash and is blocked again unless the ignore list covers `$.secret`. Check the `client` change in `status.migration` and approve the new hash. Until then, the Application's secret is not valid in Keycloak, although the Client stays `Ready=True` with the reason `MigrationBlocked`.
+
 ## Domain Interactions
 
 - **Admin domain** — Zones define which identity provider to use.

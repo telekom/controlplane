@@ -17,9 +17,11 @@ import (
 	"k8s.io/client-go/tools/record"
 	pkgclient "sigs.k8s.io/controller-runtime/pkg/client"
 
+	"github.com/telekom/controlplane/common/pkg/changeset"
 	"github.com/telekom/controlplane/common/pkg/client"
 	"github.com/telekom/controlplane/common/pkg/client/fake"
 	"github.com/telekom/controlplane/common/pkg/condition"
+	"github.com/telekom/controlplane/common/pkg/controller"
 	"github.com/telekom/controlplane/common/pkg/errors/ctrlerrors"
 	common "github.com/telekom/controlplane/common/pkg/types"
 	"github.com/telekom/controlplane/common/pkg/util/contextutil"
@@ -596,6 +598,33 @@ var _ = Describe("HandlerRealm", func() {
 			Expect(meta.IsStatusConditionTrue(realm.Status.Conditions, condition.ConditionTypeReady)).To(BeFalse())
 		})
 
+		It("should clear the issuer when issuer resolution fails while planning", func() {
+			realm := newValidRealm()
+			realm.Status.IssuerUrl = "https://keycloak.example.com/auth/realms/test-realm"
+			expectIdP()
+			gate, err := changeset.Load(changeset.Options{Mode: changeset.ModeOff, Kinds: keycloak.EntityKinds}, "")
+			Expect(err).NotTo(HaveOccurred())
+
+			mockSvc := keycloakservice.NewMockKeycloakService(GinkgoT())
+			mockSvc.EXPECT().CreateOrReplaceRealm(mock.Anything, mock.Anything).
+				Return(&keycloak.RealmSyncResult{}, nil)
+			mockSvc.EXPECT().ResolveIssuerUrl(mock.Anything, "test-realm", "").
+				Return("", ctrlerrors.RetryableErrorf("connection refused"))
+			h := handlerFor(mockSvc)
+			h.Gate = gate
+
+			err = h.CreateOrUpdate(ctx, realm)
+			Expect(err).To(MatchError(ContainSubstring("failed to resolve issuer URL")))
+			Expect(realm.Status.IssuerUrl).To(BeEmpty())
+
+			By("reporting the technical error as not ready, unlike a Migration Mode block")
+			controller.EnsureNotReadyOnError(ctx, nil, realm, err)
+			ready := meta.FindStatusCondition(realm.GetConditions(), condition.ConditionTypeReady)
+			Expect(ready).NotTo(BeNil())
+			Expect(ready.Status).To(Equal(metav1.ConditionFalse))
+			Expect(ready.Reason).NotTo(Equal(condition.ReasonMigrationBlocked))
+		})
+
 		It("should keep attribute ownership when a later step fails", func() {
 			realm := newValidRealm()
 			expectIdP()
@@ -610,6 +639,61 @@ var _ = Describe("HandlerRealm", func() {
 
 			Expect(handlerFor(mockSvc).CreateOrUpdate(ctx, realm)).ToNot(Succeed())
 			Expect(realm.Status.ManagedAttributes).To(Equal([]string{"a"}))
+		})
+
+		It("should publish the planned issuer of a Realm that Migration Mode blocks", func() {
+			realm := newValidRealm()
+			expectIdP()
+			gate, err := changeset.Load(changeset.Options{Mode: changeset.ModeStrict, Kinds: keycloak.EntityKinds}, "")
+			Expect(err).NotTo(HaveOccurred())
+
+			mockSvc := keycloakservice.NewMockKeycloakService(GinkgoT())
+			mockSvc.EXPECT().CreateOrReplaceRealm(mock.Anything, mock.Anything).
+				RunAndReturn(func(ctx context.Context, r *identityv1.Realm) (*keycloak.RealmSyncResult, error) {
+					_, writeErr := gate.CheckWrite(ctx, changeset.Ref{Kind: "realm", Name: r.Name},
+						map[string]any{"displayName": "new"}, map[string]any{"displayName": "old"}, true)
+					return &keycloak.RealmSyncResult{}, writeErr
+				})
+			mockSvc.EXPECT().ResolveIssuerUrl(mock.Anything, "test-realm", "").Return(testIssuerUrl, nil)
+			mockSvc.EXPECT().DeleteSecretRotationPolicy(mock.Anything, "test-realm").Return(nil)
+			mockSvc.EXPECT().ConfigureClientScopes(mock.Anything, "test-realm", mock.Anything).Return(nil)
+			h := handlerFor(mockSvc)
+			h.Gate = gate
+
+			err = h.CreateOrUpdate(ctx, realm)
+			Expect(errors.As(err, new(changeset.MigrationBlockedError))).To(BeTrue())
+			Expect(realm.Status.Migration).NotTo(BeNil())
+			Expect(realm.Status.IssuerUrl).To(Equal(testIssuerUrl))
+
+			By("keeping an issuer that was already confirmed")
+			realm.Status.IssuerUrl = "https://confirmed.example.com/realms/test-realm"
+			Expect(errors.As(h.CreateOrUpdate(ctx, realm), new(changeset.MigrationBlockedError))).To(BeTrue())
+			Expect(realm.Status.IssuerUrl).To(Equal("https://confirmed.example.com/realms/test-realm"))
+		})
+
+		It("should not publish the planned issuer of a blocked frontendUrl change", func() {
+			realm := newValidRealm()
+			expectIdP()
+			gate, err := changeset.Load(changeset.Options{Mode: changeset.ModeStrict, Kinds: keycloak.EntityKinds}, "")
+			Expect(err).NotTo(HaveOccurred())
+
+			mockSvc := keycloakservice.NewMockKeycloakService(GinkgoT())
+			mockSvc.EXPECT().CreateOrReplaceRealm(mock.Anything, mock.Anything).
+				RunAndReturn(func(ctx context.Context, r *identityv1.Realm) (*keycloak.RealmSyncResult, error) {
+					_, writeErr := gate.CheckWrite(ctx, changeset.Ref{Kind: "realm", Name: r.Name},
+						map[string]any{"attributes": map[string]any{"frontendUrl": "https://new.example.com/auth"}},
+						map[string]any{"attributes": map[string]any{"frontendUrl": "https://old.example.com/auth"}}, true)
+					return &keycloak.RealmSyncResult{FrontendUrl: "https://new.example.com/auth"}, writeErr
+				})
+			mockSvc.EXPECT().ResolveIssuerUrl(mock.Anything, "test-realm", "https://new.example.com/auth").
+				Return("https://new.example.com/auth/realms/test-realm", nil)
+			mockSvc.EXPECT().DeleteSecretRotationPolicy(mock.Anything, "test-realm").Return(nil)
+			mockSvc.EXPECT().ConfigureClientScopes(mock.Anything, "test-realm", mock.Anything).Return(nil)
+			h := handlerFor(mockSvc)
+			h.Gate = gate
+
+			Expect(errors.As(h.CreateOrUpdate(ctx, realm), new(changeset.MigrationBlockedError))).To(BeTrue())
+			Expect(realm.Status.IssuerUrl).To(BeEmpty())
 		})
 
 		It("should keep previous ownership when the realm sync fails", func() {

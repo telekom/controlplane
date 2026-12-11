@@ -24,6 +24,12 @@ type ClientSpec struct {
 
 // ClientStatus defines the observed state of Client
 type ClientStatus struct {
+	// Migration lists the pending Keycloak changes that Migration Mode blocked.
+	// +optional
+	Migration *types.MigrationStatus `json:"migration,omitempty"`
+	// LastAppliedChanges records the last Keycloak changes that were written.
+	// +optional
+	LastAppliedChanges *types.AppliedChanges `json:"lastAppliedChanges,omitempty"`
 	// ClientUid is the unique identifier of the client in Keycloak. It is immutable and assigned by Keycloak upon client creation.
 	ClientUid string `json:"clientUid,omitempty"`
 
@@ -74,6 +80,16 @@ type Client struct {
 }
 
 var _ types.Object = &Client{}
+
+// SetMigrationStatus sets the pending Keycloak changes that Migration Mode blocked.
+func (c *Client) SetMigrationStatus(status *types.MigrationStatus) {
+	c.Status.Migration = status
+}
+
+// SetLastAppliedChanges records the last Keycloak changes that were written.
+func (c *Client) SetLastAppliedChanges(applied *types.AppliedChanges) {
+	c.Status.LastAppliedChanges = applied
+}
 
 // SupportsSecretRotation returns true when the client supports graceful secret
 // rotation. Rotation is enabled by default; it is disabled only when the

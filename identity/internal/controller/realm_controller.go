@@ -20,6 +20,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/predicate"
 	"sigs.k8s.io/controller-runtime/pkg/reconcile"
 
+	"github.com/telekom/controlplane/common/pkg/changeset"
 	cconfig "github.com/telekom/controlplane/common/pkg/config"
 	cc "github.com/telekom/controlplane/common/pkg/controller"
 	"github.com/telekom/controlplane/common/pkg/types"
@@ -34,6 +35,7 @@ type RealmReconciler struct {
 	Scheme        *runtime.Scheme
 	Recorder      record.EventRecorder
 	ClientFactory keycloak.ServiceFactory
+	Gate          *changeset.Gate
 
 	cc.Controller[*identityv1.Realm]
 }
@@ -55,10 +57,11 @@ func (r *RealmReconciler) SetupWithManager(mgr ctrl.Manager) error {
 		return errors.New("keycloak service factory is required")
 	}
 	r.Recorder = mgr.GetEventRecorderFor("realm-controller")
-	r.Controller = cc.NewController(realmHandler.NewHandlerRealm(r.ClientFactory), r.Client, r.Recorder)
+	r.Controller = cc.NewController(&realmHandler.HandlerRealm{ServiceFactory: r.ClientFactory, Gate: r.Gate}, r.Client, r.Recorder)
 
 	return ctrl.NewControllerManagedBy(mgr).
-		For(&identityv1.Realm{}, builder.WithPredicates(cc.Count("realm", cc.RoleFor))).
+		For(&identityv1.Realm{}, builder.WithPredicates(cc.Count("realm", cc.RoleFor,
+			predicate.Or(predicate.GenerationChangedPredicate{}, predicate.LabelChangedPredicate{}, changeset.ApprovalChangedPredicate())))).
 		Watches(&identityv1.IdentityProvider{},
 			handler.EnqueueRequestsFromMapFunc(r.mapIdpObjToRealm),
 			builder.WithPredicates(cc.Count("realm", cc.RoleWatches, predicate.ResourceVersionChangedPredicate{}, cc.SkipInitialListPredicate{}))).

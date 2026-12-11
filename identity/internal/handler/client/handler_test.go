@@ -16,8 +16,10 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/client-go/tools/record"
+	"k8s.io/utils/ptr"
 	pkgclient "sigs.k8s.io/controller-runtime/pkg/client"
 
+	"github.com/telekom/controlplane/common/pkg/changeset"
 	"github.com/telekom/controlplane/common/pkg/client"
 	"github.com/telekom/controlplane/common/pkg/client/fake"
 	"github.com/telekom/controlplane/common/pkg/condition"
@@ -53,6 +55,14 @@ func overrideSecretsGet(fn func(ctx context.Context, secretRef string) (string, 
 	original := secrets.Get
 	secrets.Get = fn
 	DeferCleanup(func() { secrets.Get = original })
+}
+
+func testGate() *changeset.Gate {
+	gate, err := changeset.Load(changeset.Options{Mode: changeset.ModeOff}, "")
+	if err != nil {
+		panic(fmt.Sprintf("loading test changeset gate: %v", err))
+	}
+	return gate
 }
 
 func newValidClient() *identityv1.Client {
@@ -127,7 +137,7 @@ var _ = Describe("HandlerClient", func() {
 				factory := keycloak.ServiceFactoryFunc(func(_ context.Context, _ *identityv1.Realm, _ identityv1.RealmStatus) (keycloak.KeycloakService, func(), error) {
 					return mockSvc, func() {}, nil
 				})
-				Expect(NewHandlerClient(factory).CreateOrUpdate(ctx, cl)).To(Succeed())
+				Expect(NewHandlerClient(factory, testGate()).CreateOrUpdate(ctx, cl)).To(Succeed())
 				Expect(slices.Equal(cl.Status.AllowedOrigins, realm.Spec.AllowedOrigins)).To(BeTrue())
 				Expect(cl.Spec.ClientSecret).To(Equal("$<client-secret>"))
 			},
@@ -137,7 +147,7 @@ var _ = Describe("HandlerClient", func() {
 		)
 
 		It("should return an error when the client is nil", func() {
-			handler := NewHandlerClient(unusedFactory)
+			handler := NewHandlerClient(unusedFactory, testGate())
 			err := handler.CreateOrUpdate(context.Background(), nil)
 
 			Expect(err).To(HaveOccurred())
@@ -151,7 +161,7 @@ var _ = Describe("HandlerClient", func() {
 				return "", fmt.Errorf("secret manager unavailable")
 			})
 
-			handler := NewHandlerClient(unusedFactory)
+			handler := NewHandlerClient(unusedFactory, testGate())
 			err := handler.CreateOrUpdate(ctx, cl)
 
 			Expect(err).To(HaveOccurred())
@@ -170,7 +180,7 @@ var _ = Describe("HandlerClient", func() {
 				Get(mock.Anything, types.NamespacedName{Namespace: "default", Name: "test-realm"}, mock.AnythingOfType("*v1.Realm"), mock.Anything).
 				Return(&notFoundError{})
 
-			handler := NewHandlerClient(unusedFactory)
+			handler := NewHandlerClient(unusedFactory, testGate())
 			err := handler.CreateOrUpdate(ctx, cl)
 
 			By("expecting a BlockedError")
@@ -199,7 +209,7 @@ var _ = Describe("HandlerClient", func() {
 			}
 			mockRealmGet(mockK8s, realmNotReady)
 
-			handler := NewHandlerClient(unusedFactory)
+			handler := NewHandlerClient(unusedFactory, testGate())
 			err := handler.CreateOrUpdate(ctx, cl)
 
 			By("expecting a BlockedError")
@@ -229,7 +239,7 @@ var _ = Describe("HandlerClient", func() {
 			realmInvalid.SetCondition(condition.NewReadyCondition("Ready", "Realm is ready"))
 			mockRealmGet(mockK8s, realmInvalid)
 
-			handler := NewHandlerClient(unusedFactory)
+			handler := NewHandlerClient(unusedFactory, testGate())
 			err := handler.CreateOrUpdate(ctx, cl)
 
 			Expect(err).To(HaveOccurred())
@@ -252,7 +262,7 @@ var _ = Describe("HandlerClient", func() {
 				return nil, nil, factoryErr
 			})
 
-			handler := NewHandlerClient(factory)
+			handler := NewHandlerClient(factory, testGate())
 			err := handler.CreateOrUpdate(ctx, cl)
 
 			Expect(err).To(HaveOccurred())
@@ -278,7 +288,7 @@ var _ = Describe("HandlerClient", func() {
 				return mockSvc, func() {}, nil
 			})
 
-			handler := NewHandlerClient(factory)
+			handler := NewHandlerClient(factory, testGate())
 			err := handler.CreateOrUpdate(ctx, cl)
 
 			Expect(err).To(HaveOccurred())
@@ -308,7 +318,7 @@ var _ = Describe("HandlerClient", func() {
 				return mockSvc, func() {}, nil
 			})
 
-			handler := NewHandlerClient(factory)
+			handler := NewHandlerClient(factory, testGate())
 			err := handler.CreateOrUpdate(ctx, cl)
 
 			Expect(err).ToNot(HaveOccurred())
@@ -360,7 +370,7 @@ var _ = Describe("HandlerClient", func() {
 				return mockSvc, func() {}, nil
 			})
 
-			handler := NewHandlerClient(factory)
+			handler := NewHandlerClient(factory, testGate())
 			err := handler.CreateOrUpdate(ctx, cl)
 
 			Expect(err).To(HaveOccurred())
@@ -396,7 +406,7 @@ var _ = Describe("HandlerClient", func() {
 				return mockSvc, func() {}, nil
 			})
 
-			handler := NewHandlerClient(factory)
+			handler := NewHandlerClient(factory, testGate())
 			err := handler.CreateOrUpdate(ctx, cl)
 
 			Expect(err).ToNot(HaveOccurred())
@@ -415,134 +425,51 @@ var _ = Describe("HandlerClient", func() {
 			Expect(readyFound).To(BeTrue(), "client should remain Ready=True during rotation")
 		})
 
-		It("should set RotatedSecretExpiresAt directly from ExpiresAt attribute", func() {
-			cl := newValidClient()
-			cl.Spec.ClientSecret = "plain-secret" // use non-reference so rotated secret is exposed in status
+		DescribeTable("should store the rotated secret and set RotatedSecretExpiresAt only from ExpiresAt",
+			func(createdAt, expiresAt *int64, expected *time.Time) {
+				cl := newValidClient()
+				cl.Spec.ClientSecret = "plain-secret" // use non-reference so rotated secret is exposed in status
 
-			realm := newValidRealm()
-			realm.Spec.SecretRotation = &identityv1.SecretRotationConfig{
-				ExpirationPeriod:        metav1.Duration{Duration: 29 * 24 * time.Hour},
-				GracePeriod:             metav1.Duration{Duration: 1 * time.Hour},
-				RemainingRotationPeriod: metav1.Duration{Duration: 10 * 24 * time.Hour},
-			}
+				realm := newValidRealm()
+				realm.Spec.SecretRotation = &identityv1.SecretRotationConfig{
+					ExpirationPeriod:        metav1.Duration{Duration: 29 * 24 * time.Hour},
+					GracePeriod:             metav1.Duration{Duration: 1 * time.Hour},
+					RemainingRotationPeriod: metav1.Duration{Duration: 10 * 24 * time.Hour},
+				}
 
-			overrideSecretsGet(func(_ context.Context, _ string) (string, error) {
-				return "resolved-secret", nil
-			})
-			mockRealmGet(mockK8s, realm)
+				overrideSecretsGet(func(_ context.Context, _ string) (string, error) {
+					return "resolved-secret", nil
+				})
+				mockRealmGet(mockK8s, realm)
 
-			// Simulate a rotated secret that expires at 2025-06-16T12:05:00Z
-			// = 1750075500 epoch seconds
-			var expiresAt int64 = 1750075500
-			var createdAt int64 = 1750075200
-			mockSvc := keycloakservice.NewMockKeycloakService(GinkgoT())
-			mockSvc.EXPECT().
-				CreateOrReplaceClient(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
-				Return(nil)
-			mockSvc.EXPECT().
-				GetClientSecretRotationInfo(mock.Anything, mock.Anything, mock.Anything).
-				Return(&keycloak.ClientSecretRotationInfo{RotatedSecret: "old-secret-value", RotatedCreatedAt: &createdAt, RotatedExpiresAt: &expiresAt}, nil)
+				mockSvc := keycloakservice.NewMockKeycloakService(GinkgoT())
+				mockSvc.EXPECT().
+					CreateOrReplaceClient(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+					Return(nil)
+				mockSvc.EXPECT().
+					GetClientSecretRotationInfo(mock.Anything, mock.Anything, mock.Anything).
+					Return(&keycloak.ClientSecretRotationInfo{RotatedSecret: "old-secret-value", RotatedCreatedAt: createdAt, RotatedExpiresAt: expiresAt}, nil)
 
-			factory := keycloak.ServiceFactoryFunc(func(_ context.Context, _ *identityv1.Realm, _ identityv1.RealmStatus) (keycloak.KeycloakService, func(), error) {
-				return mockSvc, func() {}, nil
-			})
+				factory := keycloak.ServiceFactoryFunc(func(_ context.Context, _ *identityv1.Realm, _ identityv1.RealmStatus) (keycloak.KeycloakService, func(), error) {
+					return mockSvc, func() {}, nil
+				})
 
-			handler := NewHandlerClient(factory)
-			err := handler.CreateOrUpdate(ctx, cl)
+				Expect(NewHandlerClient(factory, testGate()).CreateOrUpdate(ctx, cl)).To(Succeed())
 
-			Expect(err).ToNot(HaveOccurred())
-
-			By("verifying RotatedSecretExpiresAt is set directly from ExpiresAt")
-			expectedTime := time.Date(2025, 6, 16, 12, 5, 0, 0, time.UTC)
-			Expect(cl.Status.RotatedSecretExpiresAt).ToNot(BeNil())
-			Expect(cl.Status.RotatedSecretExpiresAt.Time.Equal(expectedTime)).To(BeTrue(),
-				"expected %v but got %v", expectedTime, cl.Status.RotatedSecretExpiresAt.Time)
-
-			By("verifying RotatedClientSecret is stored")
-			Expect(cl.Status.RotatedClientSecret).To(Equal("old-secret-value"))
-		})
-
-		It("should not set RotatedSecretExpiresAt when ExpiresAt is nil", func() {
-			cl := newValidClient()
-			cl.Spec.ClientSecret = "plain-secret" // use non-reference so rotated secret is exposed in status
-
-			realm := newValidRealm()
-			realm.Spec.SecretRotation = &identityv1.SecretRotationConfig{
-				ExpirationPeriod:        metav1.Duration{Duration: 29 * 24 * time.Hour},
-				GracePeriod:             metav1.Duration{Duration: 1 * time.Hour},
-				RemainingRotationPeriod: metav1.Duration{Duration: 10 * 24 * time.Hour},
-			}
-
-			overrideSecretsGet(func(_ context.Context, _ string) (string, error) {
-				return "resolved-secret", nil
-			})
-			mockRealmGet(mockK8s, realm)
-
-			// ExpiresAt is nil — only CreatedAt is set
-			var createdAt int64 = 1750075200
-			mockSvc := keycloakservice.NewMockKeycloakService(GinkgoT())
-			mockSvc.EXPECT().
-				CreateOrReplaceClient(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
-				Return(nil)
-			mockSvc.EXPECT().
-				GetClientSecretRotationInfo(mock.Anything, mock.Anything, mock.Anything).
-				Return(&keycloak.ClientSecretRotationInfo{RotatedSecret: "old-secret-value", RotatedCreatedAt: &createdAt}, nil)
-
-			factory := keycloak.ServiceFactoryFunc(func(_ context.Context, _ *identityv1.Realm, _ identityv1.RealmStatus) (keycloak.KeycloakService, func(), error) {
-				return mockSvc, func() {}, nil
-			})
-
-			handler := NewHandlerClient(factory)
-			err := handler.CreateOrUpdate(ctx, cl)
-
-			Expect(err).ToNot(HaveOccurred())
-
-			By("verifying RotatedSecretExpiresAt is nil (no ExpiresAt in RotatedSecretInfo)")
-			Expect(cl.Status.RotatedSecretExpiresAt).To(BeNil())
-
-			By("verifying RotatedClientSecret is still stored")
-			Expect(cl.Status.RotatedClientSecret).To(Equal("old-secret-value"))
-		})
-
-		It("should not set RotatedSecretExpiresAt when both CreatedAt and ExpiresAt are nil", func() {
-			cl := newValidClient()
-			cl.Spec.ClientSecret = "plain-secret" // use non-reference so rotated secret is exposed in status
-
-			realm := newValidRealm()
-			realm.Spec.SecretRotation = &identityv1.SecretRotationConfig{
-				ExpirationPeriod:        metav1.Duration{Duration: 29 * 24 * time.Hour},
-				GracePeriod:             metav1.Duration{Duration: 1 * time.Hour},
-				RemainingRotationPeriod: metav1.Duration{Duration: 10 * 24 * time.Hour},
-			}
-
-			overrideSecretsGet(func(_ context.Context, _ string) (string, error) {
-				return "resolved-secret", nil
-			})
-			mockRealmGet(mockK8s, realm)
-
-			mockSvc := keycloakservice.NewMockKeycloakService(GinkgoT())
-			mockSvc.EXPECT().
-				CreateOrReplaceClient(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
-				Return(nil)
-			mockSvc.EXPECT().
-				GetClientSecretRotationInfo(mock.Anything, mock.Anything, mock.Anything).
-				Return(&keycloak.ClientSecretRotationInfo{RotatedSecret: "old-secret-value"}, nil)
-
-			factory := keycloak.ServiceFactoryFunc(func(_ context.Context, _ *identityv1.Realm, _ identityv1.RealmStatus) (keycloak.KeycloakService, func(), error) {
-				return mockSvc, func() {}, nil
-			})
-
-			handler := NewHandlerClient(factory)
-			err := handler.CreateOrUpdate(ctx, cl)
-
-			Expect(err).ToNot(HaveOccurred())
-
-			By("verifying RotatedSecretExpiresAt is nil (no timestamps available)")
-			Expect(cl.Status.RotatedSecretExpiresAt).To(BeNil())
-
-			By("verifying RotatedClientSecret is still stored")
-			Expect(cl.Status.RotatedClientSecret).To(Equal("old-secret-value"))
-		})
+				Expect(cl.Status.RotatedClientSecret).To(Equal("old-secret-value"))
+				if expected == nil {
+					Expect(cl.Status.RotatedSecretExpiresAt).To(BeNil())
+					return
+				}
+				Expect(cl.Status.RotatedSecretExpiresAt).ToNot(BeNil())
+				Expect(cl.Status.RotatedSecretExpiresAt.Time.Equal(*expected)).To(BeTrue(),
+					"expected %v but got %v", *expected, cl.Status.RotatedSecretExpiresAt.Time)
+			},
+			// 1750075500 epoch seconds = 2025-06-16T12:05:00Z
+			Entry("ExpiresAt set", ptr.To[int64](1750075200), ptr.To[int64](1750075500), ptr.To(time.Date(2025, 6, 16, 12, 5, 0, 0, time.UTC))),
+			Entry("only CreatedAt set", ptr.To[int64](1750075200), nil, nil),
+			Entry("no timestamps", nil, nil, nil),
+		)
 
 		It("should set SecretExpiresAt when expiration time attribute is present", func() {
 			cl := newValidClient()
@@ -574,7 +501,7 @@ var _ = Describe("HandlerClient", func() {
 				return mockSvc, func() {}, nil
 			})
 
-			handler := NewHandlerClient(factory)
+			handler := NewHandlerClient(factory, testGate())
 			err := handler.CreateOrUpdate(ctx, cl)
 
 			Expect(err).ToNot(HaveOccurred())
@@ -614,7 +541,7 @@ var _ = Describe("HandlerClient", func() {
 				return mockSvc, func() {}, nil
 			})
 
-			handler := NewHandlerClient(factory)
+			handler := NewHandlerClient(factory, testGate())
 			err := handler.CreateOrUpdate(ctx, cl)
 
 			Expect(err).ToNot(HaveOccurred())
@@ -643,7 +570,7 @@ var _ = Describe("HandlerClient", func() {
 				return mockSvc, func() {}, nil
 			})
 
-			handler := NewHandlerClient(factory)
+			handler := NewHandlerClient(factory, testGate())
 			err := handler.CreateOrUpdate(ctx, cl)
 
 			Expect(err).ToNot(HaveOccurred())
@@ -674,6 +601,7 @@ var _ = Describe("HandlerClient", func() {
 				CreateOrReplaceClient(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 				Run(func(_ context.Context, _ string, _ *identityv1.Client, opts keycloak.ClientUpdateOptions) {
 					capturedOpts = opts
+					opts.BeforeForceRotation()
 				}).
 				Return(nil)
 			mockSvc.EXPECT().
@@ -684,7 +612,7 @@ var _ = Describe("HandlerClient", func() {
 				return mockSvc, func() {}, nil
 			})
 
-			handler := NewHandlerClient(factory)
+			handler := NewHandlerClient(factory, testGate())
 			err := handler.CreateOrUpdate(ctx, cl)
 
 			Expect(err).ToNot(HaveOccurred())
@@ -696,11 +624,11 @@ var _ = Describe("HandlerClient", func() {
 			By("verifying SecretRotation condition was set")
 			cond := meta.FindStatusCondition(cl.GetConditions(), identityv1.SecretRotationConditionType)
 			Expect(cond).ToNot(BeNil())
-			// The handler sets Accepted before CreateOrReplaceClient (line 93).
-			// Because GetClientSecretRotationInfo returns no rotated secret and the
-			// existing condition has reason Accepted, the handler transitions it to
-			// Completed (line 143-144).
+			// BeforeForceRotation sets Accepted when the rotation is written. Because
+			// GetClientSecretRotationInfo returns no rotated secret, clearRotationStatus
+			// then transitions the Accepted condition to Completed.
 			Expect(cond.Reason).To(Equal(identityv1.SecretRotationReasonCompleted))
+			Expect(cond.ObservedGeneration).To(Equal(cl.Generation))
 		})
 
 		It("should skip force rotation when Accepted condition matches current generation", func() {
@@ -746,7 +674,7 @@ var _ = Describe("HandlerClient", func() {
 				return mockSvc, func() {}, nil
 			})
 
-			handler := NewHandlerClient(factory)
+			handler := NewHandlerClient(factory, testGate())
 			err := handler.CreateOrUpdate(ctx, cl)
 
 			Expect(err).ToNot(HaveOccurred())
@@ -799,7 +727,7 @@ var _ = Describe("HandlerClient", func() {
 				return mockSvc, func() {}, nil
 			})
 
-			handler := NewHandlerClient(factory)
+			handler := NewHandlerClient(factory, testGate())
 			err := handler.CreateOrUpdate(ctx, cl)
 
 			Expect(err).ToNot(HaveOccurred())
@@ -808,7 +736,25 @@ var _ = Describe("HandlerClient", func() {
 			Expect(capturedOpts.SkipForceRotation).To(BeFalse())
 		})
 
-		It("should preserve Accepted condition when CreateOrReplaceClient fails", func() {
+		DescribeTable("should not skip force rotation after a finished rotation of the current generation",
+			func(reason string) {
+				cl := newValidClient()
+				cl.Spec.ClientSecret = "plain-secret"
+				cl.Generation = 5
+				meta.SetStatusCondition(&cl.Status.Conditions, metav1.Condition{
+					Type:               identityv1.SecretRotationConditionType,
+					Status:             metav1.ConditionFalse,
+					Reason:             reason,
+					LastTransitionTime: metav1.Now(),
+					ObservedGeneration: 5,
+				})
+				Expect(shouldSkipForceRotation(cl)).To(BeFalse())
+			},
+			Entry("Rotated", identityv1.SecretRotationReasonRotated),
+			Entry("Completed", identityv1.SecretRotationReasonCompleted),
+		)
+
+		It("should not mark rotation as accepted when Keycloak does not rotate", func() {
 			cl := newValidClient()
 			cl.Spec.ClientSecret = "plain-secret"
 
@@ -827,13 +773,53 @@ var _ = Describe("HandlerClient", func() {
 			mockSvc := keycloakservice.NewMockKeycloakService(GinkgoT())
 			mockSvc.EXPECT().
 				CreateOrReplaceClient(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
-				Return(fmt.Errorf("keycloak 503: service unavailable"))
+				Return(nil)
+			mockSvc.EXPECT().
+				GetClientSecretRotationInfo(mock.Anything, mock.Anything, mock.Anything).
+				Return(&keycloak.ClientSecretRotationInfo{}, nil)
 
 			factory := keycloak.ServiceFactoryFunc(func(_ context.Context, _ *identityv1.Realm, _ identityv1.RealmStatus) (keycloak.KeycloakService, func(), error) {
 				return mockSvc, func() {}, nil
 			})
 
-			handler := NewHandlerClient(factory)
+			Expect(NewHandlerClient(factory, testGate()).CreateOrUpdate(ctx, cl)).To(Succeed())
+			Expect(meta.FindStatusCondition(cl.GetConditions(), identityv1.SecretRotationConditionType)).To(BeNil())
+		})
+
+		It("should preserve Accepted condition when CreateOrReplaceClient fails", func() {
+			cl := newValidClient()
+			cl.Spec.ClientSecret = "plain-secret"
+
+			realm := newValidRealm()
+			realm.Spec.SecretRotation = &identityv1.SecretRotationConfig{
+				ExpirationPeriod:        metav1.Duration{Duration: 29 * 24 * time.Hour},
+				GracePeriod:             metav1.Duration{Duration: 1 * time.Hour},
+				RemainingRotationPeriod: metav1.Duration{Duration: 10 * 24 * time.Hour},
+			}
+
+			overrideSecretsGet(func(_ context.Context, _ string) (string, error) {
+				return "resolved-secret", nil
+			})
+			mockRealmGet(mockK8s, realm)
+
+			gate := testGate()
+			mockSvc := keycloakservice.NewMockKeycloakService(GinkgoT())
+			mockSvc.EXPECT().
+				CreateOrReplaceClient(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+				RunAndReturn(func(callCtx context.Context, _ string, _ *identityv1.Client, opts keycloak.ClientUpdateOptions) error {
+					return changeset.Write(callCtx, gate, changeset.Ref{Kind: "client", Name: cl.Spec.ClientId},
+						map[string]string{"secret": "new"}, map[string]string{"secret": "old"}, true,
+						func(context.Context) error {
+							opts.BeforeForceRotation()
+							return fmt.Errorf("keycloak 503: service unavailable")
+						})
+				})
+
+			factory := keycloak.ServiceFactoryFunc(func(_ context.Context, _ *identityv1.Realm, _ identityv1.RealmStatus) (keycloak.KeycloakService, func(), error) {
+				return mockSvc, func() {}, nil
+			})
+
+			handler := NewHandlerClient(factory, gate)
 			err := handler.CreateOrUpdate(ctx, cl)
 
 			Expect(err).To(HaveOccurred())
@@ -882,7 +868,7 @@ var _ = Describe("HandlerClient", func() {
 				return mockSvc, func() {}, nil
 			})
 
-			handler := NewHandlerClient(factory)
+			handler := NewHandlerClient(factory, testGate())
 			err := handler.CreateOrUpdate(ctx, cl)
 
 			Expect(err).ToNot(HaveOccurred())
@@ -937,7 +923,7 @@ var _ = Describe("HandlerClient", func() {
 				return mockSvc, func() {}, nil
 			})
 
-			handler := NewHandlerClient(factory)
+			handler := NewHandlerClient(factory, testGate())
 			err := handler.CreateOrUpdate(ctx, cl)
 
 			Expect(err).ToNot(HaveOccurred())
@@ -968,6 +954,9 @@ var _ = Describe("HandlerClient", func() {
 			mockSvc := keycloakservice.NewMockKeycloakService(GinkgoT())
 			mockSvc.EXPECT().
 				CreateOrReplaceClient(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+				Run(func(_ context.Context, _ string, _ *identityv1.Client, opts keycloak.ClientUpdateOptions) {
+					opts.BeforeForceRotation()
+				}).
 				Return(nil)
 			mockSvc.EXPECT().
 				GetClientSecretRotationInfo(mock.Anything, mock.Anything, mock.Anything).
@@ -977,16 +966,16 @@ var _ = Describe("HandlerClient", func() {
 				return mockSvc, func() {}, nil
 			})
 
-			handler := NewHandlerClient(factory)
+			handler := NewHandlerClient(factory, testGate())
 			err := handler.CreateOrUpdate(ctx, cl)
 
 			Expect(err).ToNot(HaveOccurred())
 
-			By("verifying condition transitions from Accepted (set before CreateOrReplaceClient) to Completed")
-			// The handler sets Accepted at line 93. When GetClientSecretRotationInfo
-			// returns no rotated secret and the existing condition has reason Accepted,
-			// line 143-144 transitions it to Completed. This is correct for a rotation
-			// where the old and new secret happen to be the same.
+			By("verifying condition transitions from Accepted (set when the rotation is written) to Completed")
+			// When GetClientSecretRotationInfo returns no rotated secret and the
+			// existing condition has reason Accepted, the handler transitions it to
+			// Completed. This is correct for a rotation where the old and new secret
+			// happen to be the same.
 			cond := meta.FindStatusCondition(cl.GetConditions(), identityv1.SecretRotationConditionType)
 			Expect(cond).ToNot(BeNil())
 			Expect(cond.Reason).To(Equal(identityv1.SecretRotationReasonCompleted))
@@ -1028,7 +1017,7 @@ var _ = Describe("HandlerClient", func() {
 				return mockSvc, func() {}, nil
 			})
 
-			handler := NewHandlerClient(factory)
+			handler := NewHandlerClient(factory, testGate())
 			err := handler.CreateOrUpdate(ctx, cl)
 
 			Expect(err).ToNot(HaveOccurred())
@@ -1061,6 +1050,9 @@ var _ = Describe("HandlerClient", func() {
 			mockSvc := keycloakservice.NewMockKeycloakService(GinkgoT())
 			mockSvc.EXPECT().
 				CreateOrReplaceClient(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+				Run(func(_ context.Context, _ string, _ *identityv1.Client, opts keycloak.ClientUpdateOptions) {
+					opts.BeforeForceRotation()
+				}).
 				Return(nil)
 			mockSvc.EXPECT().
 				GetClientSecretRotationInfo(mock.Anything, mock.Anything, mock.Anything).
@@ -1070,7 +1062,7 @@ var _ = Describe("HandlerClient", func() {
 				return mockSvc, func() {}, nil
 			})
 
-			handler := NewHandlerClient(factory)
+			handler := NewHandlerClient(factory, testGate())
 			err := handler.CreateOrUpdate(ctx, cl)
 
 			Expect(err).To(HaveOccurred())
@@ -1079,6 +1071,7 @@ var _ = Describe("HandlerClient", func() {
 			cond := meta.FindStatusCondition(cl.GetConditions(), identityv1.SecretRotationConditionType)
 			Expect(cond).ToNot(BeNil())
 			Expect(cond.Reason).To(Equal(identityv1.SecretRotationReasonAccepted))
+			Expect(cond.ObservedGeneration).To(Equal(cl.Generation))
 		})
 
 		It("should clear stale rotation fields when SecretRotation is disabled", func() {
@@ -1107,7 +1100,7 @@ var _ = Describe("HandlerClient", func() {
 				return mockSvc, func() {}, nil
 			})
 
-			handler := NewHandlerClient(factory)
+			handler := NewHandlerClient(factory, testGate())
 			err := handler.CreateOrUpdate(ctx, cl)
 
 			Expect(err).ToNot(HaveOccurred())
@@ -1134,7 +1127,7 @@ var _ = Describe("HandlerClient", func() {
 				Get(mock.Anything, types.NamespacedName{Namespace: "default", Name: "test-realm"}, mock.AnythingOfType("*v1.Realm"), mock.Anything).
 				Return(&notFoundError{})
 
-			handler := NewHandlerClient(unusedFactory)
+			handler := NewHandlerClient(unusedFactory, testGate())
 			err := handler.Delete(ctx, cl)
 
 			Expect(err).ToNot(HaveOccurred())
@@ -1154,7 +1147,7 @@ var _ = Describe("HandlerClient", func() {
 			}
 			mockRealmGet(mockK8s, realmNotReady)
 
-			handler := NewHandlerClient(unusedFactory)
+			handler := NewHandlerClient(unusedFactory, testGate())
 			err := handler.Delete(ctx, cl)
 
 			Expect(err).ToNot(HaveOccurred())
@@ -1174,7 +1167,7 @@ var _ = Describe("HandlerClient", func() {
 				return nil, nil, nil
 			})
 
-			handler := NewHandlerClient(factory)
+			handler := NewHandlerClient(factory, testGate())
 			err := handler.Delete(ctx, cl)
 
 			Expect(err).To(HaveOccurred())
@@ -1191,7 +1184,7 @@ var _ = Describe("HandlerClient", func() {
 				return nil, nil, factoryErr
 			})
 
-			handler := NewHandlerClient(factory)
+			handler := NewHandlerClient(factory, testGate())
 			err := handler.Delete(ctx, cl)
 
 			Expect(err).To(HaveOccurred())
@@ -1213,7 +1206,7 @@ var _ = Describe("HandlerClient", func() {
 				return mockSvc, func() {}, nil
 			})
 
-			handler := NewHandlerClient(factory)
+			handler := NewHandlerClient(factory, testGate())
 			err := handler.Delete(ctx, cl)
 
 			Expect(err).To(HaveOccurred())
@@ -1234,7 +1227,7 @@ var _ = Describe("HandlerClient", func() {
 				return mockSvc, func() {}, nil
 			})
 
-			handler := NewHandlerClient(factory)
+			handler := NewHandlerClient(factory, testGate())
 			err := handler.Delete(ctx, cl)
 
 			Expect(err).ToNot(HaveOccurred())
