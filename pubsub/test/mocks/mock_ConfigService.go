@@ -74,6 +74,65 @@ func (_c *MockConfigService_DeleteSubscription_Call) RunAndReturn(run func(conte
 	return _c
 }
 
+// GetSubscription provides a mock function with given fields: ctx, subscriptionID
+func (_m *MockConfigService) GetSubscription(ctx context.Context, subscriptionID string) (*service.SubscriptionResource, error) {
+	ret := _m.Called(ctx, subscriptionID)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetSubscription")
+	}
+
+	var r0 *service.SubscriptionResource
+	var r1 error
+	if rf, ok := ret.Get(0).(func(context.Context, string) (*service.SubscriptionResource, error)); ok {
+		return rf(ctx, subscriptionID)
+	}
+	if rf, ok := ret.Get(0).(func(context.Context, string) *service.SubscriptionResource); ok {
+		r0 = rf(ctx, subscriptionID)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*service.SubscriptionResource)
+		}
+	}
+
+	if rf, ok := ret.Get(1).(func(context.Context, string) error); ok {
+		r1 = rf(ctx, subscriptionID)
+	} else {
+		r1 = ret.Error(1)
+	}
+
+	return r0, r1
+}
+
+// MockConfigService_GetSubscription_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetSubscription'
+type MockConfigService_GetSubscription_Call struct {
+	*mock.Call
+}
+
+// GetSubscription is a helper method to define mock.On call
+//   - ctx context.Context
+//   - subscriptionID string
+func (_e *MockConfigService_Expecter) GetSubscription(ctx interface{}, subscriptionID interface{}) *MockConfigService_GetSubscription_Call {
+	return &MockConfigService_GetSubscription_Call{Call: _e.mock.On("GetSubscription", ctx, subscriptionID)}
+}
+
+func (_c *MockConfigService_GetSubscription_Call) Run(run func(ctx context.Context, subscriptionID string)) *MockConfigService_GetSubscription_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		run(args[0].(context.Context), args[1].(string))
+	})
+	return _c
+}
+
+func (_c *MockConfigService_GetSubscription_Call) Return(_a0 *service.SubscriptionResource, _a1 error) *MockConfigService_GetSubscription_Call {
+	_c.Call.Return(_a0, _a1)
+	return _c
+}
+
+func (_c *MockConfigService_GetSubscription_Call) RunAndReturn(run func(context.Context, string) (*service.SubscriptionResource, error)) *MockConfigService_GetSubscription_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // PutSubscription provides a mock function with given fields: ctx, subscriptionID, resource
 func (_m *MockConfigService) PutSubscription(ctx context.Context, subscriptionID string, resource service.SubscriptionResource) error {
 	ret := _m.Called(ctx, subscriptionID, resource)

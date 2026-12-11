@@ -23,7 +23,11 @@ const (
 	pathGVR = "/subscriber.horizon.telekom.de/v1/subscriptions"
 )
 
+// ErrSubscriptionNotFound is returned by GetSubscription if the config backend has no such subscription.
+var ErrSubscriptionNotFound = errors.New("subscription not found")
+
 type ConfigService interface {
+	GetSubscription(ctx context.Context, subscriptionID string) (*SubscriptionResource, error)
 	PutSubscription(ctx context.Context, subscriptionID string, resource SubscriptionResource) error
 	DeleteSubscription(ctx context.Context, subscriptionID string, resource SubscriptionResource) error
 }
@@ -59,6 +63,38 @@ func (q *configService) buildURL(subscriptionID string) (*url.URL, error) {
 	}
 	rawUrl := q.BasePath + pathGVR + "/" + subscriptionID
 	return url.Parse(rawUrl)
+}
+
+func (q *configService) GetSubscription(ctx context.Context, subscriptionID string) (*SubscriptionResource, error) {
+	reqURL, err := q.buildURL(subscriptionID)
+	if err != nil {
+		return nil, errors.Wrap(err, "failed to build URL for GetSubscription")
+	}
+
+	httpReq, err := http.NewRequestWithContext(ctx, http.MethodGet, reqURL.String(), http.NoBody)
+	if err != nil {
+		return nil, errors.Wrap(err, "failed to create HTTP request for GetSubscription")
+	}
+	httpReq.Header.Set("Accept", "application/json")
+
+	resp, err := q.httpClient.Do(httpReq)
+	if err != nil {
+		return nil, errors.Wrap(err, "HTTP request failed for GetSubscription")
+	}
+	defer resp.Body.Close() //nolint:errcheck // best-effort close on HTTP response body
+
+	if resp.StatusCode == http.StatusNotFound {
+		return nil, errors.Wrapf(ErrSubscriptionNotFound, "subscription %q", subscriptionID)
+	}
+	if resp.StatusCode != http.StatusOK {
+		return nil, checkResponse(resp, "GetSubscription", http.StatusOK)
+	}
+
+	resource := &SubscriptionResource{}
+	if err := json.NewDecoder(resp.Body).Decode(resource); err != nil {
+		return nil, errors.Wrap(err, "failed to decode response for GetSubscription")
+	}
+	return resource, nil
 }
 
 func (q *configService) DeleteSubscription(ctx context.Context, subscriptionID string, resource SubscriptionResource) error { //nolint:gocritic // hugeParam: kept as value to match interface
