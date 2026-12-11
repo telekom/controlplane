@@ -1,0 +1,73 @@
+projector/internal/domain/listenerdelivery/processor.go
+  s_0f6dcc580b72e5::t_9a988500bca2b3 1-34
+spectre/internal/handler/authorization.go
+  s_0f6dcc580b72e5::t_dc443497a8c529 130
+rover-server/internal/mapper/applicationinfo/listener_test.go
+  s_0f6dcc580b72e5::t_ba98568350d16a 40
+projector/internal/domain/listenerdelivery/types.go
+  s_0f6dcc580b72e5::t_d8c6b53d536272 22-23
+projector/internal/domain/listenerdelivery/processor_test.go
+  s_0f6dcc580b72e5::t_ba98568350d16a 37
+  s_0f6dcc580b72e5::t_ce602af4877862 1-36,38-87
+projector/internal/infrastructure/errors.go
+  s_0f6dcc580b72e5::t_9a988500bca2b3 29-35
+rover/internal/handler/rover/spectre/handler.go
+  s_0f6dcc580b72e5::t_550d9837530bee 20
+  s_0f6dcc580b72e5::t_7cc8f339a11fa3 153-155
+  s_0f6dcc580b72e5::t_dc443497a8c529 158,162,164
+  s_0f6dcc580b72e5::t_7f94af0532e50d 156-157
+projector/internal/domain/listenerdelivery/module.go
+  s_0f6dcc580b72e5::t_9a988500bca2b3 8-13,17-24,27-34,37-97
+spectre/internal/controller/integration_test.go
+  s_0f6dcc580b72e5::t_dc443497a8c529 404
+projector/internal/domain/listenerdelivery/translator.go
+  s_0f6dcc580b72e5::t_9a988500bca2b3 11,60
+  s_0f6dcc580b72e5::t_dc443497a8c529 34,49
+  s_0f6dcc580b72e5::t_d8c6b53d536272 55-59
+spectre/internal/controller/listener_mapper_test.go
+  s_0f6dcc580b72e5::t_dc443497a8c529 271,308,868,1221
+spectre/config/crd/bases/spectre.cp.ei.telekom.de_spectreapplications.yaml
+  s_0f6dcc580b72e5::t_550d9837530bee 61-62,97-98
+spectre/internal/handler/spectreapplication_handler_test.go
+  s_0f6dcc580b72e5::t_b10cb8532085af 58,315,342
+projector/internal/domain/listenerdelivery/repository_test.go
+  s_0f6dcc580b72e5::t_d8c6b53d536272 73-89
+projector/internal/domain/listenerdelivery/repository.go
+  s_0f6dcc580b72e5::t_9a988500bca2b3 80-84
+  s_0f6dcc580b72e5::t_d8c6b53d536272 60,70
+spectre/internal/controller/watch_integration_test.go
+  s_0f6dcc580b72e5::t_dc443497a8c529 332,397,453,1024
+spectre/internal/handler/spectreapplication_handler.go
+  s_0f6dcc580b72e5::t_dc443497a8c529 63,84,140
+rover/internal/handler/rover/spectre/handler_test.go
+  s_0f6dcc580b72e5::t_2239d508d59d1a 184-185
+  s_0f6dcc580b72e5::t_dc443497a8c529 183,747,783
+  s_0f6dcc580b72e5::t_843572c9afcd3c 22,25
+spectre/internal/handler/authorization_test.go
+  s_0f6dcc580b72e5::t_dc443497a8c529 88,240,247
+spectre/api/v1/spectreapplication_types.go
+  s_0f6dcc580b72e5::t_dc443497a8c529 14-22,31
+  s_0f6dcc580b72e5::t_7cc8f339a11fa3 26,28
+projector/internal/domain/listenerdelivery/translator_test.go
+  s_0f6dcc580b72e5::t_d8c6b53d536272 12,54
+  s_0f6dcc580b72e5::t_ba98568350d16a 20
+  s_0f6dcc580b72e5::t_ce602af4877862 28-30,33-41,59-60
+spectre/internal/handler/spectreapplication_publisher.go
+  s_0f6dcc580b72e5::t_ba98568350d16a 105,107
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.14",
+  "base_commit_sha": "c55a977032b44cef8a62bbaa5581a9d2852ddfb0",
+  "prompts": {},
+  "sessions": {
+    "s_0f6dcc580b72e5": {
+      "agent_id": {
+        "tool": "github-copilot-cli",
+        "id": "d5e05a45-609e-4dcc-bd04-1f8561df1642",
+        "model": "unknown"
+      },
+      "human_author": "Ron Gummich <ron.gummich@telekom.de>"
+    }
+  }
+}
