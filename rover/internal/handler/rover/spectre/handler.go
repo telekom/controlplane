@@ -17,6 +17,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/log"
 
 	"github.com/telekom/controlplane/common/pkg/client"
+	"github.com/telekom/controlplane/common/pkg/config"
 	"github.com/telekom/controlplane/common/pkg/errors/ctrlerrors"
 	"github.com/telekom/controlplane/common/pkg/types"
 	"github.com/telekom/controlplane/common/pkg/util/labelutil"
@@ -149,13 +150,18 @@ func ensureSpectreApplication(ctx context.Context, c client.JanitorClient, rover
 			return errors.Wrap(err, "failed to set controller reference on SpectreApplication")
 		}
 
-		deliveryType := "server_sent_event"
+		app.Labels = map[string]string{
+			config.BuildLabelKey("application"): labelutil.NormalizeLabelValue(rover.Name),
+			config.BuildLabelKey("zone"):        labelutil.NormalizeLabelValue(rover.Spec.Zone),
+		}
+
+		deliveryType := spectrev1.DeliveryTypeServerSentEvent
 		var callback string
 		if rover.Spec.ListenerSubscription != nil {
 			if rover.Spec.ListenerSubscription.DeliveryType != "" {
-				deliveryType = rover.Spec.ListenerSubscription.DeliveryType
+				deliveryType = spectrev1.DeliveryType(rover.Spec.ListenerSubscription.DeliveryType)
 			}
-			if rover.Spec.ListenerSubscription.DeliveryType == "callback" {
+			if rover.Spec.ListenerSubscription.DeliveryType == string(spectrev1.DeliveryTypeCallback) {
 				callback = rover.Spec.ListenerSubscription.Callback
 			}
 		}

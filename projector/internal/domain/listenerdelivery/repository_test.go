@@ -70,6 +70,23 @@ var _ = Describe("ListenerDelivery repository", func() {
 		Expect(observer.QueryListenerDelivery().ExistX(ctx)).To(BeFalse())
 	})
 
+	It("keeps the last ready SSE URL while Spectre is not ready", func() {
+		data.KeepSseURL = true
+		Expect(repo.Upsert(ctx, data)).To(Succeed())
+		Expect(observer.QueryListenerDelivery().OnlyX(ctx).SseURL).To(BeNil())
+
+		data.KeepSseURL, data.SseURL = false, "https://sse.example.com/sub"
+		Expect(repo.Upsert(ctx, data)).To(Succeed())
+
+		data.KeepSseURL, data.SseURL = true, ""
+		Expect(repo.Upsert(ctx, data)).To(Succeed())
+		Expect(observer.QueryListenerDelivery().OnlyX(ctx).SseURL).To(HaveValue(Equal("https://sse.example.com/sub")))
+
+		data.KeepSseURL = false
+		Expect(repo.Upsert(ctx, data)).To(Succeed())
+		Expect(observer.QueryListenerDelivery().OnlyX(ctx).SseURL).To(BeNil())
+	})
+
 	It("reports a missing observer application as a dependency", func() {
 		data.ApplicationName = "missing"
 		err := repo.Upsert(ctx, data)

@@ -8,15 +8,11 @@ import (
 	"context"
 	"strings"
 
+	"github.com/telekom/controlplane/common/pkg/condition"
 	"github.com/telekom/controlplane/projector/internal/domain/shared"
 	"github.com/telekom/controlplane/projector/internal/runtime"
 	spectrev1 "github.com/telekom/controlplane/spectre/api/v1"
 	"k8s.io/apimachinery/pkg/types"
-)
-
-const (
-	deliveryCallback        = "callback"
-	deliveryServerSentEvent = "server_sent_event"
 )
 
 type Translator struct{}
@@ -35,7 +31,7 @@ func (t *Translator) ShouldSkip(obj *spectrev1.SpectreApplication) (bool, string
 		}
 	}
 	switch obj.Spec.DeliveryType {
-	case "", deliveryCallback, deliveryServerSentEvent:
+	case "", spectrev1.DeliveryTypeCallback, spectrev1.DeliveryTypeServerSentEvent:
 		return false, ""
 	default:
 		return true, "unknown delivery type"
@@ -50,12 +46,18 @@ func (t *Translator) Translate(_ context.Context, obj *spectrev1.SpectreApplicat
 		ApplicationName:      ref.Name,
 	}
 	// The CRD defaults deliveryType to server_sent_event.
-	if obj.Spec.DeliveryType == deliveryCallback {
+	if obj.Spec.DeliveryType == spectrev1.DeliveryTypeCallback {
 		data.DeliveryType = "CALLBACK"
 		data.CallbackURL = obj.Spec.Callback
 		return data, nil
 	}
 	data.DeliveryType = "SERVER_SENT_EVENT"
+	// Spectre writes the URL before its SSE routes are ready, so only a ready object
+	// changes it. While not ready, the last ready URL is kept.
+	if !condition.IsReady(obj) {
+		data.KeepSseURL = true
+		return data, nil
+	}
 	data.SseURL = obj.Status.SseUrl
 	return data, nil
 }

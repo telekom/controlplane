@@ -57,7 +57,7 @@ func (r *Repository) Upsert(ctx context.Context, data *Data) error {
 	if data.CallbackURL != "" {
 		create.SetCallbackURL(data.CallbackURL)
 	}
-	if data.SseURL != "" {
+	if data.SseURL != "" && !data.KeepSseURL {
 		create.SetSseURL(data.SseURL)
 	}
 	err = create.
@@ -67,7 +67,7 @@ func (r *Repository) Upsert(ctx context.Context, data *Data) error {
 			if data.CallbackURL == "" {
 				u.ClearCallbackURL()
 			}
-			if data.SseURL == "" {
+			if data.SseURL == "" && !data.KeepSseURL {
 				u.ClearSseURL()
 			}
 		}).
@@ -76,6 +76,11 @@ func (r *Repository) Upsert(ctx context.Context, data *Data) error {
 		if infrastructure.IsFKViolation(err, "") {
 			r.deps.EvictApplicationByMeta(data.ApplicationNamespace, data.ApplicationName)
 			return runtime.WrapDependencyMissing("application", appRef)
+		}
+		// ON CONFLICT covers namespace/name, so a unique violation means another
+		// SpectreApplication already projects onto this Application.
+		if infrastructure.IsUniqueViolation(err) {
+			return fmt.Errorf("application %q already has delivery settings from another spectre application: %w", appRef, runtime.ErrSkipSync)
 		}
 		return fmt.Errorf("upsert listener_delivery %s/%s: %w", data.Meta.Namespace, data.Meta.Name, err)
 	}

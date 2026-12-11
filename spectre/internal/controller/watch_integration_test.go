@@ -329,7 +329,7 @@ var _ = Describe("Watch-Driven Integration", Ordered, func() {
 						TypeMeta:  metav1.TypeMeta{Kind: "Application", APIVersion: "application.cp.ei.telekom.de/v1"},
 						ObjectRef: ctypes.ObjectRef{Name: "s5-app", Namespace: s5Ns},
 					},
-					DeliveryType: "server_sent_event",
+					DeliveryType: spectrev1.DeliveryTypeServerSentEvent,
 				},
 			}
 			Expect(directClient.Create(ctx, sa)).To(Succeed())
@@ -394,7 +394,7 @@ var _ = Describe("Watch-Driven Integration", Ordered, func() {
 						TypeMeta:  metav1.TypeMeta{Kind: "Application", APIVersion: "application.cp.ei.telekom.de/v1"},
 						ObjectRef: ctypes.ObjectRef{Name: watchConsumerName, Namespace: watchNs},
 					},
-					DeliveryType: "server_sent_event",
+					DeliveryType: spectrev1.DeliveryTypeServerSentEvent,
 				},
 			}
 			Expect(directClient.Create(ctx, sa)).To(Succeed())
@@ -450,7 +450,7 @@ var _ = Describe("Watch-Driven Integration", Ordered, func() {
 						TypeMeta:  metav1.TypeMeta{Kind: "Application", APIVersion: "application.cp.ei.telekom.de/v1"},
 						ObjectRef: ctypes.ObjectRef{Name: watchConsumerName, Namespace: watchNs},
 					},
-					DeliveryType: "server_sent_event",
+					DeliveryType: spectrev1.DeliveryTypeServerSentEvent,
 				},
 			}
 			// The SA may already exist from scenario 6, or the SA controller may have
@@ -1021,7 +1021,7 @@ var _ = Describe("Watch-Driven Integration", Ordered, func() {
 				ObjectMeta: metav1.ObjectMeta{Name: s9SAName, Namespace: s9Ns, Labels: s9Labels()},
 				Spec: spectrev1.SpectreApplicationSpec{
 					Application:  appRef("s9-observer"),
-					DeliveryType: "server_sent_event",
+					DeliveryType: spectrev1.DeliveryTypeServerSentEvent,
 				},
 			}
 			Expect(directClient.Create(ctx, sa)).To(Succeed())

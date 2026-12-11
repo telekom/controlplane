@@ -55,7 +55,7 @@ const (
 	testLegacySSEPath       = "/spectre-sse/pandora--my-app"
 )
 
-func newSpectreApplication(deliveryType string) *spectrev1.SpectreApplication {
+func newSpectreApplication(deliveryType spectrev1.DeliveryType) *spectrev1.SpectreApplication {
 	app := &spectrev1.SpectreApplication{
 		ObjectMeta: metav1.ObjectMeta{
 			Name:      "sa-" + testAppName,
@@ -312,7 +312,7 @@ var _ = Describe("SpectreApplicationHandler", func() {
 
 	// mockExplicitReadinessChecks stubs the Get calls that ensureChildReady
 	// makes after AllReady() returns true. Each child is returned with Ready=True.
-	mockExplicitReadinessChecks := func(deliveryType string) {
+	mockExplicitReadinessChecks := func(deliveryType spectrev1.DeliveryType) {
 		// Publisher readiness check.
 		fakeClient.EXPECT().
 			Get(ctx, mock.AnythingOfType("types.NamespacedName"), mock.AnythingOfType("*v1.Publisher")).
@@ -339,7 +339,7 @@ var _ = Describe("SpectreApplicationHandler", func() {
 		}
 	}
 
-	setupHappyPath := func(deliveryType string) *spectrev1.SpectreApplication {
+	setupHappyPath := func(deliveryType spectrev1.DeliveryType) *spectrev1.SpectreApplication {
 		obj := newSpectreApplication(deliveryType)
 		app := makeReadyApplication()
 		zone := makeReadyZone()

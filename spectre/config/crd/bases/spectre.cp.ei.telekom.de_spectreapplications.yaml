@@ -58,9 +58,8 @@ spec:
             description: SpectreApplicationSpec defines the desired state of SpectreApplication.
             properties:
               application:
-                description: |-
-                  TypedObjectRef is a reference to a Kubernetes object with type information
-                  It is similar to ObjectRef but includes the Kind and APIVersion
+                description: Application is the observer Application that receives
+                  the listener events.
                 properties:
                   apiVersion:
                     description: |-
@@ -95,6 +94,8 @@ spec:
                 type: string
               deliveryType:
                 default: server_sent_event
+                description: DeliveryType selects how listener events reach the observer
+                  application.
                 enum:
                 - callback
                 - server_sent_event

@@ -19,4 +19,6 @@ type Data struct {
 	DeliveryType         string
 	CallbackURL          string
 	SseURL               string
+	// KeepSseURL leaves the stored SSE URL untouched; set while Spectre is not ready.
+	KeepSseURL bool
 }

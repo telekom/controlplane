@@ -85,7 +85,7 @@ func baseSpectreApp() *spectrev1.SpectreApplication {
 			UID:       "spectre-app-uid-001",
 		},
 		Spec: spectrev1.SpectreApplicationSpec{
-			DeliveryType: "server_sent_event",
+			DeliveryType: spectrev1.DeliveryTypeServerSentEvent,
 		},
 		Status: spectrev1.SpectreApplicationStatus{
 			Id: "consumer-app",
@@ -237,14 +237,14 @@ var _ = Describe("authorization fingerprint", func() {
 
 	It("should change when delivery mode changes", func() {
 		fp1 := baseFingerprint()
-		spectreApp.Spec.DeliveryType = "callback"
+		spectreApp.Spec.DeliveryType = spectrev1.DeliveryTypeCallback
 		spectreApp.Spec.Callback = "https://example.com/cb"
 		fp2 := baseFingerprint()
 		Expect(fp1).ToNot(Equal(fp2))
 	})
 
 	It("should change when callback target changes", func() {
-		spectreApp.Spec.DeliveryType = "callback"
+		spectreApp.Spec.DeliveryType = spectrev1.DeliveryTypeCallback
 		spectreApp.Spec.Callback = "https://example.com/cb1"
 		fp1 := baseFingerprint()
 		spectreApp.Spec.Callback = "https://example.com/cb2"
