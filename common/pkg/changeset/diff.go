@@ -23,7 +23,7 @@ type Diff struct {
 	Path    string `json:"path"`
 	Desired any    `json:"desired,omitempty"`
 	Current any    `json:"current,omitempty"`
-	// Ignored is true if the diff is on the ignore list.
+	// Ignored is true if an ignore rule or the caller classifies the diff as expected.
 	Ignored bool `json:"ignored,omitempty"`
 }
 

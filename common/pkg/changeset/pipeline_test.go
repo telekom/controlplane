@@ -414,6 +414,17 @@ var _ = Describe("Run", func() {
 		Expect(obj.Status.Applied).To(SatisfyAll(HaveField("Decision", "allowed"), HaveField("ApprovedHash", "")))
 	})
 
+	It("uses the caller's classification through Run and records the allowed diff", func() {
+		ctx = changeset.WithDiffClassifier(ctx, func(_ changeset.Ref, _ string, _ changeset.Diff) changeset.DiffClassification {
+			return changeset.DiffExpected
+		})
+		Expect(run(gate(changeset.ModeOn), "go")).To(Succeed())
+		Expect(entity.writes).To(Equal(1))
+		Expect(obj.Status.Applied.Changes[0].Diffs).To(ConsistOf(
+			types.Diff{Path: "$.value", Desired: `"go"`, Current: `"java"`, Ignored: true},
+		))
+	})
+
 	It("records a created entity by the hash of its body", func() {
 		entity.current = nil
 		Expect(run(gate(changeset.ModeOff), "go")).To(Succeed())
