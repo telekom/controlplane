@@ -20,6 +20,32 @@ Users interact with the Rover domain through three paths:
 | **Rover Server** | REST API. Validates the configuration, uploads specifications to the File Manager, obfuscates secrets through the Secret Manager, and creates the Rover resource in Kubernetes. |
 | **Direct kubectl** | Apply a Rover resource directly to the Kubernetes API (for advanced users or automation). |
 
+### Request Validation
+
+The Rover Server validates every request against its OpenAPI specification. A request that fails validation is rejected with `400 Bad Request` and a problem of type `ValidationError`. Each violation is listed in `fields`, with the path of the offending field and a reason, for example:
+
+```json
+{
+  "type": "ValidationError",
+  "status": 400,
+  "title": "Invalid Request",
+  "detail": "One or more fields failed validation",
+  "fields": [
+    { "field": "exposures[0].upstreem", "detail": "property \"upstreem\" is unsupported" }
+  ]
+}
+```
+
+The reason never contains the submitted value. A few violations, such as setting a read-only property, are reported without a field path.
+
+### Unknown Fields
+
+The Rover Server rejects unknown fields, for example a misspelled key at the top level of a Rover or specification, on an exposure or subscription, or in `authentication`, `security`, `rateLimit`, or `trustedTeams`. Fields that hold free-form content, such as `specification` or an event `advancedSelectionFilter`, still accept any keys.
+
+This is controlled by the rover-server configuration option `requestValidation.rejectUnknownFields` (environment variable `REQUESTVALIDATION_REJECTUNKNOWNFIELDS`), which is `true` by default. When set to `false`, unknown fields are accepted and ignored. This also applies to schemas that set `additionalProperties: false` in the published OpenAPI specification. The error format described above does not depend on this option.
+
+Objects composed from several schemas (`allOf`) are closed when the server loads the specification, because OpenAPI 3.0 cannot express this in the specification itself. The validator checks such an object's own fields only after the fields it inherits are valid, so an unknown field at the top level of a Rover can be reported only after the errors in its exposures or subscriptions are fixed.
+
 ### Resource Names and Labels
 
 The Rover Server accepts resource names between 2 and 90 characters. Names longer than 63 characters retain their full resource name, while the `cp.ei.telekom.de/application` label is shortened to fit Kubernetes' 63-character label-value limit. The shortened value retains the beginning and end of the name, with a deterministic hash in the middle.
