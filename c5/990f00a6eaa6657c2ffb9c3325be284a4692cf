@@ -1,0 +1,21 @@
+projector/README.md
+  s_0f6dcc580b72e5::t_dc63cca1e0ce53 110
+docs/docs/architecture/controlplane-api.mdx
+  s_0f6dcc580b72e5::t_dc63cca1e0ce53 236
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.14",
+  "base_commit_sha": "c5990f00a6eaa6657c2ffb9c3325be284a4692cf",
+  "prompts": {},
+  "sessions": {
+    "s_0f6dcc580b72e5": {
+      "agent_id": {
+        "tool": "github-copilot-cli",
+        "id": "d5e05a45-609e-4dcc-bd04-1f8561df1642",
+        "model": "claude-opus-5.5"
+      },
+      "human_author": "Ron Gummich <ron.gummich@telekom.de>"
+    }
+  }
+}
