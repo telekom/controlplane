@@ -94,6 +94,26 @@ spec:
                 x-kubernetes-list-map-keys:
                 - scheme
                 x-kubernetes-list-type: map
+              externalIdentityProviders:
+                description: |-
+                  ExternalIdentityProviders configures how API exposures and subscriptions in this zone use
+                  identity providers that the platform does not operate.
+                properties:
+                  inbound:
+                    description: Inbound configures identity providers whose tokens
+                      consumers use to call APIs in this zone.
+                    properties:
+                      allowedByDefault:
+                        default: false
+                        description: |-
+                          AllowedByDefault makes every API exposure in this zone accept subscriptions with an external
+                          inbound identity provider, unless the exposure opts out. When false, only exposures that opt
+                          in accept them. It has an effect only where the ExternalInboundIdp feature is enabled. An exposure
+                          that follows this default but cannot accept them, because of its visibility or provider failover,
+                          is blocked, and so are its subscriptions. Its existing routes keep working.
+                        type: boolean
+                    type: object
+                type: object
               features:
                 description: Features configures capabilities that apply to the entire
                   zone.

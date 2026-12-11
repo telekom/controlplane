@@ -103,3 +103,24 @@ func ApiMustExist(ctx context.Context, apiExp *apiv1.ApiExposure) (*apiv1.Api, e
 
 	return nil, nil
 }
+
+// externalInboundIdpExposureMustBeValid checks that an ApiExposure that accepts subscriptions with an
+// external inbound identity provider can accept them. A violation blocks the exposure and keeps its
+// existing routes. The zone settings can change after the apply, so this is not checked on admission.
+func externalInboundIdpExposureMustBeValid(exposure util.ExternalInboundIdpExposure) error {
+	if exposure.OptIn != nil && *exposure.OptIn && !exposure.ZoneFeatureEnabled {
+		return fmt.Errorf("the API opts in to external inbound identity providers, but zone %q does not support them",
+			exposure.Zone)
+	}
+	if !exposure.AcceptsExternalInboundIdps() {
+		return nil
+	}
+	if exposure.Visibility != apiv1.VisibilityZone {
+		return fmt.Errorf("the API accepts external inbound identity providers, but only APIs with visibility %q can accept them",
+			apiv1.VisibilityZone)
+	}
+	if exposure.ProviderFailover {
+		return errors.New("the API accepts external inbound identity providers, but it uses provider failover")
+	}
+	return nil
+}

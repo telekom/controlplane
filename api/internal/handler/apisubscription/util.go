@@ -7,6 +7,8 @@ package apisubscription
 import (
 	"context"
 	"fmt"
+	"slices"
+	"strings"
 
 	"github.com/pkg/errors"
 	"sigs.k8s.io/controller-runtime/pkg/log"
@@ -113,4 +115,65 @@ func ApiVisibilityMustBeValid(ctx context.Context, apiExposure *apiapi.ApiExposu
 		}
 	}
 	return true, nil
+}
+
+// externalInboundIdpZone is the subscriber's zone. Its gateway validates the external token, so its
+// feature and allowlist decide which identity providers the subscription can use.
+type externalInboundIdpZone struct {
+	Name           string
+	FeatureEnabled bool
+	// Allowlist holds the allowlisted identity providers that exist in the environment, so a deleted
+	// identity provider counts as not allowed.
+	Allowlist []string
+}
+
+// externalInboundIdpZoneOf reads the external inbound identity provider settings of the subscriber's
+// zone. The zone has no allowlist field yet, so the allowlist stays empty.
+func externalInboundIdpZoneOf(zone *adminv1.Zone) (externalInboundIdpZone, error) {
+	featureEnabled, err := util.ExternalInboundIdpFeatureEnabled(zone)
+	if err != nil {
+		return externalInboundIdpZone{}, err
+	}
+	return externalInboundIdpZone{Name: zone.Name, FeatureEnabled: featureEnabled}, nil
+}
+
+// externalInboundIdpsMustBeTrusted checks the external inbound identity providers an ApiSubscription
+// names against the subscriber's zone. A violation blocks the subscription and returns the untrusted
+// identity providers whose access must be removed; valid external identity providers on the
+// subscription and the zone's identity provider keep working. Check it before
+// externalInboundIdpsMustBeAccepted, whose violations keep the access.
+func externalInboundIdpsMustBeTrusted(subZone externalInboundIdpZone, idpNames []string) ([]string, error) {
+	if len(idpNames) == 0 {
+		return nil, nil
+	}
+	if !subZone.FeatureEnabled {
+		return slices.Clone(idpNames), fmt.Errorf("zone %q does not support external inbound identity providers", subZone.Name)
+	}
+
+	var untrusted []string
+	var formatted []string
+	for _, name := range idpNames {
+		if !slices.Contains(subZone.Allowlist, name) {
+			untrusted = append(untrusted, name)
+			formatted = append(formatted, fmt.Sprintf("%q", name))
+		}
+	}
+	switch {
+	case len(untrusted) == 1:
+		return untrusted, fmt.Errorf("zone %q does not allow external inbound identity provider %s", subZone.Name, formatted[0])
+	case len(untrusted) > 1:
+		return untrusted, fmt.Errorf("zone %q does not allow external inbound identity providers %s", subZone.Name, strings.Join(formatted, ", "))
+	}
+	return nil, nil
+}
+
+// externalInboundIdpsMustBeAccepted checks that the exposure accepts subscriptions with an external
+// inbound identity provider. A violation blocks the subscription and keeps its existing access. The
+// exposure must be ready: the ApiExposure handler blocks an exposure that accepts external inbound
+// identity providers but cannot, for example because of its visibility or provider failover.
+func externalInboundIdpsMustBeAccepted(exposure util.ExternalInboundIdpExposure, idpNames []string) error {
+	if len(idpNames) == 0 || exposure.AcceptsExternalInboundIdps() {
+		return nil
+	}
+	return errors.New("the API does not accept external inbound identity providers")
 }

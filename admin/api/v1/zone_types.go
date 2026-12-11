@@ -417,6 +417,31 @@ type ZoneSpec struct {
 	// +listMapKey=scheme
 	// +kubebuilder:validation:MaxItems=16
 	ExternalIdPolicies []ExternalIdPolicy `json:"externalIdPolicies,omitempty"`
+
+	// ExternalIdentityProviders configures how API exposures and subscriptions in this zone use
+	// identity providers that the platform does not operate.
+	// +kubebuilder:validation:Optional
+	ExternalIdentityProviders *ExternalIdentityProvidersConfig `json:"externalIdentityProviders,omitempty"`
+}
+
+// ExternalIdentityProvidersConfig groups the zone settings for identity providers that the platform
+// does not operate, by the direction of the call they authenticate.
+type ExternalIdentityProvidersConfig struct {
+	// Inbound configures identity providers whose tokens consumers use to call APIs in this zone.
+	// +kubebuilder:validation:Optional
+	Inbound *ExternalInboundIdentityProvidersConfig `json:"inbound,omitempty"`
+}
+
+// ExternalInboundIdentityProvidersConfig configures external inbound identity providers in a zone.
+type ExternalInboundIdentityProvidersConfig struct {
+	// AllowedByDefault makes every API exposure in this zone accept subscriptions with an external
+	// inbound identity provider, unless the exposure opts out. When false, only exposures that opt
+	// in accept them. It has an effect only where the ExternalInboundIdp feature is enabled. An exposure
+	// that follows this default but cannot accept them, because of its visibility or provider failover,
+	// is blocked, and so are its subscriptions. Its existing routes keep working.
+	// +kubebuilder:validation:Optional
+	// +kubebuilder:default=false
+	AllowedByDefault bool `json:"allowedByDefault,omitempty"`
 }
 
 func (s *ZoneSpec) GetGateway(name string) (*GatewayConfig, error) {
@@ -824,11 +849,16 @@ const (
 	// FeatureRateLimiting is a reconciled status feature indicating rate limiting is enabled.
 	// The zone requires a valid Redis configuration to support rate limiting
 	FeatureRateLimiting FeatureName = "RateLimiting"
+
+	// FeatureExternalInboundIdp allows API subscriptions in the zone to use tokens from an external
+	// inbound identity provider instead of the zone's identity provider.
+	FeatureExternalInboundIdp FeatureName = "ExternalInboundIdp"
 )
 
 var explicitlyKnownFeatures = []FeatureName{
 	FeatureBasicAuth,
 	FeatureConsumerFailover,
+	FeatureExternalInboundIdp,
 }
 
 func IsKnownFeature(feature FeatureName) bool {
