@@ -224,6 +224,82 @@ var _ = Describe("Gate", func() {
 		Expect(err).To(MatchError(And(ContainSubstring("7 unexpected diff(s)"), ContainSubstring("and 2 more"))))
 	})
 
+	Describe("caller classification", func() {
+		classify := func(result changeset.DiffClassification) changeset.DiffClassifier {
+			return func(ref changeset.Ref, operation string, diff changeset.Diff) changeset.DiffClassification {
+				Expect(ref.Kind).To(Equal("route"))
+				Expect(operation).To(Equal(changeset.OperationUpdate))
+				Expect(diff.Path).To(Equal("$.name"))
+				return result
+			}
+		}
+
+		It("allows an expected change in mode on but still requires approval in strict mode", func() {
+			ctx = changeset.WithDiffClassifier(ctx, classify(changeset.DiffExpected))
+			g := guard(changeset.ModeOn)
+			Expect(g.CheckWrite(ctx, changeset.Ref{Kind: "route", Name: "r"}, body{Name: ptr("new")}, body{Name: ptr("old")}, true)).To(BeFalse())
+			Expect(plan.Changes()[0].Diffs[0].Ignored).To(BeTrue())
+			Expect(g.Decide(ctx, plan, "Route", route(""))).To(Equal(changeset.DecisionAllowed))
+
+			strict := guard(changeset.ModeStrict)
+			decision, status, err := strict.Decide(ctx, plan, "Route", route(""))
+			Expect(isBlocked(err)).To(BeTrue())
+			Expect(decision).To(Equal(changeset.DecisionBlocked))
+			Expect(strict.Decide(ctx, plan, "Route", route(status.Hash))).To(Equal(changeset.DecisionApproved))
+		})
+
+		It("requires approval for a conflict even when an ignore rule matches", func() {
+			g := guard(changeset.ModeOn, changeset.Rule{Kind: "route", Paths: []string{"$.name"}})
+			ctx = changeset.WithDiffClassifier(ctx, classify(changeset.DiffRequiresApproval))
+			Expect(g.CheckWrite(ctx, changeset.Ref{Kind: "route", Name: "r"}, body{Name: ptr("new")}, body{Name: ptr("old")}, true)).To(BeFalse())
+			Expect(plan.Changes()[0].Diffs[0].Ignored).To(BeFalse())
+			decision, status, err := g.Decide(ctx, plan, "Route", route(""))
+			Expect(isBlocked(err)).To(BeTrue())
+			Expect(decision).To(Equal(changeset.DecisionBlocked))
+			Expect(g.Decide(ctx, plan, "Route", route(status.Hash))).To(Equal(changeset.DecisionApproved))
+		})
+
+		It("blocks the whole bundle when expected and conflicting differences are mixed", func() {
+			g := guard(changeset.ModeOn, changeset.Rule{Kind: "route", Paths: []string{"$"}})
+			ctx = changeset.WithDiffClassifier(ctx, func(_ changeset.Ref, _ string, diff changeset.Diff) changeset.DiffClassification {
+				if diff.Path == "$.name" {
+					return changeset.DiffRequiresApproval
+				}
+				return changeset.DiffExpected
+			})
+			Expect(g.CheckWrite(ctx, changeset.Ref{Kind: "route", Name: "r"},
+				body{Name: ptr("new"), Tags: []string{"new"}}, body{Name: ptr("old"), Tags: []string{"old"}}, true)).To(BeFalse())
+			decision, status, err := g.Decide(ctx, plan, "Route", route(""))
+			Expect(isBlocked(err)).To(BeTrue())
+			Expect(decision).To(Equal(changeset.DecisionBlocked))
+			Expect(status.Changes[0].Diffs).To(ConsistOf(
+				types.Diff{Path: "$.name", Desired: `"new"`, Current: `"old"`},
+				types.Diff{Path: "$.tags[0]", Desired: `"new"`, Current: `"old"`, Ignored: true},
+			))
+		})
+
+		It("uses the ignore rules for unclassified differences", func() {
+			g := guard(changeset.ModeOn, changeset.Rule{Kind: "route", Paths: []string{"$.name"}})
+			ctx = changeset.WithDiffClassifier(ctx, classify(changeset.DiffDefault))
+			Expect(g.CheckWrite(ctx, changeset.Ref{Kind: "route", Name: "r"}, body{Name: ptr("new")}, body{Name: ptr("old")}, true)).To(BeFalse())
+			Expect(plan.Changes()[0].Diffs[0].Ignored).To(BeTrue())
+			Expect(g.Decide(ctx, plan, "Route", route(""))).To(Equal(changeset.DecisionAllowed))
+		})
+
+		It("rejects invalid classifications and does not record a partial change", func() {
+			ctx = changeset.WithDiffClassifier(ctx, classify("invalid"))
+			_, err := guard(changeset.ModeOn).CheckWrite(ctx, changeset.Ref{Kind: "route", Name: "r"}, body{Name: ptr("new")}, body{Name: ptr("old")}, true)
+			Expect(err).To(MatchError(ContainSubstring("invalid classification")))
+			Expect(plan.Changes()).To(BeEmpty())
+		})
+
+		It("rejects classification outside a plan", func() {
+			ctx = changeset.WithDiffClassifier(context.Background(), classify(changeset.DiffExpected))
+			_, err := guard(changeset.ModeOn).CheckWrite(ctx, changeset.Ref{Kind: "route", Name: "r"}, body{Name: ptr("new")}, body{Name: ptr("old")}, true)
+			Expect(err).To(MatchError(ContainSubstring("a plan is required")))
+		})
+	})
+
 	Describe("outside a plan", func() {
 		BeforeEach(func() { ctx = context.Background() })
 
