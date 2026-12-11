@@ -19,7 +19,7 @@ For approvals, the field or transition direction alone does not tell whether a c
 The replay operator classifies each change before replay:
 
 - **Expected**: the change only moves this Control Plane forward to the legacy state, along valid steps, with named deciders ([ADR-0011](./0011-legacy-approval-state-is-replayed-as-decisions.md)). It is replayed.
-- **Conflict**: the plan is valid under the approval rules, but would overwrite a decision made in this Control Plane outside the migration that is newer than the last legacy decision replayed. The operator reports the conflict and waits for DevOps to resolve it before retrying.
+- **Conflict**: the plan is valid under the approval rules, but would overwrite a decision made in this Control Plane outside the migration that is newer than the last legacy decision replayed. The operator reports the conflict with a Kubernetes Event, for example, on the affected ApprovalRequest or Approval and waits for DevOps to resolve it before retrying.
 - **Unmet prerequisite**: the operator cannot produce a valid plan under the approval rules. Examples include a missing distinct FourEyes decider or a strategy mismatch that the operator is not allowed to change ([ADR-0010](./0010-approvals-migrate-from-the-legacy-control-plane-through-migration-mode.md)). DevOps must resolve the prerequisite before the operator plans again.
 
 ```mermaid
