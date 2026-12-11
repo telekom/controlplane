@@ -21,6 +21,7 @@ import (
 	"github.com/telekom/controlplane/common/pkg/client"
 	"github.com/telekom/controlplane/common/pkg/client/fake"
 	"github.com/telekom/controlplane/common/pkg/condition"
+	"github.com/telekom/controlplane/common/pkg/controller"
 	"github.com/telekom/controlplane/common/pkg/errors/ctrlerrors"
 	common "github.com/telekom/controlplane/common/pkg/types"
 	"github.com/telekom/controlplane/common/pkg/util/contextutil"
@@ -612,8 +613,16 @@ var _ = Describe("HandlerRealm", func() {
 			h := handlerFor(mockSvc)
 			h.Gate = gate
 
-			Expect(h.CreateOrUpdate(ctx, realm)).To(MatchError(ContainSubstring("failed to resolve issuer URL")))
+			err = h.CreateOrUpdate(ctx, realm)
+			Expect(err).To(MatchError(ContainSubstring("failed to resolve issuer URL")))
 			Expect(realm.Status.IssuerUrl).To(BeEmpty())
+
+			By("reporting the technical error as not ready, unlike a Migration Mode block")
+			controller.EnsureNotReadyOnError(ctx, nil, realm, err)
+			ready := meta.FindStatusCondition(realm.GetConditions(), condition.ConditionTypeReady)
+			Expect(ready).NotTo(BeNil())
+			Expect(ready.Status).To(Equal(metav1.ConditionFalse))
+			Expect(ready.Reason).NotTo(Equal(condition.ReasonMigrationBlocked))
 		})
 
 		It("should keep attribute ownership when a later step fails", func() {
