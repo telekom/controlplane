@@ -1,3 +1,12 @@
+# [0.55.0](https://github.com/telekom/controlplane/compare/v0.54.0...v0.55.0) (2026-12-11)
+
+
+### Features
+
+* **admin:** allow configured rover client secrets ([#917](https://github.com/telekom/controlplane/issues/917)) ([7052a52](https://github.com/telekom/controlplane/commit/7052a5210af075d72426dc480f7c0042643d6ea3))
+* **pubsub:** add GetSubscription to the config service ([#922](https://github.com/telekom/controlplane/issues/922)) ([2885295](https://github.com/telekom/controlplane/commit/28852956501dcaea4e80df48486a6b9a01589bac))
+* **pubsub:** add migration mode for the Horizon takeover ([#923](https://github.com/telekom/controlplane/issues/923)) ([ed0c771](https://github.com/telekom/controlplane/commit/ed0c7718fd09026b7db98f1d7fc5c78db436ef7a))
+
 # [0.54.0](https://github.com/telekom/controlplane/compare/v0.53.0...v0.54.0) (2026-12-10)
 
 
