@@ -11,14 +11,24 @@ import (
 	ctypes "github.com/telekom/controlplane/common/pkg/types"
 )
 
+// DeliveryType defines how listener events are delivered to the observer application.
+// +kubebuilder:validation:Enum=callback;server_sent_event
+type DeliveryType string
+
+const (
+	DeliveryTypeCallback        DeliveryType = "callback"
+	DeliveryTypeServerSentEvent DeliveryType = "server_sent_event"
+)
+
 // SpectreApplicationSpec defines the desired state of SpectreApplication.
 // +kubebuilder:validation:XValidation:rule="self.deliveryType == 'callback' ? has(self.callback) : !has(self.callback)",message="callback is required when deliveryType is 'callback' and must not be set otherwise"
 type SpectreApplicationSpec struct {
+	// Application is the observer Application that receives the listener events.
 	Application ctypes.TypedObjectRef `json:"application"`
-	// +kubebuilder:validation:Enum=callback;server_sent_event
+	// DeliveryType selects how listener events reach the observer application.
 	// +kubebuilder:default=server_sent_event
 	// +optional
-	DeliveryType string `json:"deliveryType,omitempty"`
+	DeliveryType DeliveryType `json:"deliveryType,omitempty"`
 	// +optional
 	Callback string `json:"callback,omitempty"`
 }

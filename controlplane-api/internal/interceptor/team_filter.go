@@ -23,8 +23,10 @@ import (
 	"github.com/telekom/controlplane/controlplane-api/ent/fileexposure"
 	"github.com/telekom/controlplane/controlplane-api/ent/filesubscription"
 	"github.com/telekom/controlplane/controlplane-api/ent/listener"
+	"github.com/telekom/controlplane/controlplane-api/ent/listenerdelivery"
 	"github.com/telekom/controlplane/controlplane-api/ent/member"
 	"github.com/telekom/controlplane/controlplane-api/ent/permissionset"
+	"github.com/telekom/controlplane/controlplane-api/ent/predicate"
 	"github.com/telekom/controlplane/controlplane-api/ent/privacy"
 	"github.com/telekom/controlplane/controlplane-api/ent/team"
 	"github.com/telekom/controlplane/controlplane-api/internal/viewer"
@@ -67,26 +69,6 @@ func TeamFilterInterceptor() ent.Interceptor {
 
 			case *entgen.ApplicationQuery:
 				q.Where(application.HasOwnerTeamWith(team.NameIn(teams...)))
-
-			case *entgen.ApiExposureQuery:
-				q.Where(apiexposure.HasOwnerWith(
-					application.HasOwnerTeamWith(team.NameIn(teams...)),
-				))
-
-			case *entgen.ApiSubscriptionQuery:
-				q.Where(apisubscription.HasOwnerWith(
-					application.HasOwnerTeamWith(team.NameIn(teams...)),
-				))
-
-			case *entgen.FileExposureQuery:
-				q.Where(fileexposure.HasOwnerWith(
-					application.HasOwnerTeamWith(team.NameIn(teams...)),
-				))
-
-			case *entgen.FileSubscriptionQuery:
-				q.Where(filesubscription.HasOwnerWith(
-					application.HasOwnerTeamWith(team.NameIn(teams...)),
-				))
 
 			case *entgen.ListenerQuery:
 				q.Where(listenerVisibleToTeam)
@@ -212,39 +194,47 @@ func TeamFilterInterceptor() ent.Interceptor {
 			case *entgen.MemberQuery:
 				q.Where(member.HasTeamWith(team.NameIn(teams...)))
 
-			case *entgen.EventExposureQuery:
-				q.Where(eventexposure.HasOwnerWith(
-					application.HasOwnerTeamWith(team.NameIn(teams...)),
-				))
-
-			case *entgen.EventSubscriptionQuery:
-				q.Where(eventsubscription.HasOwnerWith(
-					application.HasOwnerTeamWith(team.NameIn(teams...)),
-				))
-
-			case *entgen.PermissionSetQuery:
-				q.Where(permissionset.HasOwnerApplicationWith(
-					application.HasOwnerTeamWith(team.NameIn(teams...)),
-				))
-
-			case *entgen.AgenticExposureQuery:
-				q.Where(agenticexposure.HasOwnerWith(
-					application.HasOwnerTeamWith(team.NameIn(teams...)),
-				))
-
-			case *entgen.AgenticSubscriptionQuery:
-				q.Where(agenticsubscription.HasOwnerWith(
-					application.HasOwnerTeamWith(team.NameIn(teams...)),
-				))
-
 			case *entgen.GroupQuery, *entgen.ZoneQuery, *entgen.APIQuery, *entgen.EventTypeQuery, *entgen.FileTypeQuery,
 				*entgen.McpServerQuery, *entgen.AgentCardQuery:
 				// No team filtering for public/catalogue entities
 			default:
-				return nil, fmt.Errorf("team filter: unsupported query type %T", query)
+				if !filterApplicationOwned(query, application.HasOwnerTeamWith(team.NameIn(teams...))) {
+					return nil, fmt.Errorf("team filter: unsupported query type %T", query)
+				}
 			}
 
 			return next.Query(ctx, query)
 		})
 	})
+}
+
+// filterApplicationOwned restricts queries of entities owned by an Application to
+// applications matching owned. It reports false for unsupported query types.
+func filterApplicationOwned(query ent.Query, owned predicate.Application) bool {
+	switch q := query.(type) {
+	case *entgen.ApiExposureQuery:
+		q.Where(apiexposure.HasOwnerWith(owned))
+	case *entgen.ApiSubscriptionQuery:
+		q.Where(apisubscription.HasOwnerWith(owned))
+	case *entgen.FileExposureQuery:
+		q.Where(fileexposure.HasOwnerWith(owned))
+	case *entgen.FileSubscriptionQuery:
+		q.Where(filesubscription.HasOwnerWith(owned))
+	case *entgen.EventExposureQuery:
+		q.Where(eventexposure.HasOwnerWith(owned))
+	case *entgen.EventSubscriptionQuery:
+		q.Where(eventsubscription.HasOwnerWith(owned))
+	case *entgen.PermissionSetQuery:
+		q.Where(permissionset.HasOwnerApplicationWith(owned))
+	case *entgen.AgenticExposureQuery:
+		q.Where(agenticexposure.HasOwnerWith(owned))
+	case *entgen.AgenticSubscriptionQuery:
+		q.Where(agenticsubscription.HasOwnerWith(owned))
+	// Delivery settings contain the SSE subscription ID; only the observer team may read them.
+	case *entgen.ListenerDeliveryQuery:
+		q.Where(listenerdelivery.HasApplicationWith(owned))
+	default:
+		return false
+	}
+	return true
 }

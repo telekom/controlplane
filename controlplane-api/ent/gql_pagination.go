@@ -34,6 +34,7 @@ import (
 	"github.com/telekom/controlplane/controlplane-api/ent/filetype"
 	"github.com/telekom/controlplane/controlplane-api/ent/group"
 	"github.com/telekom/controlplane/controlplane-api/ent/listener"
+	"github.com/telekom/controlplane/controlplane-api/ent/listenerdelivery"
 	"github.com/telekom/controlplane/controlplane-api/ent/mcpserver"
 	"github.com/telekom/controlplane/controlplane-api/ent/member"
 	"github.com/telekom/controlplane/controlplane-api/ent/permissionset"
@@ -5552,6 +5553,255 @@ func (_m *Listener) ToEdge(order *ListenerOrder) *ListenerEdge {
 		order = DefaultListenerOrder
 	}
 	return &ListenerEdge{
+		Node:   _m,
+		Cursor: order.Field.toCursor(_m),
+	}
+}
+
+// ListenerDeliveryEdge is the edge representation of ListenerDelivery.
+type ListenerDeliveryEdge struct {
+	Node   *ListenerDelivery `json:"node"`
+	Cursor Cursor            `json:"cursor"`
+}
+
+// ListenerDeliveryConnection is the connection containing edges to ListenerDelivery.
+type ListenerDeliveryConnection struct {
+	Edges      []*ListenerDeliveryEdge `json:"edges"`
+	PageInfo   PageInfo                `json:"pageInfo"`
+	TotalCount int                     `json:"totalCount"`
+}
+
+func (c *ListenerDeliveryConnection) build(nodes []*ListenerDelivery, pager *listenerdeliveryPager, after *Cursor, first *int, before *Cursor, last *int) {
+	c.PageInfo.HasNextPage = before != nil
+	c.PageInfo.HasPreviousPage = after != nil
+	if first != nil && *first+1 == len(nodes) {
+		c.PageInfo.HasNextPage = true
+		nodes = nodes[:len(nodes)-1]
+	} else if last != nil && *last+1 == len(nodes) {
+		c.PageInfo.HasPreviousPage = true
+		nodes = nodes[:len(nodes)-1]
+	}
+	var nodeAt func(int) *ListenerDelivery
+	if last != nil {
+		n := len(nodes) - 1
+		nodeAt = func(i int) *ListenerDelivery {
+			return nodes[n-i]
+		}
+	} else {
+		nodeAt = func(i int) *ListenerDelivery {
+			return nodes[i]
+		}
+	}
+	c.Edges = make([]*ListenerDeliveryEdge, len(nodes))
+	for i := range nodes {
+		node := nodeAt(i)
+		c.Edges[i] = &ListenerDeliveryEdge{
+			Node:   node,
+			Cursor: pager.toCursor(node),
+		}
+	}
+	if l := len(c.Edges); l > 0 {
+		c.PageInfo.StartCursor = &c.Edges[0].Cursor
+		c.PageInfo.EndCursor = &c.Edges[l-1].Cursor
+	}
+	if c.TotalCount == 0 {
+		c.TotalCount = len(nodes)
+	}
+}
+
+// ListenerDeliveryPaginateOption enables pagination customization.
+type ListenerDeliveryPaginateOption func(*listenerdeliveryPager) error
+
+// WithListenerDeliveryOrder configures pagination ordering.
+func WithListenerDeliveryOrder(order *ListenerDeliveryOrder) ListenerDeliveryPaginateOption {
+	if order == nil {
+		order = DefaultListenerDeliveryOrder
+	}
+	o := *order
+	return func(pager *listenerdeliveryPager) error {
+		if err := o.Direction.Validate(); err != nil {
+			return err
+		}
+		if o.Field == nil {
+			o.Field = DefaultListenerDeliveryOrder.Field
+		}
+		pager.order = &o
+		return nil
+	}
+}
+
+// WithListenerDeliveryFilter configures pagination filter.
+func WithListenerDeliveryFilter(filter func(*ListenerDeliveryQuery) (*ListenerDeliveryQuery, error)) ListenerDeliveryPaginateOption {
+	return func(pager *listenerdeliveryPager) error {
+		if filter == nil {
+			return errors.New("ListenerDeliveryQuery filter cannot be nil")
+		}
+		pager.filter = filter
+		return nil
+	}
+}
+
+type listenerdeliveryPager struct {
+	reverse bool
+	order   *ListenerDeliveryOrder
+	filter  func(*ListenerDeliveryQuery) (*ListenerDeliveryQuery, error)
+}
+
+func newListenerDeliveryPager(opts []ListenerDeliveryPaginateOption, reverse bool) (*listenerdeliveryPager, error) {
+	pager := &listenerdeliveryPager{reverse: reverse}
+	for _, opt := range opts {
+		if err := opt(pager); err != nil {
+			return nil, err
+		}
+	}
+	if pager.order == nil {
+		pager.order = DefaultListenerDeliveryOrder
+	}
+	return pager, nil
+}
+
+func (p *listenerdeliveryPager) applyFilter(query *ListenerDeliveryQuery) (*ListenerDeliveryQuery, error) {
+	if p.filter != nil {
+		return p.filter(query)
+	}
+	return query, nil
+}
+
+func (p *listenerdeliveryPager) toCursor(_m *ListenerDelivery) Cursor {
+	return p.order.Field.toCursor(_m)
+}
+
+func (p *listenerdeliveryPager) applyCursors(query *ListenerDeliveryQuery, after, before *Cursor) (*ListenerDeliveryQuery, error) {
+	direction := p.order.Direction
+	if p.reverse {
+		direction = direction.Reverse()
+	}
+	for _, predicate := range entgql.CursorsPredicate(after, before, DefaultListenerDeliveryOrder.Field.column, p.order.Field.column, direction) {
+		query = query.Where(predicate)
+	}
+	return query, nil
+}
+
+func (p *listenerdeliveryPager) applyOrder(query *ListenerDeliveryQuery) *ListenerDeliveryQuery {
+	direction := p.order.Direction
+	if p.reverse {
+		direction = direction.Reverse()
+	}
+	query = query.Order(p.order.Field.toTerm(direction.OrderTermOption()))
+	if p.order.Field != DefaultListenerDeliveryOrder.Field {
+		query = query.Order(DefaultListenerDeliveryOrder.Field.toTerm(direction.OrderTermOption()))
+	}
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(p.order.Field.column)
+	}
+	return query
+}
+
+func (p *listenerdeliveryPager) orderExpr(query *ListenerDeliveryQuery) sql.Querier {
+	direction := p.order.Direction
+	if p.reverse {
+		direction = direction.Reverse()
+	}
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(p.order.Field.column)
+	}
+	return sql.ExprFunc(func(b *sql.Builder) {
+		b.Ident(p.order.Field.column).Pad().WriteString(string(direction))
+		if p.order.Field != DefaultListenerDeliveryOrder.Field {
+			b.Comma().Ident(DefaultListenerDeliveryOrder.Field.column).Pad().WriteString(string(direction))
+		}
+	})
+}
+
+// Paginate executes the query and returns a relay based cursor connection to ListenerDelivery.
+func (_m *ListenerDeliveryQuery) Paginate(
+	ctx context.Context, after *Cursor, first *int,
+	before *Cursor, last *int, opts ...ListenerDeliveryPaginateOption,
+) (*ListenerDeliveryConnection, error) {
+	if err := validateFirstLast(first, last); err != nil {
+		return nil, err
+	}
+	pager, err := newListenerDeliveryPager(opts, last != nil)
+	if err != nil {
+		return nil, err
+	}
+	if _m, err = pager.applyFilter(_m); err != nil {
+		return nil, err
+	}
+	conn := &ListenerDeliveryConnection{Edges: []*ListenerDeliveryEdge{}}
+	ignoredEdges := !hasCollectedField(ctx, edgesField)
+	if hasCollectedField(ctx, totalCountField) || hasCollectedField(ctx, pageInfoField) {
+		hasPagination := after != nil || first != nil || before != nil || last != nil
+		if hasPagination || ignoredEdges {
+			c := _m.Clone()
+			c.ctx.Fields = nil
+			if conn.TotalCount, err = c.Count(ctx); err != nil {
+				return nil, err
+			}
+			conn.PageInfo.HasNextPage = first != nil && conn.TotalCount > 0
+			conn.PageInfo.HasPreviousPage = last != nil && conn.TotalCount > 0
+		}
+	}
+	if ignoredEdges || (first != nil && *first == 0) || (last != nil && *last == 0) {
+		return conn, nil
+	}
+	if _m, err = pager.applyCursors(_m, after, before); err != nil {
+		return nil, err
+	}
+	limit := paginateLimit(first, last)
+	if limit != 0 {
+		_m.Limit(limit)
+	}
+	if field := collectedField(ctx, edgesField, nodeField); field != nil {
+		if err := _m.collectField(ctx, limit == 1, graphql.GetOperationContext(ctx), *field, []string{edgesField, nodeField}); err != nil {
+			return nil, err
+		}
+	}
+	_m = pager.applyOrder(_m)
+	nodes, err := _m.All(ctx)
+	if err != nil {
+		return nil, err
+	}
+	conn.build(nodes, pager, after, first, before, last)
+	return conn, nil
+}
+
+// ListenerDeliveryOrderField defines the ordering field of ListenerDelivery.
+type ListenerDeliveryOrderField struct {
+	// Value extracts the ordering value from the given ListenerDelivery.
+	Value    func(*ListenerDelivery) (ent.Value, error)
+	column   string // field or computed.
+	toTerm   func(...sql.OrderTermOption) listenerdelivery.OrderOption
+	toCursor func(*ListenerDelivery) Cursor
+}
+
+// ListenerDeliveryOrder defines the ordering of ListenerDelivery.
+type ListenerDeliveryOrder struct {
+	Direction OrderDirection              `json:"direction"`
+	Field     *ListenerDeliveryOrderField `json:"field"`
+}
+
+// DefaultListenerDeliveryOrder is the default ordering of ListenerDelivery.
+var DefaultListenerDeliveryOrder = &ListenerDeliveryOrder{
+	Direction: entgql.OrderDirectionAsc,
+	Field: &ListenerDeliveryOrderField{
+		Value: func(_m *ListenerDelivery) (ent.Value, error) {
+			return _m.ID, nil
+		},
+		column: listenerdelivery.FieldID,
+		toTerm: listenerdelivery.ByID,
+		toCursor: func(_m *ListenerDelivery) Cursor {
+			return Cursor{ID: _m.ID}
+		},
+	},
+}
+
+// ToEdge converts ListenerDelivery into ListenerDeliveryEdge.
+func (_m *ListenerDelivery) ToEdge(order *ListenerDeliveryOrder) *ListenerDeliveryEdge {
+	if order == nil {
+		order = DefaultListenerDeliveryOrder
+	}
+	return &ListenerDeliveryEdge{
 		Node:   _m,
 		Cursor: order.Field.toCursor(_m),
 	}
