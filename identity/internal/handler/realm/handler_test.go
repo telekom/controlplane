@@ -597,6 +597,25 @@ var _ = Describe("HandlerRealm", func() {
 			Expect(meta.IsStatusConditionTrue(realm.Status.Conditions, condition.ConditionTypeReady)).To(BeFalse())
 		})
 
+		It("should clear the issuer when issuer resolution fails while planning", func() {
+			realm := newValidRealm()
+			realm.Status.IssuerUrl = "https://keycloak.example.com/auth/realms/test-realm"
+			expectIdP()
+			gate, err := changeset.Load(changeset.Options{Mode: changeset.ModeOff, Kinds: keycloak.EntityKinds}, "")
+			Expect(err).NotTo(HaveOccurred())
+
+			mockSvc := keycloakservice.NewMockKeycloakService(GinkgoT())
+			mockSvc.EXPECT().CreateOrReplaceRealm(mock.Anything, mock.Anything).
+				Return(&keycloak.RealmSyncResult{}, nil)
+			mockSvc.EXPECT().ResolveIssuerUrl(mock.Anything, "test-realm", "").
+				Return("", ctrlerrors.RetryableErrorf("connection refused"))
+			h := handlerFor(mockSvc)
+			h.Gate = gate
+
+			Expect(h.CreateOrUpdate(ctx, realm)).To(MatchError(ContainSubstring("failed to resolve issuer URL")))
+			Expect(realm.Status.IssuerUrl).To(BeEmpty())
+		})
+
 		It("should keep attribute ownership when a later step fails", func() {
 			realm := newValidRealm()
 			expectIdP()

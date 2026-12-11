@@ -94,8 +94,10 @@ func (h *HandlerRealm) CreateOrUpdate(ctx context.Context, realm *identityv1.Rea
 
 		issuerUrl, err := realmClient.ResolveIssuerUrl(ctx, target.Name, syncResult.FrontendUrl)
 		if err != nil {
-			// Never keep an issuer that could not be confirmed.
+			// Never keep an issuer that could not be confirmed. In a plan, target is a
+			// copy that is discarded on error, so the Realm itself is cleared too.
 			target.Status.IssuerUrl = ""
+			realm.Status.IssuerUrl = ""
 			return fmt.Errorf("failed to resolve issuer URL: %w", err)
 		}
 		if issuerUrl != target.Status.IssuerUrl {
