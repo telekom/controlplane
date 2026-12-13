@@ -113,6 +113,7 @@ func Reconcile[Req, Resp any](ctx context.Context, gate *Gate, e Entity[Req, Res
 	logr.FromContextOrDiscard(ctx).V(1).Info("Writing backend entity", "entity", ref.Kind, "name", ref.Name, "exists", found)
 	result, err := e.Write(ctx, &desired)
 	if err != nil {
+		discard(ctx, ref)
 		return nil, OutcomeError, err
 	}
 	return result, OutcomeWritten, nil
@@ -124,7 +125,11 @@ func Delete(ctx context.Context, gate *Gate, ref Ref, current any, del func(ctx 
 	if err != nil || !write {
 		return err
 	}
-	return del(ctx)
+	if err := del(ctx); err != nil {
+		discard(ctx, ref)
+		return err
+	}
+	return nil
 }
 
 // comparedBodies returns the bodies as the entity compares them.

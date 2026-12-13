@@ -44,6 +44,14 @@ var _ = Describe("Migration mode", func() {
 		return out
 	}
 
+	// gateOff switches the client to Migration Mode off, in which Run applies every plan.
+	gateOff := func() *changeset.Gate {
+		gate, err := changeset.New(changeset.Options{Operator: "gateway", Mode: changeset.ModeOff, Kinds: clientpkg.EntityKinds}, changeset.Config{})
+		Expect(err).NotTo(HaveOccurred())
+		client = clientpkg.NewKongClient(kongFake.api(), clientpkg.WithMigrator(snapshotMigrator()), clientpkg.WithGate(gate))
+		return gate
+	}
+
 	BeforeEach(func() {
 		ctx = contextutil.WithEnv(context.Background(), "bond")
 		kongFake = newFakeKong()
@@ -76,8 +84,11 @@ var _ = Describe("Migration mode", func() {
 			Expect(route.GetRouteId()).To(Equal("legacy-route-id"))
 		})
 
-		It("writes the adoption while the plan is applied", func() {
-			Expect(client.CreateOrReplaceRoute(changeset.WithApply(ctx), route, upstream)).To(Succeed())
+		It("writes the adoption when the plan is applied", func() {
+			gate := gateOff()
+			Expect(changeset.Run(ctx, gate, route, "Route", func(ctx context.Context, target *v1.Route) error {
+				return client.CreateOrReplaceRoute(ctx, target, upstream)
+			})).To(Succeed())
 			Expect(kongFake.get("routes", "legacy-route-id")["name"]).To(Equal("bond--eni-example-v1"))
 		})
 
@@ -182,10 +193,14 @@ var _ = Describe("Migration mode", func() {
 		)))
 	})
 
-	It("deletes the consumer by its ID while the plan is applied", func() {
+	It("deletes the consumer by its ID when the plan is applied", func() {
 		kongFake.add("consumers", map[string]any{"id": "consumer-id", "username": "eni--team", "custom_id": "eni--team"})
 
-		Expect(client.DeleteConsumer(changeset.WithApply(ctx), &v1.Consumer{Spec: v1.ConsumerSpec{Name: "eni--team"}})).To(Succeed())
+		gate := gateOff()
+		consumer := &v1.Consumer{Spec: v1.ConsumerSpec{Name: "eni--team"}}
+		Expect(changeset.Run(ctx, gate, consumer, "Consumer", func(ctx context.Context, target *v1.Consumer) error {
+			return client.DeleteConsumer(ctx, target)
+		})).To(Succeed())
 
 		Expect(kongFake.writes()).To(Equal([]string{"DELETE /consumers/consumer-id"}))
 		Expect(kongFake.get("consumers", "consumer-id")).To(BeNil())
