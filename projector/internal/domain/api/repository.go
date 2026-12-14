@@ -83,40 +83,23 @@ func (r *Repository) Upsert(ctx context.Context, data *ApiData) error {
 		create.SetSpecification(data.Specification)
 	}
 
-	create.SetChangelogGeneration(data.Changelog.LastKnownGeneration).
-		SetRoadmapGeneration(data.Roadmap.LastKnownGeneration)
-
-	if data.Changelog.FileRef != "" {
-		create.SetChangelogFileRef(data.Changelog.FileRef)
-	}
-	if data.Changelog.RefName != "" {
-		create.SetChangelogRefName(data.Changelog.RefName).
-			SetChangelogRefNamespace(data.Changelog.RefNamespace)
+	if data.Changelog != "" {
+		create.SetChangelog(data.Changelog)
 	}
 
-	if data.Roadmap.FileRef != "" {
-		create.SetRoadmapFileRef(data.Roadmap.FileRef)
-	}
-	if data.Roadmap.RefName != "" {
-		create.SetRoadmapRefName(data.Roadmap.RefName).
-			SetRoadmapRefNamespace(data.Roadmap.RefNamespace)
+	if data.Roadmap != "" {
+		create.SetRoadmap(data.Roadmap)
 	}
 
 	upsert := create.
 		OnConflictColumns(entapi.FieldBasePath, entapi.OwnerColumn).
 		UpdateNewValues()
 	// UpdateNewValues only writes the fields that are set, so removed documents are cleared explicitly.
-	if data.Changelog.FileRef == "" {
-		upsert = upsert.ClearChangelogFileRef()
+	if data.Changelog == "" {
+		upsert = upsert.ClearChangelog()
 	}
-	if data.Changelog.RefName == "" {
-		upsert = upsert.ClearChangelogRefName().ClearChangelogRefNamespace()
-	}
-	if data.Roadmap.FileRef == "" {
-		upsert = upsert.ClearRoadmapFileRef()
-	}
-	if data.Roadmap.RefName == "" {
-		upsert = upsert.ClearRoadmapRefName().ClearRoadmapRefNamespace()
+	if data.Roadmap == "" {
+		upsert = upsert.ClearRoadmap()
 	}
 
 	apiID, upsertErr := upsert.ID(ctx)

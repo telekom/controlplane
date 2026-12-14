@@ -43,22 +43,10 @@ const (
 	FieldXVendor = "x_vendor"
 	// FieldSpecification holds the string denoting the specification field in the database.
 	FieldSpecification = "specification"
-	// FieldChangelogFileRef holds the string denoting the changelog_file_ref field in the database.
-	FieldChangelogFileRef = "changelog_file_ref"
-	// FieldChangelogRefName holds the string denoting the changelog_ref_name field in the database.
-	FieldChangelogRefName = "changelog_ref_name"
-	// FieldChangelogRefNamespace holds the string denoting the changelog_ref_namespace field in the database.
-	FieldChangelogRefNamespace = "changelog_ref_namespace"
-	// FieldRoadmapFileRef holds the string denoting the roadmap_file_ref field in the database.
-	FieldRoadmapFileRef = "roadmap_file_ref"
-	// FieldRoadmapRefName holds the string denoting the roadmap_ref_name field in the database.
-	FieldRoadmapRefName = "roadmap_ref_name"
-	// FieldRoadmapRefNamespace holds the string denoting the roadmap_ref_namespace field in the database.
-	FieldRoadmapRefNamespace = "roadmap_ref_namespace"
-	// FieldChangelogGeneration holds the string denoting the changelog_generation field in the database.
-	FieldChangelogGeneration = "changelog_generation"
-	// FieldRoadmapGeneration holds the string denoting the roadmap_generation field in the database.
-	FieldRoadmapGeneration = "roadmap_generation"
+	// FieldChangelog holds the string denoting the changelog field in the database.
+	FieldChangelog = "changelog"
+	// FieldRoadmap holds the string denoting the roadmap field in the database.
+	FieldRoadmap = "roadmap"
 	// FieldActive holds the string denoting the active field in the database.
 	FieldActive = "active"
 	// EdgeOwner holds the string denoting the owner edge name in mutations.
@@ -97,14 +85,8 @@ var Columns = []string{
 	FieldOauth2Scopes,
 	FieldXVendor,
 	FieldSpecification,
-	FieldChangelogFileRef,
-	FieldChangelogRefName,
-	FieldChangelogRefNamespace,
-	FieldRoadmapFileRef,
-	FieldRoadmapRefName,
-	FieldRoadmapRefNamespace,
-	FieldChangelogGeneration,
-	FieldRoadmapGeneration,
+	FieldChangelog,
+	FieldRoadmap,
 	FieldActive,
 }
 
@@ -151,10 +133,6 @@ var (
 	VersionValidator func(string) error
 	// DefaultXVendor holds the default value on creation for the "x_vendor" field.
 	DefaultXVendor bool
-	// DefaultChangelogGeneration holds the default value on creation for the "changelog_generation" field.
-	DefaultChangelogGeneration int
-	// DefaultRoadmapGeneration holds the default value on creation for the "roadmap_generation" field.
-	DefaultRoadmapGeneration int
 	// DefaultActive holds the default value on creation for the "active" field.
 	DefaultActive bool
 )
@@ -242,44 +220,14 @@ func BySpecification(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldSpecification, opts...).ToFunc()
 }
 
-// ByChangelogFileRef orders the results by the changelog_file_ref field.
-func ByChangelogFileRef(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldChangelogFileRef, opts...).ToFunc()
+// ByChangelog orders the results by the changelog field.
+func ByChangelog(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldChangelog, opts...).ToFunc()
 }
 
-// ByChangelogRefName orders the results by the changelog_ref_name field.
-func ByChangelogRefName(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldChangelogRefName, opts...).ToFunc()
-}
-
-// ByChangelogRefNamespace orders the results by the changelog_ref_namespace field.
-func ByChangelogRefNamespace(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldChangelogRefNamespace, opts...).ToFunc()
-}
-
-// ByRoadmapFileRef orders the results by the roadmap_file_ref field.
-func ByRoadmapFileRef(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldRoadmapFileRef, opts...).ToFunc()
-}
-
-// ByRoadmapRefName orders the results by the roadmap_ref_name field.
-func ByRoadmapRefName(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldRoadmapRefName, opts...).ToFunc()
-}
-
-// ByRoadmapRefNamespace orders the results by the roadmap_ref_namespace field.
-func ByRoadmapRefNamespace(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldRoadmapRefNamespace, opts...).ToFunc()
-}
-
-// ByChangelogGeneration orders the results by the changelog_generation field.
-func ByChangelogGeneration(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldChangelogGeneration, opts...).ToFunc()
-}
-
-// ByRoadmapGeneration orders the results by the roadmap_generation field.
-func ByRoadmapGeneration(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldRoadmapGeneration, opts...).ToFunc()
+// ByRoadmap orders the results by the roadmap field.
+func ByRoadmap(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldRoadmap, opts...).ToFunc()
 }
 
 // ByActive orders the results by the active field.

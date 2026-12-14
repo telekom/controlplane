@@ -8,6 +8,7 @@ import (
 	"context"
 
 	"github.com/telekom/controlplane/common/pkg/condition"
+	"github.com/telekom/controlplane/common/pkg/config"
 	"github.com/telekom/controlplane/common/pkg/handler"
 	roverv1 "github.com/telekom/controlplane/rover/api/v1"
 	apispec "github.com/telekom/controlplane/rover/internal/handler/apispecification"
@@ -21,7 +22,7 @@ type RoadmapHandler struct{}
 // For Roadmap, this is minimal - just set conditions to indicate processing is complete
 // No owned resources are created (unlike ApiSpecification which creates Api resources)
 func (h *RoadmapHandler) CreateOrUpdate(ctx context.Context, roadmap *roverv1.Roadmap) error {
-	if err := apispec.RequireApiSpecification(ctx, roadmap.Spec.SpecificationRef, roadmap.Namespace); err != nil {
+	if err := apispec.RequireApiSpecification(ctx, roadmap.Spec.SpecificationRef, roadmap.Namespace, roadmap.Annotations[config.BuildLabelKey("basePath")]); err != nil {
 		return err
 	}
 

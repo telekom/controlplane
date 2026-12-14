@@ -15,14 +15,6 @@ type ApiKey struct {
 	TeamName string
 }
 
-// Document is the changelog or roadmap of an Api: the file and the object it was taken from.
-type Document struct {
-	FileRef             string // file-manager file ID (empty if the Api has no such document)
-	RefName             string // name of the changelog or roadmap object
-	RefNamespace        string
-	LastKnownGeneration int
-}
-
 // ApiData carries the transformed data for an Api catalogue entity.
 type ApiData struct {
 	Meta                shared.Metadata
@@ -34,8 +26,8 @@ type ApiData struct {
 	Oauth2Scopes        []string
 	XVendor             bool
 	Specification       string // file-manager file ID (optional)
-	Changelog           Document // changelog of the API (optional)
-	Roadmap             Document // roadmap of the API (optional)
+	Changelog           string // file-manager file ID of the changelog (optional)
+	Roadmap             string // file-manager file ID of the roadmap (optional)
 	Active              bool   // cluster-wide active singleton flag
 	TeamName            string // resolved to owner Team FK
 }

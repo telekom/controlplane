@@ -28,7 +28,7 @@ The server also normalizes the environment, team, and group labels to lowercase,
 
 ### API Changelog and Roadmap
 
-`ApiChangelog` and `Roadmap` always refer to an existing `ApiSpecification` by base path. Apply the `ApiSpecification` first: the Rover Server rejects a changelog or roadmap without it (`roverctl apply -f <dir>` applies specifications first).
+`ApiChangelog` and `Roadmap` always refer to an existing `ApiSpecification` by base path. Apply the `ApiSpecification` first: until it exists, the changelog or roadmap stays Blocked and is processed once the specification appears (`roverctl apply -f <dir>` applies specifications first). The Rover Server rejects a base path that differs from the stored specification (including case only), the handler blocks a document whose recorded base path does not match its specification, and the OpenAPI schema enforces the item formats (date `yyyy-MM-dd`, version `x.y.z`, non-blank description).
 
 A changelog or roadmap whose `ApiSpecification` does not exist is blocked (not Ready) until the specification is applied; the Rover operator rechecks it periodically. The reference must not point into another namespace. If several changelogs (or roadmaps) refer to the same specification, the first by name is linked and the others are ignored. The `ApiSpecification` records a `DuplicateDocuments` warning event that names the ignored ones.
 

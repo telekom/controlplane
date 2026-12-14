@@ -3934,8 +3934,9 @@ components:
         - description
       properties:
         date:
-          description: Release date or period
+          description: Release date in the format yyyy-MM-dd
           type: string
+          pattern: '^\d{4}-\d{2}-\d{2}$'
           example: "2024-03-15"
         version:
           description: Semantic version number
@@ -3945,6 +3946,7 @@ components:
         description:
           description: Description of changes in this version
           type: string
+          pattern: '\S'
           example: Security fixes and performance improvements
         versionUrl:
           description: Optional URL to release notes

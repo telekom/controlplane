@@ -19,6 +19,7 @@ import (
 	"github.com/telekom/controlplane/common/pkg/types"
 	apiapi "github.com/telekom/controlplane/api/api/v1"
 	roverv1 "github.com/telekom/controlplane/rover/api/v1"
+	"github.com/telekom/controlplane/rover/internal/index"
 )
 
 // documentRef describes the document of a changelog or roadmap object for the Api it belongs to.
@@ -33,43 +34,26 @@ func documentRef(kind, namespace, name, fileID string, generation int64) *apiapi
 	}
 }
 
-// SpecificationKind is the kind of the specification a changelog or roadmap must refer to
-// in order to be linked to an Api.
-const SpecificationKind = "ApiSpecification"
-
 // DescribesApiSpecification reports whether ref points to the ApiSpecification with the given
 // name in the given namespace. A reference without namespace points into the namespace of the
 // document that holds it, which must be the same one.
 func DescribesApiSpecification(ref types.TypedObjectRef, namespace, name string) bool {
-	if ref.Namespace != "" && ref.Namespace != namespace {
+	if ref.Kind != "" && ref.Kind != index.SpecificationKind {
 		return false
 	}
-	return (ref.Kind == "" || ref.Kind == SpecificationKind) && ref.Name == name
-}
-
-// SpecificationNameField is the field index of ApiChangelogs and Roadmaps by the name of the
-// specification they reference.
-const SpecificationNameField = "spec.specificationRef.name"
-
-// SpecificationNameIndexer extracts the value of SpecificationNameField from an ApiChangelog or Roadmap.
-func SpecificationNameIndexer(obj crclient.Object) []string {
-	var name string
-	switch doc := obj.(type) {
-	case *roverv1.ApiChangelog:
-		name = doc.Spec.SpecificationRef.Name
-	case *roverv1.Roadmap:
-		name = doc.Spec.SpecificationRef.Name
+	if ref.Namespace == "" {
+		ref.Namespace = namespace
 	}
-	if name == "" {
-		return nil
-	}
-	return []string{name}
+	return ref.ObjectRef.Equals(&types.ObjectRef{Name: name, Namespace: namespace})
 }
 
 // RequireApiSpecification blocks a changelog or roadmap whose ApiSpecification does not exist,
-// because such a document is not linked to any Api. References to other specification kinds are not checked.
-func RequireApiSpecification(ctx context.Context, ref types.TypedObjectRef, namespace string) error {
-	if ref.Kind != "" && ref.Kind != SpecificationKind {
+// because such a document is not linked to any Api. It also blocks a document whose base path differs from the one
+// of its ApiSpecification: names are normalized, so base paths that differ only in case point to the same
+// specification, and the document most likely was written for another path. An empty basePath is not checked.
+// References to other specification kinds are not checked.
+func RequireApiSpecification(ctx context.Context, ref types.TypedObjectRef, namespace, basePath string) error {
+	if ref.Kind != "" && ref.Kind != index.SpecificationKind {
 		return nil
 	}
 	if !DescribesApiSpecification(ref, namespace, ref.Name) {
@@ -77,12 +61,16 @@ func RequireApiSpecification(ctx context.Context, ref types.TypedObjectRef, name
 	}
 
 	c := client.ClientFromContextOrDie(ctx)
-	err := c.Get(ctx, crclient.ObjectKey{Namespace: namespace, Name: ref.Name}, &roverv1.ApiSpecification{})
+	apiSpec := &roverv1.ApiSpecification{}
+	err := c.Get(ctx, crclient.ObjectKey{Namespace: namespace, Name: ref.Name}, apiSpec)
 	if apierrors.IsNotFound(err) {
 		return ctrlerrors.BlockedErrorf("ApiSpecification %q does not exist, so this document is not linked to an API", ref.Name)
 	}
 	if err != nil {
 		return errors.Wrap(err, "failed to get ApiSpecification")
+	}
+	if basePath != "" && basePath != apiSpec.Spec.BasePath {
+		return ctrlerrors.BlockedErrorf("basePath %q does not match basePath %q of ApiSpecification %q", basePath, apiSpec.Spec.BasePath, ref.Name)
 	}
 	return nil
 }
@@ -98,11 +86,12 @@ type documents struct {
 // findDocuments returns the changelog and the roadmap that describe the given ApiSpecification,
 // or nil if there is none. Objects that are being deleted are ignored, so removing
 // a changelog or roadmap clears the link on the Api.
-func findDocuments(ctx context.Context, c client.JanitorClient, apiSpec *roverv1.ApiSpecification) (documents, error) {
+func findDocuments(ctx context.Context, apiSpec *roverv1.ApiSpecification) (documents, error) {
+	c := client.ClientFromContextOrDie(ctx)
 	// Namespace isolation is intended: every environment owns its own namespace.
 	opts := []crclient.ListOption{
 		crclient.InNamespace(apiSpec.Namespace),
-		crclient.MatchingFields{SpecificationNameField: apiSpec.Name},
+		crclient.MatchingFields{index.FieldSpecificationRef: index.SpecificationKey(apiSpec.Namespace, apiSpec.Name)},
 	}
 	changelogs := &roverv1.ApiChangelogList{}
 	if err := c.List(ctx, changelogs, opts...); err != nil {

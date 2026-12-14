@@ -51,7 +51,7 @@ func (h *ApiSpecificationHandler) createOrUpdateApi(ctx context.Context, apiSpec
 		},
 	}
 
-	docs, err := findDocuments(ctx, c, apiSpec)
+	docs, err := findDocuments(ctx, apiSpec)
 	if err != nil {
 		return err
 	}

@@ -26,7 +26,7 @@ var _ = Describe("Api Translator documents", func() {
 		}
 	}
 
-	It("flattens the changelog and roadmap references", func() {
+	It("takes the changelog and roadmap file IDs", func() {
 		data, err := translator.Translate(context.Background(), newApi(apiv1.ApiSpec{
 			Changelog: &apiv1.DocumentRef{
 				Ref: &types.TypedObjectRef{
@@ -39,16 +39,14 @@ var _ = Describe("Api Translator documents", func() {
 			Roadmap: &apiv1.DocumentRef{FileRef: "roadmap-file", LastKnownGeneration: 5},
 		}))
 		Expect(err).NotTo(HaveOccurred())
-		Expect(data.Changelog).To(Equal(api.Document{
-			FileRef: "changelog-file", RefName: "weather", RefNamespace: "prod--platform--narvi", LastKnownGeneration: 3,
-		}))
-		Expect(data.Roadmap).To(Equal(api.Document{FileRef: "roadmap-file", LastKnownGeneration: 5}))
+		Expect(data.Changelog).To(Equal("changelog-file"))
+		Expect(data.Roadmap).To(Equal("roadmap-file"))
 	})
 
 	It("yields empty documents when the Api has none", func() {
 		data, err := translator.Translate(context.Background(), newApi(apiv1.ApiSpec{}))
 		Expect(err).NotTo(HaveOccurred())
-		Expect(data.Changelog).To(Equal(api.Document{}))
-		Expect(data.Roadmap).To(Equal(api.Document{}))
+		Expect(data.Changelog).To(BeEmpty())
+		Expect(data.Roadmap).To(BeEmpty())
 	})
 })

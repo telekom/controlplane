@@ -210,21 +210,8 @@ var _ = Describe("ApiChangelog Controller", func() {
 			ExpectStatusWithBody(responseGroup, err, http.StatusBadRequest, "application/problem+json")
 		})
 
-		It("should reject a changelog for an API that has no ApiSpecification", func() {
-			changelogReq := api.ApiChangelogUpdateRequest{
-				BasePath: "/eni/unknown-api/v1",
-				Items:    changelogItems,
-			}
 
-			reqBody, _ := json.Marshal(changelogReq)
-			req := httptest.NewRequest(http.MethodPut, "/apichangelogs/eni--hyperion--eni-unknown-api", bytes.NewReader(reqBody))
-			req.Header.Set("Content-Type", "application/json")
-
-			responseGroup, err := ExecuteRequest(req, groupToken)
-			ExpectStatusWithBody(responseGroup, err, http.StatusBadRequest, "application/problem+json")
-		})
-
-		It("should reject a changelog whose basePath only matches the ApiSpecification after normalization", func() {
+		It("should reject a basePath that only matches the ApiSpecification after normalization", func() {
 			changelogReq := api.ApiChangelogUpdateRequest{
 				BasePath: "/eni/Test-Api/v1",
 				Items:    changelogItems,

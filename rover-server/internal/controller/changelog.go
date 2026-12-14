@@ -76,10 +76,7 @@ func (c *ApiChangelogController) Update(ctx context.Context, resourceId string, 
 	if err := requireFileManager("ApiChangelog"); err != nil {
 		return res, err
 	}
-	if err := validateChangelogItems(req.Items); err != nil {
-		return res, err
-	}
-	if err := ensureApiSpecificationExists(ctx, c.stores, id, req.BasePath); err != nil {
+	if err := ensureBasePathMatchesSpecification(ctx, c.stores, id, req.BasePath); err != nil {
 		return res, err
 	}
 

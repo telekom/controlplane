@@ -75,7 +75,7 @@ func (r *RoadmapController) Update(ctx context.Context, resourceId string, req a
 	if err := requireFileManager("ApiRoadmap"); err != nil {
 		return res, err
 	}
-	if err := ensureApiSpecificationExists(ctx, r.stores, id, req.BasePath); err != nil {
+	if err := ensureBasePathMatchesSpecification(ctx, r.stores, id, req.BasePath); err != nil {
 		return res, err
 	}
 

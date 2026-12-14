@@ -228,25 +228,23 @@ type ComplexityRoot struct {
 	}
 
 	Api struct {
-		Active              func(childComplexity int) int
-		ActiveExposure      func(childComplexity int) int
-		BasePath            func(childComplexity int) int
-		Category            func(childComplexity int) int
-		ChangelogGeneration func(childComplexity int) int
-		ChangelogURL        func(childComplexity int) int
-		CreatedAt           func(childComplexity int) int
-		ID                  func(childComplexity int) int
-		LastModifiedAt      func(childComplexity int) int
-		Namespace           func(childComplexity int) int
-		Oauth2Scopes        func(childComplexity int) int
-		Owner               func(childComplexity int) int
-		RoadmapGeneration   func(childComplexity int) int
-		RoadmapURL          func(childComplexity int) int
-		SpecificationURL    func(childComplexity int) int
-		StatusMessage       func(childComplexity int) int
-		StatusPhase         func(childComplexity int) int
-		Version             func(childComplexity int) int
-		XVendor             func(childComplexity int) int
+		Active           func(childComplexity int) int
+		ActiveExposure   func(childComplexity int) int
+		BasePath         func(childComplexity int) int
+		Category         func(childComplexity int) int
+		ChangelogURL     func(childComplexity int) int
+		CreatedAt        func(childComplexity int) int
+		ID               func(childComplexity int) int
+		LastModifiedAt   func(childComplexity int) int
+		Namespace        func(childComplexity int) int
+		Oauth2Scopes     func(childComplexity int) int
+		Owner            func(childComplexity int) int
+		RoadmapURL       func(childComplexity int) int
+		SpecificationURL func(childComplexity int) int
+		StatusMessage    func(childComplexity int) int
+		StatusPhase      func(childComplexity int) int
+		Version          func(childComplexity int) int
+		XVendor          func(childComplexity int) int
 	}
 
 	ApiCategory struct {
@@ -1848,12 +1846,6 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Api.Category(childComplexity), true
-	case "Api.changelogGeneration":
-		if e.ComplexityRoot.Api.ChangelogGeneration == nil {
-			break
-		}
-
-		return e.ComplexityRoot.Api.ChangelogGeneration(childComplexity), true
 	case "Api.changelogUrl":
 		if e.ComplexityRoot.Api.ChangelogURL == nil {
 			break
@@ -1896,12 +1888,6 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Api.Owner(childComplexity), true
-	case "Api.roadmapGeneration":
-		if e.ComplexityRoot.Api.RoadmapGeneration == nil {
-			break
-		}
-
-		return e.ComplexityRoot.Api.RoadmapGeneration(childComplexity), true
 	case "Api.roadmapUrl":
 		if e.ComplexityRoot.Api.RoadmapURL == nil {
 			break
@@ -6960,14 +6946,6 @@ type Api implements Node {
   oauth2Scopes: [String!]
   xVendor: Boolean!
   """
-  Generation of the changelog resource the file ID was taken from. Changes when its content is updated.
-  """
-  changelogGeneration: Int!
-  """
-  Generation of the roadmap resource the file ID was taken from. Changes when its content is updated.
-  """
-  roadmapGeneration: Int!
-  """
   Only the oldest entry for a base path is active. Entries of other teams with the same base path are inactive. Filter on active to get one API per base path.
   """
   active: Boolean!
@@ -7742,63 +7720,41 @@ input ApiWhereInput {
   specificationEqualFold: String
   specificationContainsFold: String
   """
-  changelog_file_ref field predicates
+  changelog field predicates
   """
-  changelogFileRef: String
-  changelogFileRefNEQ: String
-  changelogFileRefIn: [String!]
-  changelogFileRefNotIn: [String!]
-  changelogFileRefGT: String
-  changelogFileRefGTE: String
-  changelogFileRefLT: String
-  changelogFileRefLTE: String
-  changelogFileRefContains: String
-  changelogFileRefHasPrefix: String
-  changelogFileRefHasSuffix: String
-  changelogFileRefIsNil: Boolean
-  changelogFileRefNotNil: Boolean
-  changelogFileRefEqualFold: String
-  changelogFileRefContainsFold: String
+  changelog: String
+  changelogNEQ: String
+  changelogIn: [String!]
+  changelogNotIn: [String!]
+  changelogGT: String
+  changelogGTE: String
+  changelogLT: String
+  changelogLTE: String
+  changelogContains: String
+  changelogHasPrefix: String
+  changelogHasSuffix: String
+  changelogIsNil: Boolean
+  changelogNotNil: Boolean
+  changelogEqualFold: String
+  changelogContainsFold: String
   """
-  roadmap_file_ref field predicates
+  roadmap field predicates
   """
-  roadmapFileRef: String
-  roadmapFileRefNEQ: String
-  roadmapFileRefIn: [String!]
-  roadmapFileRefNotIn: [String!]
-  roadmapFileRefGT: String
-  roadmapFileRefGTE: String
-  roadmapFileRefLT: String
-  roadmapFileRefLTE: String
-  roadmapFileRefContains: String
-  roadmapFileRefHasPrefix: String
-  roadmapFileRefHasSuffix: String
-  roadmapFileRefIsNil: Boolean
-  roadmapFileRefNotNil: Boolean
-  roadmapFileRefEqualFold: String
-  roadmapFileRefContainsFold: String
-  """
-  changelog_generation field predicates
-  """
-  changelogGeneration: Int
-  changelogGenerationNEQ: Int
-  changelogGenerationIn: [Int!]
-  changelogGenerationNotIn: [Int!]
-  changelogGenerationGT: Int
-  changelogGenerationGTE: Int
-  changelogGenerationLT: Int
-  changelogGenerationLTE: Int
-  """
-  roadmap_generation field predicates
-  """
-  roadmapGeneration: Int
-  roadmapGenerationNEQ: Int
-  roadmapGenerationIn: [Int!]
-  roadmapGenerationNotIn: [Int!]
-  roadmapGenerationGT: Int
-  roadmapGenerationGTE: Int
-  roadmapGenerationLT: Int
-  roadmapGenerationLTE: Int
+  roadmap: String
+  roadmapNEQ: String
+  roadmapIn: [String!]
+  roadmapNotIn: [String!]
+  roadmapGT: String
+  roadmapGTE: String
+  roadmapLT: String
+  roadmapLTE: String
+  roadmapContains: String
+  roadmapHasPrefix: String
+  roadmapHasSuffix: String
+  roadmapIsNil: Boolean
+  roadmapNotNil: Boolean
+  roadmapEqualFold: String
+  roadmapContainsFold: String
   """
   active field predicates
   """
@@ -13942,10 +13898,6 @@ func (ec *executionContext) childFields_Api(ctx context.Context, field graphql.C
 		return ec.fieldContext_Api_oauth2Scopes(ctx, field)
 	case "xVendor":
 		return ec.fieldContext_Api_xVendor(ctx, field)
-	case "changelogGeneration":
-		return ec.fieldContext_Api_changelogGeneration(ctx, field)
-	case "roadmapGeneration":
-		return ec.fieldContext_Api_roadmapGeneration(ctx, field)
 	case "active":
 		return ec.fieldContext_Api_active(ctx, field)
 	case "specificationUrl":
