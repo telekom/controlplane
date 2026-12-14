@@ -395,6 +395,25 @@ var _ = Describe("EventConfigHandler", func() {
 			Expect(isBlockedError(err)).To(BeTrue())
 		})
 
+		It("should not block when the Zone is not ready", func() {
+			mockRouteRenderingReachable()
+			zone := makeReadyZone()
+			zone.Status.Conditions = nil
+			mockGetZone(zone, 1)
+
+			notFoundErr := apierrors.NewNotFound(
+				schema.GroupResource{Group: "identity.cp.ei.telekom.de", Resource: "realms"},
+				"test-realm",
+			)
+			mockGetRealmError(notFoundErr)
+
+			err := h.CreateOrUpdate(ctx, obj)
+
+			Expect(err).To(HaveOccurred())
+			Expect(err.Error()).NotTo(ContainSubstring("is not ready"))
+			Expect(err.Error()).To(ContainSubstring("referenced identity Realm"))
+		})
+
 		It("should return error when Realm Get fails", func() {
 			mockRouteRenderingReachable()
 			zone := makeReadyZone()

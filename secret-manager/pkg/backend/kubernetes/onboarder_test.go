@@ -16,6 +16,7 @@ import (
 	"github.com/telekom/controlplane/secret-manager/pkg/backend"
 	"github.com/telekom/controlplane/secret-manager/pkg/backend/kubernetes"
 	corev1 "k8s.io/api/core/v1"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 )
 
@@ -178,11 +179,36 @@ var _ = Describe("Kubernetes Onboarder", func() {
 			Expect(err).ToNot(HaveOccurred())
 			Expect(res).ToNot(BeNil())
 
+			namespace := &corev1.Namespace{}
+			err = mockK8sClient.Get(ctx, client.ObjectKey{Name: env}, namespace)
+			Expect(err).ToNot(HaveOccurred())
+
 			// Verify that the environment secret was created
 			secret := &corev1.Secret{}
 			err = mockK8sClient.Get(ctx, client.ObjectKey{Name: "secrets", Namespace: env}, secret)
 			Expect(err).ToNot(HaveOccurred())
 			Expect(secret).ToNot(BeNil())
+		})
+
+		It("should preserve labels on an existing namespace", func() {
+			existingLabels := map[string]string{
+				"owner": "platform-team",
+				"zone":  "west",
+			}
+			namespace := &corev1.Namespace{
+				ObjectMeta: metav1.ObjectMeta{
+					Name:   env,
+					Labels: existingLabels,
+				},
+			}
+			Expect(mockK8sClient.Create(ctx, namespace)).To(Succeed())
+
+			onboarder := kubernetes.NewOnboarder(mockK8sClient)
+			_, err := onboarder.OnboardEnvironment(ctx, env)
+			Expect(err).ToNot(HaveOccurred())
+
+			Expect(mockK8sClient.Get(ctx, client.ObjectKey{Name: env}, namespace)).To(Succeed())
+			Expect(namespace.Labels).To(Equal(existingLabels))
 		})
 
 		It("should delete an environment", func() {

@@ -14,6 +14,7 @@ import (
 	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/client-go/tools/record"
 	"sigs.k8s.io/controller-runtime/pkg/client"
+	"sigs.k8s.io/controller-runtime/pkg/client/fake"
 	"sigs.k8s.io/controller-runtime/pkg/reconcile"
 
 	adminv1 "github.com/telekom/controlplane/admin/api/v1"
@@ -439,6 +440,121 @@ var _ = Describe("Listener Mapper Tests", Ordered, func() {
 				},
 			}
 			reqs := reconciler.mapApiExposureToListeners(ctx, exposure)
+			Expect(reqs).To(BeEmpty())
+		})
+	})
+
+	Describe("mapApiSubscriptionToListeners", func() {
+		subscription := func(env, requestorName, requestorNs, path string) *apiv1.ApiSubscription {
+			labels := map[string]string{}
+			if env != "" {
+				labels[envLabelKey] = env
+			}
+			return &apiv1.ApiSubscription{
+				ObjectMeta: metav1.ObjectMeta{Name: "mapper-subscription", Namespace: mapNs, Labels: labels},
+				Spec: apiv1.ApiSubscriptionSpec{
+					ApiBasePath: path,
+					Requestor:   apiv1.Requestor{Application: ctypes.ObjectRef{Name: requestorName, Namespace: requestorNs}},
+				},
+			}
+		}
+		mapperListener := reconcile.Request{NamespacedName: types.NamespacedName{Name: "mapper-listener", Namespace: mapNs}}
+
+		It("should match only the Listeners whose consumer is the requestor and whose apiBasePath is the subscription's", func() {
+			reqs := reconciler.mapApiSubscriptionToListeners(ctx, subscription(mapEnv, appName, mapNs, basePath))
+			Expect(reqs).To(ConsistOf(mapperListener))
+		})
+
+		DescribeTable("should not match",
+			func(env, requestorName, requestorNs, path string) {
+				reqs := reconciler.mapApiSubscriptionToListeners(ctx, subscription(env, requestorName, requestorNs, path))
+				Expect(reqs).To(BeEmpty())
+			},
+			Entry("another apiBasePath", mapEnv, appName, mapNs, "/api/v1/other"),
+			Entry("another requestor Application", mapEnv, provName, mapNs, basePath),
+			Entry("a requestor Application in another namespace", mapEnv, appName, "other-ns", basePath),
+			Entry("a requestor without a namespace", mapEnv, appName, "", basePath),
+			Entry("another environment", "other-env", appName, mapNs, basePath),
+			Entry("no environment label", "", appName, mapNs, basePath),
+		)
+
+		It("should skip a subscription to another organization's API", func() {
+			sub := subscription(mapEnv, appName, mapNs, basePath)
+			sub.Spec.Organization = "remote-org"
+			Expect(reconciler.mapApiSubscriptionToListeners(ctx, sub)).To(BeEmpty())
+		})
+
+		It("should ignore objects that are not ApiSubscriptions", func() {
+			Expect(reconciler.mapApiSubscriptionToListeners(ctx, &apiv1.ApiExposure{})).To(BeEmpty())
+		})
+
+		Context("with a Listener whose consumer namespace is empty", Ordered, func() {
+			// An empty consumer namespace names the environment namespace, as in
+			// the handler's scoped client.
+			var emptyReq reconcile.Request
+
+			BeforeAll(func() {
+				l := &spectrev1.Listener{
+					ObjectMeta: metav1.ObjectMeta{
+						Name: "mapper-empty-ns-listener", Namespace: mapNs,
+						Labels: map[string]string{envLabelKey: mapEnv},
+					},
+					Spec: spectrev1.ListenerSpec{
+						Consumer: ctypes.TypedObjectRef{
+							TypeMeta:  metav1.TypeMeta{Kind: "Application", APIVersion: "application.cp.ei.telekom.de/v1"},
+							ObjectRef: ctypes.ObjectRef{Name: appName},
+						},
+						Provider: ctypes.TypedObjectRef{
+							TypeMeta:  metav1.TypeMeta{Kind: "Application", APIVersion: "application.cp.ei.telekom.de/v1"},
+							ObjectRef: ctypes.ObjectRef{Name: provName, Namespace: mapNs},
+						},
+						Application: ctypes.ObjectRef{Name: saName, Namespace: mapNs},
+						ApiListener: &spectrev1.ApiListener{ApiBasePath: basePath},
+					},
+				}
+				Expect(k8sClient.Create(ctx, l)).To(Succeed())
+				DeferCleanup(func() { Expect(k8sClient.Delete(ctx, l)).To(Succeed()) })
+				emptyReq = reconcile.Request{NamespacedName: client.ObjectKeyFromObject(l)}
+				Eventually(func() error {
+					return k8sClient.Get(ctx, client.ObjectKeyFromObject(l), &spectrev1.Listener{})
+				}, testTimeout, testInterval).Should(Succeed())
+			})
+
+			It("should match a subscription whose requestor namespace is the environment namespace", func() {
+				Expect(reconciler.mapApiSubscriptionToListeners(ctx, subscription(mapEnv, appName, mapEnv, basePath))).To(ConsistOf(emptyReq))
+			})
+
+			DescribeTable("should not match a subscription whose requestor namespace is",
+				func(requestorNs string) {
+					reqs := reconciler.mapApiSubscriptionToListeners(ctx, subscription(mapEnv, appName, requestorNs, basePath))
+					Expect(reqs).ToNot(ContainElement(emptyReq))
+				},
+				Entry("another namespace", mapNs),
+				Entry("empty", ""),
+			)
+		})
+
+		It("should skip an event-only Listener in the same environment", func() {
+			// The API server rejects a Listener without apiListener, so the
+			// mapper lists from a fake client.
+			eventOnly := &spectrev1.Listener{
+				ObjectMeta: metav1.ObjectMeta{
+					Name: "mapper-event-only-listener", Namespace: mapNs,
+					Labels: map[string]string{envLabelKey: mapEnv},
+				},
+				Spec: spectrev1.ListenerSpec{
+					Consumer: ctypes.TypedObjectRef{
+						TypeMeta:  metav1.TypeMeta{Kind: "Application", APIVersion: "application.cp.ei.telekom.de/v1"},
+						ObjectRef: ctypes.ObjectRef{Name: appName, Namespace: mapNs},
+					},
+					EventListener: &spectrev1.EventListener{EventType: "mapper.event.v1"},
+				},
+			}
+			r := &ListenerReconciler{Client: fake.NewClientBuilder().WithScheme(k8sClient.Scheme()).WithObjects(eventOnly).Build()}
+			var reqs []reconcile.Request
+			Expect(func() {
+				reqs = r.mapApiSubscriptionToListeners(ctx, subscription(mapEnv, appName, mapNs, basePath))
+			}).NotTo(Panic())
 			Expect(reqs).To(BeEmpty())
 		})
 	})

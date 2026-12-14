@@ -31,7 +31,8 @@ import (
 	pubsubv1 "github.com/telekom/controlplane/pubsub/api/v1"
 )
 
-// GetZone retrieves a Zone object by ObjectRef and ensures it is ready.
+// GetZone retrieves a Zone object by ObjectRef. It does not check the Zone's
+// Ready condition; callers must validate the status fields they need.
 func GetZone(ctx context.Context, ref client.ObjectKey) (*adminv1.Zone, error) {
 	c := cclient.ClientFromContextOrDie(ctx)
 
@@ -42,9 +43,6 @@ func GetZone(ctx context.Context, ref client.ObjectKey) (*adminv1.Zone, error) {
 			return nil, ctrlerrors.BlockedErrorf("zone %q not found", ref.String())
 		}
 		return nil, errors.Wrapf(err, "failed to get zone %q", ref.String())
-	}
-	if err := condition.EnsureReady(zone); err != nil {
-		return nil, ctrlerrors.BlockedErrorf("zone %q is not ready", ref.String())
 	}
 
 	return zone, nil

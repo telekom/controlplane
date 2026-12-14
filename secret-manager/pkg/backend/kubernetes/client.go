@@ -24,7 +24,7 @@ func NewCachedClient(ctx context.Context, restCfg *rest.Config) (client.Client, 
 	scheme := runtime.NewScheme()
 	err := (&crscheme.Builder{
 		GroupVersion: corev1.SchemeGroupVersion,
-	}).Register(&corev1.Secret{}, &corev1.SecretList{}).AddToScheme(scheme)
+	}).Register(&corev1.Secret{}, &corev1.SecretList{}, &corev1.Namespace{}, &corev1.NamespaceList{}).AddToScheme(scheme)
 
 	if err != nil {
 		return nil, errors.Wrap(err, "failed to register scheme")
@@ -38,6 +38,11 @@ func NewCachedClient(ctx context.Context, restCfg *rest.Config) (client.Client, 
 	k8sCache, err := cache.New(restCfg, cache.Options{
 		Scheme:               scheme,
 		DefaultLabelSelector: labels.NewSelector().Add(*managedOnly),
+		ByObject: map[client.Object]cache.ByObject{
+			&corev1.Namespace{}: {
+				Label: labels.Everything(),
+			},
+		},
 	})
 	if err != nil {
 		return nil, errors.Wrap(err, "failed to create cache")

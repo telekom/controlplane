@@ -14,6 +14,7 @@ import (
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/runtime/schema"
 	"k8s.io/client-go/util/retry"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/controller/controllerutil"
@@ -42,6 +43,10 @@ func (k *KubernetesBackend) Get(ctx context.Context, secretId Id) (res backend.D
 	obj := &corev1.Secret{}
 	err = k.client.Get(ctx, secretId.ObjectKey(), obj)
 	if err != nil {
+		// Environment storage can be absent before its first onboarding.
+		if apierrors.IsNotFound(err) && isEnvironmentSecret(secretId) {
+			return res, backend.ErrSecretNotFound(secretId)
+		}
 		return res, handleError(err, secretId)
 	}
 
@@ -87,7 +92,7 @@ func (k *KubernetesBackend) Set(ctx context.Context, secretId Id, secretValue ba
 		return secret, nil
 	}
 
-	if secretValue.EqualString(secret.Value()) {
+	if err == nil && secretValue.EqualString(secret.Value()) {
 		return secret, nil
 	}
 
@@ -104,6 +109,10 @@ func (k *KubernetesBackend) Set(ctx context.Context, secretId Id, secretValue ba
 	log.Info("set secret", "path", path, "subPath", subPath)
 
 	mutate := func() error {
+		if isEnvironmentSecret(secretId) && obj.ResourceVersion == "" {
+			return handleError(apierrors.NewNotFound(schema.GroupResource{Resource: "secrets"}, ref.Name), secretId)
+		}
+
 		if k.MatchResourceVersion {
 			if secretId.checksum != backend.NoChecksum && secretId.checksum != obj.GetResourceVersion() {
 				return backend.ErrBadChecksum(secretId)
@@ -141,6 +150,10 @@ func (k *KubernetesBackend) Set(ctx context.Context, secretId Id, secretValue ba
 
 	newId := secretId.CopyWithChecksum(obj.GetResourceVersion())
 	return backend.NewDefaultSecret(newId, backend.NoValue), nil
+}
+
+func isEnvironmentSecret(secretId Id) bool {
+	return secretId.env != "" && secretId.team == backend.NoTeam && secretId.app == backend.NoApp
 }
 
 func (k *KubernetesBackend) Delete(ctx context.Context, secretId Id) error {

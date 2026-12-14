@@ -36,6 +36,7 @@ main.go                          26-line entrypoint → bootstrap.Run()
        ├── application/          Level 2 — required Team + Zone FKs
        ├── apiexposure/          Level 3 — required Application FK
        ├── apisubscription/      Level 3 — required Application FK, optional target ApiExposure FK
+       ├── listener/             Required observer Application FK; optional ApiSubscription and ApiExposure FKs; consumer and provider stored as names (FeatureSpectre)
        ├── approval/             Level 4 — required ApiSubscription FK
        ├── approvalrequest/      Level 4 — required ApiSubscription FK
        ├── eventtype/            Level 0 — no FK dependencies (gated behind FeaturePubSub)
@@ -99,8 +100,11 @@ Some modules are only registered (and their CRD scheme only added to the manager
 |----------------------|--------------------------------------|---------------------------------------------------|
 | `FeaturePubSub`      | `FEATURE_PUBSUB_ENABLED`             | `eventtype`, `eventexposure`, `eventsubscription`  |
 | `FeaturePermission`  | `FEATURE_PERMISSION_ENABLED`         | `permissionset`                                    |
+| `FeatureSpectre`     | `FEATURE_SPECTRE_ENABLED`            | `listener`                                          |
 
 When a flag is disabled, its modules are not registered with the controller manager and their CRDs are never watched or reconciled.
+
+The Listener module watches `Listener`, `SpectreApplication`, `Application`, `ApiSubscription`, and `ApiExposure`. It resolves the observer through `SpectreApplication.spec.application`, stores the consumer and provider as application and team names, and optionally matches the consumer subscription and provider exposure by owner and exact base path. When the consumer subscription or provider exposure does not exist, for example because Spectre blocks the Listener or the consumer or provider application is deleted, the Listener is still persisted with `NULL` foreign keys and requeued until they appear. Only a missing observer Application keeps the Listener out of the database. The `statusPhase` is `BLOCKED` while Spectre's `Processing` condition has the reason `Blocked`. A Listener approval gate is a single `Approval` per `action`, enforced by a unique index on the Listener and action. A Listener whose SpectreApplication, consumer, or provider reference points to a namespace outside its environment is skipped and its projected row is removed. Spectre is disabled by default. The local Spectre overlay enables it through `controlplane-env`; other installations that include Spectre must set `FEATURE_SPECTRE_ENABLED=true` in `controlplane-env` or `projector-env`.
 
 ## Adding a New Entity
 

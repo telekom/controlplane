@@ -115,12 +115,14 @@ var _ = Describe("Instance Controller", func() {
 				ObjectMeta: metav1.ObjectMeta{
 					Name:      sftpServiceConfigName,
 					Namespace: testNamespace,
+					Labels:    map[string]string{config.EnvironmentLabelKey: "test"},
 				},
 			}
 			matchingInstance := &sftpv1.Instance{
 				ObjectMeta: metav1.ObjectMeta{
 					Name:      matchingInstanceName,
 					Namespace: testNamespace,
+					Labels:    map[string]string{config.EnvironmentLabelKey: "test"},
 				},
 				Spec: sftpv1.InstanceSpec{
 					SFTPServiceConfigRef: commontypes.ObjectRef{

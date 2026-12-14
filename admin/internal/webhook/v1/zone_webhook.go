@@ -29,7 +29,7 @@ func SetupZoneWebhookWithManager(mgr ctrl.Manager, secretManager secretsapi.Secr
 		WithDefaulter(&ZoneCustomDefaulter{
 			secretManager: secretManager,
 		}).
-		WithValidator(&ZoneCustomValidator{}).
+		WithValidator(&ZoneCustomValidator{reader: mgr.GetAPIReader(), secretManager: secretManager}).
 		Complete()
 }
 

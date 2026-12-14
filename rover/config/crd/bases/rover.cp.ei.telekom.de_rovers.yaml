@@ -1274,7 +1274,7 @@ spec:
                     items:
                       maxLength: 43
                       type: string
-                    maxItems: 10
+                    maxItems: 20
                     minItems: 0
                     type: array
                     x-kubernetes-validations:

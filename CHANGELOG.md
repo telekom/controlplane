@@ -1,3 +1,63 @@
+# [0.56.0](https://github.com/telekom/controlplane/compare/v0.55.0...v0.56.0) (2026-12-14)
+
+
+### Features
+
+* **rover:** raise the IP allowlist limit to 20 entries ([#944](https://github.com/telekom/controlplane/issues/944)) ([71a114a](https://github.com/telekom/controlplane/commit/71a114a08ad22e18decb0b29926eb50505b7b039))
+
+# [0.55.0](https://github.com/telekom/controlplane/compare/v0.54.0...v0.55.0) (2026-12-11)
+
+
+### Features
+
+* **admin:** allow configured rover client secrets ([#917](https://github.com/telekom/controlplane/issues/917)) ([7052a52](https://github.com/telekom/controlplane/commit/7052a5210af075d72426dc480f7c0042643d6ea3))
+* **pubsub:** add GetSubscription to the config service ([#922](https://github.com/telekom/controlplane/issues/922)) ([2885295](https://github.com/telekom/controlplane/commit/28852956501dcaea4e80df48486a6b9a01589bac))
+* **pubsub:** add migration mode for the Horizon takeover ([#923](https://github.com/telekom/controlplane/issues/923)) ([ed0c771](https://github.com/telekom/controlplane/commit/ed0c7718fd09026b7db98f1d7fc5c78db436ef7a))
+
+# [0.54.0](https://github.com/telekom/controlplane/compare/v0.53.0...v0.54.0) (2026-12-10)
+
+
+### Bug Fixes
+
+* **admin:** serve identity routes without preset base path ([#938](https://github.com/telekom/controlplane/issues/938)) ([55925b8](https://github.com/telekom/controlplane/commit/55925b8c119f8a7fd5c27cb9bf399a240fcac9ae))
+
+
+### Features
+
+* **sftp:** add migration approval mode ([#935](https://github.com/telekom/controlplane/issues/935)) ([4bf4eb5](https://github.com/telekom/controlplane/commit/4bf4eb534ec00716bccb5170710afe581daf9818))
+
+# [0.53.0](https://github.com/telekom/controlplane/compare/v0.52.1...v0.53.0) (2026-12-09)
+
+
+### Features
+
+* **common:** keep Ready=True on a Migration Mode block ([#937](https://github.com/telekom/controlplane/issues/937)) ([d36b2f5](https://github.com/telekom/controlplane/commit/d36b2f5bb1eeac72ed340e5bb3e6c14368a34763))
+* **condition:** introduce reason MigrationBlocked ([#929](https://github.com/telekom/controlplane/issues/929)) ([19cbe3b](https://github.com/telekom/controlplane/commit/19cbe3bde07aff5ad8eef4647dc2f4c4f4247db5))
+* **controlplane-api,projector:** add spectre listeners ([#665](https://github.com/telekom/controlplane/issues/665)) ([dd8be75](https://github.com/telekom/controlplane/commit/dd8be75f786f94794472c86f6dd728b623936822))
+
+## [0.52.1](https://github.com/telekom/controlplane/compare/v0.52.0...v0.52.1) (2026-12-07)
+
+
+### Bug Fixes
+
+* **event:** do not block on Zone readiness ([#919](https://github.com/telekom/controlplane/issues/919)) ([904fff8](https://github.com/telekom/controlplane/commit/904fff816efe1d2e91d86fc372c51d02f840cfb9))
+* **organization:** scope managed zone lookup by environment ([#906](https://github.com/telekom/controlplane/issues/906)) ([2cb1df4](https://github.com/telekom/controlplane/commit/2cb1df4cc5b6737bc0c029aebe118137d37a93a6))
+* **secret-manager:** initialize environment namespaces during onboarding ([#907](https://github.com/telekom/controlplane/issues/907)) ([d66b605](https://github.com/telekom/controlplane/commit/d66b605aaeeac51a29687041633c270a007a024b))
+
+# [0.52.0](https://github.com/telekom/controlplane/compare/v0.51.1...v0.52.0) (2026-12-04)
+
+
+### Features
+
+* **gateway:** add migration mode for the Kong takeover ([#876](https://github.com/telekom/controlplane/issues/876)) ([d2a4e44](https://github.com/telekom/controlplane/commit/d2a4e44974d8e9bc4a483c6561de24800d42ec19))
+
+## [0.51.1](https://github.com/telekom/controlplane/compare/v0.51.0...v0.51.1) (2026-12-04)
+
+
+### Bug Fixes
+
+* **spectre:** block listeners whose consumer has no api subscription ([#889](https://github.com/telekom/controlplane/issues/889)) ([717b670](https://github.com/telekom/controlplane/commit/717b6702a11321ef8f5b734d5ec4ec1c636a2ae4))
+
 # [0.51.0](https://github.com/telekom/controlplane/compare/v0.50.0...v0.51.0) (2026-12-01)
 
 

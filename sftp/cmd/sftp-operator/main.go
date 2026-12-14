@@ -17,6 +17,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/metrics/filters"
 	metricsserver "sigs.k8s.io/controller-runtime/pkg/metrics/server"
 
+	"github.com/telekom/controlplane/common/pkg/changeset"
 	cconfig "github.com/telekom/controlplane/common/pkg/config"
 	"github.com/telekom/controlplane/sftp/internal/controller"
 	"github.com/telekom/controlplane/sftp/internal/service"
@@ -43,6 +44,8 @@ func main() {
 	var secureMetrics bool
 	var enableHTTP2 bool
 	var tlsOpts []func(*tls.Config)
+	var migrationMode string
+	flag.StringVar(&migrationMode, "migration-mode", "off", "Migration mode: off, on, or strict.")
 	flag.StringVar(&metricsAddr, "metrics-bind-address", "0", "The address the metrics endpoint binds to. "+
 		"Use :8443 for HTTPS or :8080 for HTTP, or leave as 0 to disable the metrics service.")
 	flag.StringVar(&probeAddr, "health-probe-bind-address", ":8081", "The address the probe endpoint binds to.")
@@ -60,6 +63,17 @@ func main() {
 	flag.Parse()
 
 	ctrl.SetLogger(zap.New(zap.UseFlagOptions(&opts)))
+
+	mode, err := changeset.ParseMode(migrationMode)
+	if err != nil {
+		setupLog.Error(err, "invalid migration mode")
+		os.Exit(1)
+	}
+	gate, err := changeset.New(changeset.Options{Operator: "sftp", Mode: mode}, changeset.Config{})
+	if err != nil {
+		setupLog.Error(err, "creating migration gate")
+		os.Exit(1)
+	}
 
 	// disabling http/2 prevents HTTP/2 Stream Cancellation and Rapid Reset CVEs.
 	disableHTTP2 := func(c *tls.Config) {
@@ -103,6 +117,7 @@ func main() {
 		Client:         mgr.GetClient(),
 		Scheme:         mgr.GetScheme(),
 		ServiceFactory: clientManager,
+		MigrationGate:  gate,
 	}).SetupWithManager(mgr); err != nil {
 		setupLog.Error(err, "unable to create controller", "controller", "Instance")
 		os.Exit(1)
@@ -111,6 +126,7 @@ func main() {
 		Client:         mgr.GetClient(),
 		Scheme:         mgr.GetScheme(),
 		ServiceFactory: clientManager,
+		MigrationGate:  gate,
 	}).SetupWithManager(mgr); err != nil {
 		setupLog.Error(err, "unable to create controller", "controller", "User")
 		os.Exit(1)

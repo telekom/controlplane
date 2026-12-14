@@ -11,6 +11,7 @@ import (
 
 	"github.com/stretchr/testify/mock"
 
+	"github.com/telekom/controlplane/common/pkg/changeset"
 	"github.com/telekom/controlplane/common/pkg/util/contextutil"
 	v1 "github.com/telekom/controlplane/gateway/api/v1"
 	kong "github.com/telekom/controlplane/gateway/pkg/kong/api"
@@ -54,6 +55,24 @@ var _ = Describe("CreateOrReplaceConsumer", func() {
 			}, nil,
 		)
 	}
+
+	It("plans a new consumer and its group without writing in migration mode", func() {
+		guard, err := changeset.New(changeset.Options{Operator: "gateway", Mode: changeset.ModeOn, Kinds: clientpkg.EntityKinds}, changeset.Config{})
+		Expect(err).NotTo(HaveOccurred())
+		client = clientpkg.NewKongClient(api, clientpkg.WithGate(guard))
+		api.EXPECT().GetConsumerWithResponse(mock.Anything, "test-consumer").Return(
+			&kong.GetConsumerResponse{HTTPResponse: &http.Response{StatusCode: http.StatusNotFound}}, nil,
+		)
+		plan := changeset.NewPlan()
+
+		_, err = client.CreateOrReplaceConsumer(changeset.WithPlan(ctx, plan), consumer)
+
+		Expect(err).NotTo(HaveOccurred())
+		Expect(plan.Changes()).To(HaveExactElements(
+			HaveField("Kind", "consumer"),
+			HaveField("Kind", "consumer_group"),
+		))
+	})
 
 	It("does not upsert a matching consumer and restores its ID", func() {
 		api.EXPECT().GetConsumerWithResponse(mock.Anything, "test-consumer").Return(matchingConsumer(), nil)

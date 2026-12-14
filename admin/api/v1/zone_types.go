@@ -110,6 +110,15 @@ type IdentityProviderConfig struct {
 	// +kubebuilder:validation:Pattern=`^[a-z0-9]+(-?[a-z0-9]+)*$`
 	Name  string                      `json:"name"`
 	Admin IdentityProviderAdminConfig `json:"admin"`
+	// RoverClientSecretRef references an environment-scoped secret for the shared
+	// gateway-admin rover client. When omitted, credentials are reused or generated.
+	// The reference environment must be the Zone's environment or "shared"; team
+	// and application scopes must be empty. The path must be
+	// zones/<zone-name>/admin/rover/clientSecret. The Zone namespace must match
+	// its environment label. For example:
+	// $<dev:::zones/example-zone/admin/rover/clientSecret:>
+	// +kubebuilder:validation:Optional
+	RoverClientSecretRef string `json:"roverClientSecretRef,omitempty"`
 	// IssuerHostname optionally overrides the public issuer host.
 	// On World zones it sets the frontendUrl "https://<issuerHostname>/auth" on the
 	// zone's public realms. If absent, the controller leaves the realm frontendUrl unset and
@@ -711,6 +720,8 @@ type ZoneStatus struct {
 
 	TeamApiIdentityRealm *types.ObjectRef  `json:"teamApiIdentityRealm,omitempty"`
 	ManagedRoutes        []types.ObjectRef `json:"managedRoutes,omitempty"`
+	// IdentityRoutes references the OIDC identity routes (issuer, certs, discovery) of every gateway.
+	IdentityRoutes []types.ObjectRef `json:"identityRoutes,omitempty"`
 
 	// RealmName as an abstraction layer and is retrieved from Env.Spec.RealmName
 	RealmName string `json:"realmName,omitempty"`

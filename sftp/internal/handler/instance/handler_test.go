@@ -14,6 +14,7 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
+	"github.com/telekom/controlplane/common/pkg/changeset"
 	cclient "github.com/telekom/controlplane/common/pkg/client"
 	fakeclient "github.com/telekom/controlplane/common/pkg/client/fake"
 	"github.com/telekom/controlplane/common/pkg/condition"
@@ -34,6 +35,26 @@ const (
 )
 
 var _ = Describe("InstanceHandler", func() {
+	It("requires separate approval for provisioning and deletion", func() {
+		mockService := sftpmocks.NewMockService(GinkgoT())
+		handler, ctx, instance, _ := newTestHandlerWithFactory(recordingFactory{svc: mockService})
+		var err error
+		handler.Gate, err = changeset.New(changeset.Options{Operator: "sftp", Mode: changeset.ModeOn}, changeset.Config{})
+		Expect(err).NotTo(HaveOccurred())
+
+		Expect(handler.CreateOrUpdate(ctx, instance)).To(HaveOccurred())
+		Expect(instance.Status.Migration).NotTo(BeNil())
+		instance.Annotations = map[string]string{changeset.ApprovalAnnotation: instance.Status.Migration.Hash}
+		expectCreateOrUpdateSFTPUser(mockService, nil, nil)
+		Expect(handler.CreateOrUpdate(ctx, instance)).To(Succeed())
+
+		Expect(handler.Delete(ctx, instance)).To(HaveOccurred())
+		Expect(instance.Status.Migration).NotTo(BeNil())
+		instance.Annotations[changeset.ApprovalAnnotation] = instance.Status.Migration.Hash
+		expectDeleteSFTPUser(mockService, nil)
+		Expect(handler.Delete(ctx, instance)).To(Succeed())
+	})
+
 	It("requires a service factory", func() {
 		handler, err := New(nil)
 

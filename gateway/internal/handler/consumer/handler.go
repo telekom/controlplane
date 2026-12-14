@@ -9,6 +9,7 @@ import (
 
 	"github.com/pkg/errors"
 
+	"github.com/telekom/controlplane/common/pkg/changeset"
 	"github.com/telekom/controlplane/common/pkg/condition"
 	"github.com/telekom/controlplane/common/pkg/errors/ctrlerrors"
 	"github.com/telekom/controlplane/common/pkg/handler"
@@ -27,14 +28,9 @@ type ConsumerHandler struct {
 }
 
 func (h *ConsumerHandler) CreateOrUpdate(ctx context.Context, consumer *gatewayv1.Consumer) error {
-	builder, release, err := h.newFeatureBuilder(ctx, consumer)
-	if err != nil {
-		return errors.Wrap(err, "failed to create feature builder")
-	}
-	defer release()
-
-	if err := builder.BuildForConsumer(ctx); err != nil {
-		return errors.Wrap(err, "failed to build consumer")
+	// The Kong changes of the Consumer are planned, decided on as one bundle and only then written.
+	if err := changeset.Run(ctx, kongutil.Gate(), consumer, "Consumer", h.build); err != nil {
+		return err
 	}
 
 	consumer.SetCondition(condition.NewDoneProcessingCondition("Consumer is ready"))
@@ -55,11 +51,26 @@ func (h *ConsumerHandler) Delete(ctx context.Context, consumer *gatewayv1.Consum
 	}
 	defer release()
 
-	err = kc.DeleteConsumer(ctx, consumer)
-	if err != nil {
-		return errors.Wrap(err, "failed to create or update consumer")
-	}
+	return changeset.Run(ctx, kongutil.Gate(), consumer, "Consumer", func(ctx context.Context, target *gatewayv1.Consumer) error {
+		if err := kc.DeleteConsumer(ctx, target); err != nil {
+			return errors.Wrap(err, "failed to delete consumer")
+		}
+		return nil
+	})
+}
 
+// build builds the Kong entities of consumer. In a ctx with a plan, it records them
+// without writing.
+func (h *ConsumerHandler) build(ctx context.Context, consumer *gatewayv1.Consumer) error {
+	builder, release, err := h.newFeatureBuilder(ctx, consumer)
+	if err != nil {
+		return errors.Wrap(err, "failed to create feature builder")
+	}
+	defer release()
+
+	if err := builder.BuildForConsumer(ctx); err != nil {
+		return errors.Wrap(err, "failed to build consumer")
+	}
 	return nil
 }
 

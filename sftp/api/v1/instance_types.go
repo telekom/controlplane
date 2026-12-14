@@ -27,6 +27,8 @@ type InstanceSpec struct {
 
 // InstanceStatus defines the observed state of Instance.
 type InstanceStatus struct {
+	Migration          *types.MigrationStatus `json:"migration,omitempty"`
+	LastAppliedChanges *types.AppliedChanges  `json:"lastAppliedChanges,omitempty"`
 	// +listType=map
 	// +listMapKey=type
 	// +patchStrategy=merge
@@ -51,6 +53,14 @@ type Instance struct {
 }
 
 var _ types.Object = &Instance{}
+
+func (i *Instance) SetMigrationStatus(status *types.MigrationStatus) {
+	i.Status.Migration = status
+}
+
+func (i *Instance) SetLastAppliedChanges(applied *types.AppliedChanges) {
+	i.Status.LastAppliedChanges = applied
+}
 
 func (i *Instance) GetConditions() []metav1.Condition {
 	return i.Status.Conditions

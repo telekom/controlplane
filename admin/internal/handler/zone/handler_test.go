@@ -28,6 +28,21 @@ import (
 	. "github.com/onsi/gomega"
 )
 
+var _ = DescribeTable("gatewayNamePrefix",
+	func(current, realmName string, legacyNaming bool, expected string) {
+		Expect(gatewayNamePrefix(current, realmName, legacyNaming)).To(Equal(expected))
+	},
+	Entry("set from the realm", "", "bond", false, "bond"),
+	Entry("realm replaces an existing prefix", "old", "bond", false, "bond"),
+	Entry("default realm is prefixed without legacy naming", "", "default", false, "default"),
+	Entry("legacy naming omits the prefix of the default realm", "", "default", true, ""),
+	Entry("legacy naming keeps an existing prefix of the default realm", "default", "default", true, "default"),
+	Entry("legacy naming prefixes other realms", "", "bond", true, "bond"),
+	Entry("realm name with a double hyphen is no prefix", "", "qa--blue", false, ""),
+	Entry("too long realm name is no prefix", "", strings.Repeat("a", 64), false, ""),
+	Entry("invalid realm name keeps an existing prefix", "bond", "qa--blue", false, "bond"),
+)
+
 var _ = Describe("Zone Handler", func() {
 	var zone *adminv1.Zone
 	var zoneIdx int
@@ -89,7 +104,9 @@ var _ = Describe("Zone Handler", func() {
 		Expect(clients.Items[0].Name).To(Equal(naming.ForGatewayAdminClient(naming.ForIdentityProvider(zone, "primary"))))
 		Expect(clients.Items[0].Spec.ClientId).To(Equal("rover"))
 		Expect(clients.Items[0].Spec.ClientSecret).NotTo(BeEmpty())
+		Expect(zone.Status.RealmName).NotTo(BeEmpty())
 		for i := range gateways.Items {
+			Expect(gateways.Items[i].Spec.NamePrefix).To(Equal(zone.Status.RealmName))
 			Expect(gateways.Items[i].Spec.Admin.ClientId).To(Equal("rover"))
 			Expect(gateways.Items[i].Spec.Admin.ClientSecret).To(Equal(clients.Items[0].Spec.ClientSecret))
 		}
@@ -147,6 +164,10 @@ var _ = Describe("Zone Handler", func() {
 		routes := &gatewayapi.RouteList{}
 		Expect(k8sClient.List(ctx, routes, client.InNamespace(zone.Status.Namespace))).To(Succeed())
 		Expect(routes.Items).To(HaveLen(2*2*len(identityRouteConfigs) + 2))
+		Expect(zone.Status.IdentityRoutes).To(HaveLen(2 * 2 * len(identityRouteConfigs)))
+		for _, ref := range zone.Status.IdentityRoutes {
+			Expect(k8sClient.Get(ctx, ref.K8s(), &gatewayapi.Route{})).To(Succeed())
+		}
 	})
 
 	DescribeTable("serves internal realm OIDC metadata on every gateway",
@@ -172,7 +193,7 @@ var _ = Describe("Zone Handler", func() {
 						Namespace: zone.Status.Namespace,
 						Name:      naming.ForGateway(zone, gateway.Name) + "--" + zone.Status.InternalIdentityRealm.Name + "--" + cfg.suffix,
 					}, route)).To(Succeed())
-					Expect(route.Spec.Paths).To(ConsistOf("/v1" + prefix + fmt.Sprintf(cfg.downstreamPathFmt, "rover")))
+					Expect(route.Spec.Paths).To(ConsistOf(prefix + fmt.Sprintf(cfg.downstreamPathFmt, "rover")))
 					Expect(route.Spec.Backend.Upstreams).To(HaveLen(1))
 					Expect(route.Spec.Backend.Upstreams[0].Hostname).To(Equal("localhost"))
 					Expect(route.Spec.Backend.Upstreams[0].Port).To(Equal(jumperIdentityPort))
@@ -207,7 +228,7 @@ var _ = Describe("Zone Handler", func() {
 		}
 	})
 
-	It("serves identity routes under the preset base path so LmsIssuer resolves", func() {
+	It("serves identity routes without the preset base path so LmsIssuer resolves", func() {
 		zone.Spec.Presets[0].Urls[0].BasePath = "/v1"
 
 		handler := newTestHandler()
@@ -222,12 +243,13 @@ var _ = Describe("Zone Handler", func() {
 		}
 		Expect(k8sClient.Get(ctx, key, route)).To(Succeed())
 		// The fixture zone is World-visible, so the advertised LmsIssuer is
-		// https://<host>/v1/spacegate/auth/realms/<realm>; the route must match that path.
-		Expect(route.Spec.Paths).To(ConsistOf("/v1" + spacegatePathPrefix + "/auth/realms/" + zone.Status.RealmName))
+		// https://<host>/spacegate/auth/realms/<realm>; the base path is not part of it.
+		Expect(route.Spec.Paths).To(ConsistOf(spacegatePathPrefix + "/auth/realms/" + zone.Status.RealmName))
 
 		preset, err := zone.Status.GetPreset("default")
 		Expect(err).NotTo(HaveOccurred())
-		Expect(preset.Links.LmsIssuer).To(HaveSuffix(route.Spec.Paths[0]))
+		Expect(preset.Links.LmsIssuer).To(Equal("https://test-stargate.de" + route.Spec.Paths[0]))
+		Expect(preset.Links.Url).To(Equal("https://test-stargate.de/v1"))
 	})
 
 	It("preserves managed route behavior on the default preset", func() {

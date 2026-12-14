@@ -65,23 +65,26 @@ func createIdentityRoutes(ctx context.Context, hc *HandlingContext) error {
 		pathPrefix = spacegatePathPrefix
 	}
 
+	hc.Zone.Status.IdentityRoutes = nil
 	for i := range hc.Zone.Spec.Gateways {
 		gatewayName := hc.Zone.Spec.Gateways[i].Name
 		gateway := hc.Gateways[gatewayName]
 		if gateway == nil {
 			return ctrlerrors.BlockedErrorf("cannot resolve gateway %q", gatewayName)
 		}
-		// Every hostname routed through this gateway must resolve OIDC metadata,
-		// so the route covers the union of its presets' hostnames and base paths.
-		hostnames, basePaths := routeinputs.HostnamesAndBasePaths(&hc.Zone.Spec, gatewayName)
+		// Every hostname routed through this gateway must resolve OIDC metadata.
+		// Preset base paths are not prepended: the environment is already encoded in the realm path.
+		hostnames, _ := routeinputs.HostnamesAndBasePaths(&hc.Zone.Spec, gatewayName)
 		if len(hostnames) == 0 {
 			return ctrlerrors.BlockedErrorf("gateway %q has no preset hostnames", gatewayName)
 		}
 		for _, realmName := range identityRouteRealmNames(hc) {
 			for _, cfg := range identityRouteConfigs {
-				if err := createIdentityRoute(ctx, hc, realmName, cfg, gateway, hostnames, basePaths, pathPrefix); err != nil {
+				route, err := createIdentityRoute(ctx, hc, realmName, cfg, gateway, hostnames, pathPrefix)
+				if err != nil {
 					return err
 				}
+				hc.Zone.Status.IdentityRoutes = append(hc.Zone.Status.IdentityRoutes, *types.ObjectRefFromObject(route))
 			}
 		}
 	}
@@ -99,7 +102,7 @@ func identityRouteRealmNames(hc *HandlingContext) []string {
 
 // createIdentityRoute creates a single passthrough route that exposes an OIDC endpoint
 // through the gateway, proxying to the Jumper identity container.
-func createIdentityRoute(ctx context.Context, hc *HandlingContext, realmName string, cfg identityRouteConfig, gateway *gatewayapi.Gateway, hostnames, basePaths []string, pathPrefix string) error {
+func createIdentityRoute(ctx context.Context, hc *HandlingContext, realmName string, cfg identityRouteConfig, gateway *gatewayapi.Gateway, hostnames []string, pathPrefix string) (*gatewayapi.Route, error) {
 	c := cclient.ClientFromContextOrDie(ctx)
 
 	// Route name: gateway--<realmName>--<suffix>
@@ -126,9 +129,6 @@ func createIdentityRoute(ctx context.Context, hc *HandlingContext, realmName str
 		if pathPrefix != "" {
 			downstreamPath = pathPrefix + downstreamPath
 		}
-		// Identity routes are served under every base path the gateway's presets use,
-		// so each preset's advertised LmsIssuer resolves.
-		paths := routeinputs.Paths(basePaths, downstreamPath)
 
 		// Upstream: Jumper identity container on port 8081
 		upstream := gatewayapi.Upstream{
@@ -143,7 +143,7 @@ func createIdentityRoute(ctx context.Context, hc *HandlingContext, realmName str
 			Type:        gatewayapi.RouteTypePrimary,
 			Backend:     gatewayapi.Backend{Upstreams: []gatewayapi.Upstream{upstream}},
 			Hostnames:   hostnames,
-			Paths:       paths,
+			Paths:       []string{downstreamPath},
 			PassThrough: true,
 			Security:    gatewayapi.Security{RealmName: hc.Zone.Status.RealmName},
 		}
@@ -151,11 +151,10 @@ func createIdentityRoute(ctx context.Context, hc *HandlingContext, realmName str
 		return nil
 	}
 
-	_, err := c.CreateOrUpdate(ctx, route, mutator)
-	if err != nil {
-		return ctrlerrors.RetryableErrorf("failed to create or update identity route %s in zone %s: %s", routeName, hc.Zone.Name, err)
+	if _, err := c.CreateOrUpdate(ctx, route, mutator); err != nil {
+		return nil, ctrlerrors.RetryableErrorf("failed to create or update identity route %s in zone %s: %s", routeName, hc.Zone.Name, err)
 	}
-	return nil
+	return route, nil
 }
 
 // cleanupStaleRoutes removes any routes in the zone namespace that are owned by this zone

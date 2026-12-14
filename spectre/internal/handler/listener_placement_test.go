@@ -113,8 +113,11 @@ type plFixtures struct {
 	apps     []*applicationv1.Application
 	provider *applicationv1.Application
 	exposure *apiv1.ApiExposure
-	sa       *spectrev1.SpectreApplication
-	listener *spectrev1.Listener
+	// subscription is C's ApiSubscription for plPath. Every fixture carries
+	// it, so the provisioning specs cover the subscription-present case.
+	subscription *apiv1.ApiSubscription
+	sa           *spectrev1.SpectreApplication
+	listener     *spectrev1.Listener
 }
 
 // newPlFixtures places C in c, P in p (exposure zone, primary route) with a
@@ -194,6 +197,14 @@ func newPlFixtures(observerZone string) *plFixtures {
 			ProxyRoutes: []ctypes.ObjectRef{plRouteRef("c")},
 		},
 	}
+	f.subscription = &apiv1.ApiSubscription{
+		ObjectMeta: metav1.ObjectMeta{Name: "c-app--api-v1-orders", Namespace: plTeamNs},
+		Spec: apiv1.ApiSubscriptionSpec{
+			ApiBasePath: plPath,
+			Requestor:   apiv1.Requestor{Application: ctypes.ObjectRef{Name: "c-app", Namespace: plTeamNs}},
+			Zone:        plZoneRef("c"),
+		},
+	}
 	f.sa = &spectrev1.SpectreApplication{
 		ObjectMeta: metav1.ObjectMeta{Name: "pl-sa", Namespace: plTeamNs, UID: "pl-sa-uid"},
 		Spec:       spectrev1.SpectreApplicationSpec{Application: plAppRef("a-app")},
@@ -244,6 +255,7 @@ func (f *plFixtures) objects() []client.Object {
 		add(a)
 	}
 	add(f.exposure)
+	add(f.subscription)
 	add(f.sa)
 	add(f.listener)
 	return objs
@@ -392,8 +404,9 @@ func (h *plHarness) listenerNamed(name string) *spectrev1.Listener {
 	return l
 }
 
-// grant simulates the approval controller: both scoped Approvals are Granted,
-// controlled by the Listener and bound to the Listener's current requests.
+// grant simulates the approval controller: both current requests and both
+// scoped Approvals are Granted, the Approvals controlled by the Listener and
+// bound to the Listener's current requests.
 func (h *plHarness) grant() { h.grantNamed(plListener) }
 
 func (h *plHarness) grantNamed(name string) {
@@ -403,6 +416,10 @@ func (h *plHarness) grantNamed(name string) {
 		ExpectWithOffset(1, ref).ToNot(BeNil())
 		ar := &approvalv1.ApprovalRequest{}
 		ExpectWithOffset(1, h.raw.Get(ctx, ref.K8s(), ar)).To(Succeed())
+		if ar.Spec.State != approvalv1.ApprovalStateGranted {
+			ar.Spec.State = approvalv1.ApprovalStateGranted
+			ExpectWithOffset(1, h.raw.Update(ctx, ar)).To(Succeed())
+		}
 		name, err := approvalv1.ScopedApprovalName(ar.Spec.Target, ar.Spec.ApprovalKey)
 		ExpectWithOffset(1, err).ToNot(HaveOccurred())
 		isController := true
@@ -1321,12 +1338,15 @@ var _ = Describe("Listener apiBasePath spelling (controller)", func() {
 		calls := h.mustReconcile()
 		l = h.listener()
 		Expect(l.Status.Draining).ToNot(BeNil())
-		Expect(l.Status.Draining.Reason).To(Equal("apiBasePath mismatch"))
+		// Applied capture is drained from the persisted state before placement
+		// runs, and the consumer has no ApiSubscription for the edited spelling.
+		Expect(l.Status.Draining.Reason).To(Equal("consumer subscription missing"))
 		Expect(l.Status.Draining.OldFingerprint).To(Equal(oldFP))
 		Expect(plCountVerb(calls, "Delete")).To(BeZero())
 		Expect(plCountVerb(calls, "Create")).To(BeZero())
 		Expect(plCount(calls, "Get", "Route", plZoneNs("p"))).To(BeZero())
-		Expect(plBlocked(l)).To(ContainSubstring(plPathMismatch(path)))
+		Expect(plBlocked(l)).To(ContainSubstring(fmt.Sprintf(
+			"consumer application %q has no ApiSubscription for apiBasePath %q", plTeamNs+"/c-app", path)))
 
 		h.drain(rl)
 		Expect(apierrors.IsNotFound(h.raw.Get(context.Background(), rl.K8s(), &gatewayv1.RouteListener{}))).To(BeTrue())
@@ -1380,6 +1400,431 @@ var _ = Describe("Listener apiBasePath spelling (controller)", func() {
 		Expect(ready.Message).ToNot(ContainSubstring(fmt.Sprintf("%q", trailing)))
 	})
 })
+
+// plNoSubscription is the Blocked message for the consumer c-app without an
+// ApiSubscription for plPath.
+var plNoSubscription = fmt.Sprintf("consumer application %q has no ApiSubscription for apiBasePath %q", plTeamNs+"/c-app", plPath)
+
+var _ = Describe("Listener consumer subscription (controller)", func() {
+	// expectBlockedWithoutApproval runs the startup passes and one more and
+	// asserts that the Listener blocks on the missing subscription without
+	// requesting approval or capturing.
+	expectBlockedWithoutApproval := func(h *plHarness) {
+		all := h.startup()
+		all = append(all, h.mustReconcile()...)
+
+		l := h.listener()
+		ExpectWithOffset(1, plBlocked(l)).To(ContainSubstring(plNoSubscription))
+		ready := meta.FindStatusCondition(l.Status.Conditions, condition.ConditionTypeReady)
+		ExpectWithOffset(1, ready).ToNot(BeNil())
+		ExpectWithOffset(1, ready.Status).To(Equal(metav1.ConditionFalse))
+		ExpectWithOffset(1, ready.Message).To(ContainSubstring(plNoSubscription))
+		ExpectWithOffset(1, l.Status.ProviderApprovalRequest).To(BeNil())
+		ExpectWithOffset(1, l.Status.ConsumerApprovalRequest).To(BeNil())
+		ExpectWithOffset(1, l.Status.Draining).To(BeNil())
+		ExpectWithOffset(1, l.Status.RouteListener).To(BeNil())
+		ExpectWithOffset(1, plCount(all, "Create", "ApprovalRequest", "")).To(BeZero())
+		ExpectWithOffset(1, plCount(all, "Create", "Approval", "")).To(BeZero())
+		plExpectNoCaptureWrites(all)
+		ExpectWithOffset(1, h.plRouteListeners()).To(BeEmpty())
+	}
+
+	It("C1: a consumer without an ApiSubscription blocks without requesting approval or capturing", func() {
+		f := newPlFixtures("c")
+		f.subscription = nil
+		expectBlockedWithoutApproval(newPlHarness(f))
+	})
+
+	DescribeTable("C2: an ApiSubscription that does not subscribe the consumer to the path blocks without requesting approval or capturing",
+		func(mutate func(s *apiv1.ApiSubscription)) {
+			f := newPlFixtures("c")
+			mutate(f.subscription)
+			expectBlockedWithoutApproval(newPlHarness(f))
+		},
+		Entry("another apiBasePath", func(s *apiv1.ApiSubscription) { s.Spec.ApiBasePath = "/api/v1/other" }),
+		Entry("the path spelled with a trailing slash", func(s *apiv1.ApiSubscription) { s.Spec.ApiBasePath = plPath + "/" }),
+		Entry("another requestor Application", func(s *apiv1.ApiSubscription) { s.Spec.Requestor.Application.Name = "a-app" }),
+		Entry("a requestor Application in another namespace", func(s *apiv1.ApiSubscription) {
+			s.Spec.Requestor.Application.Namespace = "other-team"
+		}),
+		Entry("a requestor without namespace", func(s *apiv1.ApiSubscription) { s.Spec.Requestor.Application.Namespace = "" }),
+		Entry("only a subscription to another organization's API", func(s *apiv1.ApiSubscription) {
+			s.Spec.Organization = "remote-org"
+		}),
+		Entry("an ApiSubscription being deleted", func(s *apiv1.ApiSubscription) {
+			s.DeletionTimestamp = new(metav1.Now())
+			s.Finalizers = []string{"test.example/keep"}
+		}),
+	)
+
+	// moveConsumer places C and its ApiSubscription in ns; the Listener and the
+	// SpectreApplication stay in plTeamNs.
+	moveConsumer := func(f *plFixtures, ns string) {
+		f.apps[0].Namespace = ns
+		f.listener.Spec.Consumer.Namespace = ns
+		f.subscription.Namespace = ns
+		f.subscription.Spec.Requestor.Application.Namespace = ns
+	}
+
+	It("C3c: a consumer and its ApiSubscription in another namespace than the Listener let the Listener request approval and capture", func() {
+		f := newPlFixtures("c")
+		moveConsumer(f, "pl-consumer-team")
+		h := newPlHarness(f)
+		l, _ := h.provision()
+		plExpectPlacement(l, "c", "c", "c", f.ecs["c"].Status.CallbackURL)
+	})
+
+	It("C3d: an ApiSubscription outside the consumer's namespace blocks, even when its requestor names the consumer", func() {
+		f := newPlFixtures("c")
+		moveConsumer(f, "pl-consumer-team")
+		f.subscription.Namespace = "pl-third-team"
+		h := newPlHarness(f)
+		h.startup()
+		l := h.listener()
+		Expect(plBlocked(l)).To(ContainSubstring(fmt.Sprintf(
+			"consumer application %q has no ApiSubscription for apiBasePath %q", "pl-consumer-team/c-app", plPath)))
+		Expect(l.Status.ProviderApprovalRequest).To(BeNil())
+		Expect(l.Status.ConsumerApprovalRequest).To(BeNil())
+	})
+
+	It("C3b: a local subscription next to a subscription to another organization's API lets the Listener request approval and capture", func() {
+		f := newPlFixtures("c")
+		remote := f.subscription.DeepCopy()
+		remote.Name = "c-app--api-v1-orders--remote-org"
+		remote.Spec.Organization = "remote-org"
+		remote.Labels = map[string]string{cconfig.EnvironmentLabelKey: plEnv}
+		h := newPlHarness(f)
+		Expect(h.raw.Create(context.Background(), remote)).To(Succeed())
+		l, _ := h.provision()
+		plExpectPlacement(l, "c", "c", "c", f.ecs["c"].Status.CallbackURL)
+	})
+
+	It("C4: applied capture whose consumer ApiSubscription is deleted checkpoints, drains, and resumes unchanged once it is recreated", func() {
+		f := newPlFixtures("c")
+		h := newPlHarness(f)
+		l, _ := h.provision()
+		oldFP := l.Status.AppliedPlacement.Fingerprint
+		rl := l.Status.RouteListener.DeepCopy()
+		subRefs := append([]ctypes.ObjectRef(nil), l.Status.EventSubscriptions...)
+
+		Expect(h.raw.Delete(context.Background(), f.subscription.DeepCopy())).To(Succeed())
+
+		// Checkpoint only: the drain is persisted before anything is deleted.
+		calls := h.mustReconcile()
+		l = h.listener()
+		Expect(l.Status.Draining).ToNot(BeNil())
+		Expect(l.Status.Draining.Phase).To(Equal(handler.ExportDrainPhaseStopping))
+		Expect(l.Status.Draining.Reason).To(Equal("consumer subscription missing"))
+		Expect(l.Status.Draining.OldFingerprint).To(Equal(oldFP))
+		Expect(plCountVerb(calls, "Delete")).To(BeZero())
+		Expect(plCountVerb(calls, "Create")).To(BeZero())
+		Expect(plBlocked(l)).To(ContainSubstring(plNoSubscription))
+
+		h.drain(rl)
+		Expect(apierrors.IsNotFound(h.raw.Get(context.Background(), rl.K8s(), &gatewayv1.RouteListener{}))).To(BeTrue())
+		for i := range subRefs {
+			Expect(apierrors.IsNotFound(h.raw.Get(context.Background(), subRefs[i].K8s(), &pubsubv1.Subscriber{}))).To(BeTrue())
+		}
+		Expect(h.listener().Status.AppliedPlacement).To(BeNil())
+		Expect(plBlocked(h.listener())).To(ContainSubstring(plNoSubscription))
+		h.expectSteadyStop()
+
+		sub := f.subscription.DeepCopy()
+		sub.ResourceVersion = ""
+		Expect(h.raw.Create(context.Background(), sub)).To(Succeed())
+		calls = h.mustReconcile()
+		l = h.listener()
+		plExpectPlacement(l, "c", "c", "c", f.ecs["c"].Status.CallbackURL)
+		Expect(l.Status.AppliedPlacement.Fingerprint).To(Equal(oldFP))
+		Expect(plCount(calls, "Create", "ApprovalRequest", "")).To(BeZero())
+	})
+
+	It("C5: an ApiSubscription read error with applied capture errors without draining or deleting", func() {
+		f := newPlFixtures("c")
+		h := newPlHarness(f)
+		l, _ := h.provision()
+		applied := l.Status.AppliedPlacement.DeepCopy()
+
+		h.listErr = func(list client.ObjectList) error {
+			if _, ok := list.(*apiv1.ApiSubscriptionList); ok {
+				return apierrors.NewServiceUnavailable("etcd leader changed")
+			}
+			return nil
+		}
+		for range 3 {
+			calls, err := h.reconcile()
+			Expect(err).To(MatchError(ContainSubstring("etcd leader changed")))
+			Expect(err.Error()).NotTo(ContainSubstring("failed to resolve placement"))
+			l = h.listener()
+			Expect(l.Status.Draining).To(BeNil())
+			Expect(l.Status.AppliedPlacement).To(Equal(applied))
+			Expect(plCountVerb(calls, "Delete")).To(BeZero(), "unexpected delete in %+v", calls)
+			plExpectNoCaptureWrites(calls)
+		}
+
+		h.listErr = nil
+		calls := h.mustReconcile()
+		l = h.listener()
+		Expect(l.Status.Draining).To(BeNil())
+		Expect(l.Status.AppliedPlacement.Fingerprint).To(Equal(applied.Fingerprint))
+		Expect(plCountVerb(calls, "Delete")).To(BeZero())
+	})
+
+	It("C6: a Listener whose pending requests lose the consumer ApiSubscription blocks, withdraws them, and requests approval again once it is recreated", func() {
+		f := newPlFixtures("c")
+		h := newPlHarness(f)
+		h.startup()
+		l := h.listener()
+		Expect(l.Status.ProviderApprovalRequest).ToNot(BeNil())
+		Expect(l.Status.ConsumerApprovalRequest).ToNot(BeNil())
+		Expect(h.plApprovalRequests()).To(HaveLen(2))
+
+		Expect(h.raw.Delete(context.Background(), f.subscription.DeepCopy())).To(Succeed())
+		calls := h.mustReconcile()
+		l = h.listener()
+		Expect(plBlocked(l)).To(ContainSubstring(plNoSubscription))
+		Expect(l.Status.ProviderApprovalRequest).To(BeNil())
+		Expect(l.Status.ConsumerApprovalRequest).To(BeNil())
+		Expect(l.Status.Draining).To(BeNil())
+		Expect(h.plApprovalRequests()).To(BeEmpty())
+		Expect(plCount(calls, "Delete", "ApprovalRequest", "")).To(Equal(2))
+		plExpectNoCaptureWrites(calls)
+		h.expectSteadyStop()
+
+		sub := f.subscription.DeepCopy()
+		sub.ResourceVersion = ""
+		Expect(h.raw.Create(context.Background(), sub)).To(Succeed())
+		calls = h.mustReconcile()
+		l = h.listener()
+		Expect(plCount(calls, "Create", "ApprovalRequest", "")).To(Equal(2))
+		Expect(l.Status.ProviderApprovalRequest).ToNot(BeNil())
+		Expect(l.Status.ConsumerApprovalRequest).ToNot(BeNil())
+		Expect(h.plApprovalRequests()).To(HaveLen(2))
+	})
+
+	It("C6b: a withdrawn request kept Terminating by a finalizer is not deleted again", func() {
+		f := newPlFixtures("c")
+		h := newPlHarness(f)
+		h.startup()
+		ctx := context.Background()
+		list := &approvalv1.ApprovalRequestList{}
+		Expect(h.raw.List(ctx, list, client.InNamespace(plTeamNs))).To(Succeed())
+		Expect(list.Items).To(HaveLen(2))
+		for i := range list.Items {
+			ar := &list.Items[i]
+			ar.Finalizers = []string{"test.example/keep"}
+			h.update(ar)
+		}
+
+		Expect(h.raw.Delete(ctx, f.subscription.DeepCopy())).To(Succeed())
+		calls := h.mustReconcile()
+		Expect(plCount(calls, "Delete", "ApprovalRequest", "")).To(Equal(2))
+		l := h.listener()
+		Expect(l.Status.ProviderApprovalRequest).To(BeNil())
+		Expect(l.Status.ConsumerApprovalRequest).To(BeNil())
+		Expect(h.raw.List(ctx, list, client.InNamespace(plTeamNs))).To(Succeed())
+		Expect(list.Items).To(HaveLen(2))
+		for i := range list.Items {
+			Expect(list.Items[i].DeletionTimestamp).ToNot(BeNil())
+		}
+
+		for range 2 {
+			calls = h.mustReconcile()
+			Expect(plCount(calls, "Delete", "ApprovalRequest", "")).To(BeZero())
+			Expect(plBlocked(h.listener())).To(ContainSubstring(plNoSubscription))
+		}
+	})
+
+	It("C7: granted requests survive a lost consumer ApiSubscription, and recreating it provisions without a new request", func() {
+		f := newPlFixtures("c")
+		h := newPlHarness(f)
+		h.startup()
+		h.grant()
+		granted := h.plApprovalRequests()
+		Expect(granted).To(HaveLen(2))
+
+		Expect(h.raw.Delete(context.Background(), f.subscription.DeepCopy())).To(Succeed())
+		calls := h.mustReconcile()
+		l := h.listener()
+		Expect(plBlocked(l)).To(ContainSubstring(plNoSubscription))
+		Expect(plCount(calls, "Delete", "ApprovalRequest", "")).To(BeZero())
+		Expect(plCount(calls, "Delete", "Approval", "")).To(BeZero())
+		Expect(h.plApprovalRequests()).To(ConsistOf(granted))
+		Expect(l.Status.ProviderApprovalRequest).ToNot(BeNil())
+		Expect(l.Status.ConsumerApprovalRequest).ToNot(BeNil())
+		Expect(l.Status.AppliedPlacement).To(BeNil())
+		plExpectNoCaptureWrites(calls)
+
+		sub := f.subscription.DeepCopy()
+		sub.ResourceVersion = ""
+		Expect(h.raw.Create(context.Background(), sub)).To(Succeed())
+		calls = h.mustReconcile()
+		l = h.listener()
+		plExpectPlacement(l, "c", "c", "c", f.ecs["c"].Status.CallbackURL)
+		Expect(plCount(calls, "Create", "ApprovalRequest", "")).To(BeZero())
+		Expect(plCount(calls, "Create", "Approval", "")).To(BeZero())
+	})
+})
+
+var _ = Describe("Listener consumer subscription while the topology is not ready (controller)", func() {
+	notReady := func(h *plHarness, name string) {
+		app := &applicationv1.Application{}
+		ExpectWithOffset(1, h.raw.Get(context.Background(), k8stypes.NamespacedName{Name: name, Namespace: plTeamNs}, app)).To(Succeed())
+		app.Status.Conditions = []metav1.Condition{{Type: condition.ConditionTypeReady, Status: metav1.ConditionFalse, Reason: "NotReady"}}
+		h.update(app)
+	}
+
+	DescribeTable("D1: applied capture whose consumer ApiSubscription is deleted drains and withdraws pending requests while the topology is not ready",
+		func(breakTopology func(h *plHarness, f *plFixtures)) {
+			f := newPlFixtures("c")
+			h := newPlHarness(f)
+			l, _ := h.provision()
+			oldFP := l.Status.AppliedPlacement.Fingerprint
+			rl := l.Status.RouteListener.DeepCopy()
+
+			// A request that still waits for a decision next to running capture.
+			pending := &approvalv1.ApprovalRequest{}
+			Expect(h.raw.Get(context.Background(), l.Status.ConsumerApprovalRequest.K8s(), pending)).To(Succeed())
+			pending.Spec.State = approvalv1.ApprovalStatePending
+			h.update(pending)
+
+			breakTopology(h, f)
+			Expect(h.raw.Delete(context.Background(), f.subscription.DeepCopy())).To(Succeed())
+
+			// Checkpoint only: the drain is persisted before anything is deleted.
+			calls := h.mustReconcile()
+			l = h.listener()
+			Expect(l.Status.Draining).ToNot(BeNil())
+			Expect(l.Status.Draining.Phase).To(Equal(handler.ExportDrainPhaseStopping))
+			Expect(l.Status.Draining.Reason).To(Equal("consumer subscription missing"))
+			Expect(l.Status.Draining.OldFingerprint).To(Equal(oldFP))
+			Expect(plBlocked(l)).To(ContainSubstring(plNoSubscription))
+			ready := meta.FindStatusCondition(l.Status.Conditions, condition.ConditionTypeReady)
+			Expect(ready).ToNot(BeNil())
+			Expect(ready.Status).To(Equal(metav1.ConditionFalse))
+			Expect(ready.Message).To(ContainSubstring(plNoSubscription))
+			Expect(l.Status.ConsumerApprovalRequest).To(BeNil())
+			Expect(l.Status.ProviderApprovalRequest).ToNot(BeNil())
+			Expect(plCount(calls, "Delete", "ApprovalRequest", "")).To(Equal(1))
+			plExpectNoCaptureWrites(calls)
+			Expect(h.exists(rl, &gatewayv1.RouteListener{})).To(BeTrue())
+
+			h.drain(rl)
+			Expect(h.exists(rl, &gatewayv1.RouteListener{})).To(BeFalse())
+			Expect(h.listener().Status.AppliedPlacement).To(HaveField("Fingerprint", BeEmpty()))
+		},
+		Entry("the provider Application is not ready", func(h *plHarness, _ *plFixtures) { notReady(h, "p-app") }),
+		Entry("the consumer Application is not ready", func(h *plHarness, _ *plFixtures) { notReady(h, "c-app") }),
+		Entry("the observer Application is not ready", func(h *plHarness, _ *plFixtures) { notReady(h, "a-app") }),
+		Entry("the SpectreApplication has no application id", func(h *plHarness, f *plFixtures) {
+			sa := f.sa.DeepCopy()
+			Expect(h.raw.Get(context.Background(), client.ObjectKeyFromObject(sa), sa)).To(Succeed())
+			sa.Status.Id = ""
+			h.update(sa)
+		}),
+	)
+
+	It("D2: an ApiSubscription read error while the topology is not ready leaves applied capture untouched", func() {
+		f := newPlFixtures("c")
+		h := newPlHarness(f)
+		l, _ := h.provision()
+		applied := l.Status.AppliedPlacement.DeepCopy()
+		notReady(h, "p-app")
+		Expect(h.raw.Delete(context.Background(), f.subscription.DeepCopy())).To(Succeed())
+
+		h.listErr = func(list client.ObjectList) error {
+			if _, ok := list.(*apiv1.ApiSubscriptionList); ok {
+				return apierrors.NewServiceUnavailable("etcd leader changed")
+			}
+			return nil
+		}
+		for range 3 {
+			calls, err := h.reconcile()
+			Expect(err).To(MatchError(ContainSubstring("etcd leader changed")))
+			l = h.listener()
+			Expect(l.Status.Draining).To(BeNil())
+			Expect(l.Status.AppliedPlacement).To(Equal(applied))
+			Expect(plCountVerb(calls, "Delete")).To(BeZero(), "unexpected delete in %+v", calls)
+			plExpectNoCaptureWrites(calls)
+		}
+
+		h.listErr = nil
+		h.mustReconcile()
+		Expect(h.listener().Status.Draining).ToNot(BeNil())
+		Expect(h.listener().Status.Draining.Reason).To(Equal("consumer subscription missing"))
+	})
+
+	It("D3: with nothing applied a missing subscription while the topology is not ready reports the topology and withdraws nothing", func() {
+		f := newPlFixtures("c")
+		h := newPlHarness(f)
+		h.startup()
+		Expect(h.plApprovalRequests()).To(HaveLen(2))
+		notReady(h, "p-app")
+		Expect(h.raw.Delete(context.Background(), f.subscription.DeepCopy())).To(Succeed())
+
+		calls := h.mustReconcile()
+		l := h.listener()
+		Expect(plBlocked(l)).To(ContainSubstring("is not ready"))
+		Expect(plBlocked(l)).ToNot(ContainSubstring(plNoSubscription))
+		Expect(l.Status.Draining).To(BeNil())
+		Expect(l.Status.ProviderApprovalRequest).ToNot(BeNil())
+		Expect(l.Status.ConsumerApprovalRequest).ToNot(BeNil())
+		Expect(h.plApprovalRequests()).To(HaveLen(2))
+		Expect(plCountVerb(calls, "Delete")).To(BeZero())
+	})
+
+	// moveConsumerToEnvironment gives the Listener a consumer without namespace
+	// and puts the consumer and its ApiSubscription in the environment namespace,
+	// which an empty namespace names.
+	moveConsumerToEnvironment := func(f *plFixtures) {
+		f.apps[0].Namespace = plEnv
+		f.listener.Spec.Consumer.Namespace = ""
+		f.subscription.Namespace = plEnv
+		f.subscription.Spec.Requestor.Application.Namespace = plEnv
+	}
+	plEnvNoSubscription := fmt.Sprintf("consumer application %q has no ApiSubscription for apiBasePath %q", plEnv+"/c-app", plPath)
+
+	It("D4: a consumer without namespace is read in the environment namespace while the topology is not ready", func() {
+		f := newPlFixtures("c")
+		moveConsumerToEnvironment(f)
+		h := newPlHarness(f)
+		l, _ := h.provision()
+		rl := l.Status.RouteListener.DeepCopy()
+		notReady(h, "p-app")
+		Expect(h.raw.Delete(context.Background(), f.subscription.DeepCopy())).To(Succeed())
+
+		h.mustReconcile()
+		l = h.listener()
+		Expect(l.Status.Draining).ToNot(BeNil())
+		Expect(l.Status.Draining.Reason).To(Equal("consumer subscription missing"))
+		Expect(plBlocked(l)).To(ContainSubstring(plEnvNoSubscription))
+		h.drain(rl)
+		Expect(h.exists(rl, &gatewayv1.RouteListener{})).To(BeFalse())
+	})
+
+	It("D5: with a consumer without namespace, a requestor without namespace does not satisfy the check", func() {
+		f := newPlFixtures("c")
+		moveConsumerToEnvironment(f)
+		f.subscription.Spec.Requestor.Application.Namespace = ""
+		h := newPlHarness(f)
+		h.startup()
+		l := h.listener()
+		Expect(plBlocked(l)).To(ContainSubstring(plEnvNoSubscription))
+		Expect(l.Status.ProviderApprovalRequest).To(BeNil())
+		Expect(l.Status.ConsumerApprovalRequest).To(BeNil())
+	})
+})
+
+// plApprovalRequests returns the names of the ApprovalRequests in plTeamNs.
+func (h *plHarness) plApprovalRequests() []string {
+	list := &approvalv1.ApprovalRequestList{}
+	ExpectWithOffset(1, h.raw.List(context.Background(), list, client.InNamespace(plTeamNs))).To(Succeed())
+	names := make([]string, 0, len(list.Items))
+	for i := range list.Items {
+		names = append(names, list.Items[i].Name)
+	}
+	return names
+}
 
 var _ = Describe("Listener event environment (controller)", func() {
 	It("E1: a capture EventStore subscribing with another environment than the capture realm blocks without relocating capture to P's zone", func() {
@@ -2659,6 +3104,43 @@ var _ = Describe("Listener consumer or provider Application deleted (controller)
 		Expect(l.Status.Draining).To(BeNil())
 		Expect(l.Status.AppliedPlacement).To(Equal(applied))
 		Expect(graceReady(l).Reason).ToNot(Equal(appDeletedReason))
+	})
+
+	It("A8: a deleted consumer Application keeps capture for the grace period although its ApiSubscription is gone with it", func() {
+		now := graceT0
+		f := newPlFixtures("c")
+		h, gh := newGraceHarness(f, &now)
+		h.provision()
+		h.deleteApp("c-app", false)
+		Expect(h.raw.Delete(context.Background(), f.subscription.DeepCopy())).To(Succeed())
+
+		calls, err := h.reconcile()
+		expectAppMissingRetry(h, gh, calls, err, "consumer", 30*time.Second)
+		Expect(h.listener().Status.ApplicationMissingSince).ToNot(BeNil())
+	})
+
+	It("A9: a consumer Application whose live read fails is no evidence of deletion, so a missing ApiSubscription drains nothing", func() {
+		now := graceT0
+		f := newPlFixtures("c")
+		h, gh := newGraceHarness(f, &now)
+		l, _ := h.provision()
+		applied := l.Status.AppliedPlacement.DeepCopy()
+		h.missCachedApp("c-app")
+		gh.Reader = &plLiveReader{h: h, err: func(key client.ObjectKey, obj client.Object) error {
+			if _, ok := obj.(*applicationv1.Application); ok && key.Name == "c-app" {
+				return apierrors.NewServiceUnavailable("application API unavailable")
+			}
+			return nil
+		}}
+		Expect(h.raw.Delete(context.Background(), f.subscription.DeepCopy())).To(Succeed())
+
+		calls := h.mustReconcile()
+		Expect(gh.err).To(MatchError(ContainSubstring("failed to resolve consumer Application")))
+		Expect(plCountVerb(calls, "Delete")).To(BeZero())
+		plExpectNoCaptureWrites(calls)
+		l = h.listener()
+		Expect(l.Status.Draining).To(BeNil())
+		Expect(l.Status.AppliedPlacement).To(Equal(applied))
 	})
 
 	It("A4: an Application found again but not ready clears the start time, so a later deletion gets a new grace period", func() {

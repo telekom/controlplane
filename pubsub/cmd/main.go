@@ -19,9 +19,11 @@ import (
 	metricsserver "sigs.k8s.io/controller-runtime/pkg/metrics/server"
 	"sigs.k8s.io/controller-runtime/pkg/webhook"
 
+	"github.com/telekom/controlplane/common/pkg/changeset"
 	cconfig "github.com/telekom/controlplane/common/pkg/config"
 	filemetrics "github.com/telekom/controlplane/file-manager/api/metrics"
 	"github.com/telekom/controlplane/pubsub/internal/controller"
+	"github.com/telekom/controlplane/pubsub/internal/handler/subscriber"
 	"github.com/telekom/controlplane/pubsub/internal/index"
 	secretmetrics "github.com/telekom/controlplane/secret-manager/api/metrics"
 
@@ -69,6 +71,8 @@ func main() {
 	opts := zap.Options{
 		Development: true,
 	}
+	var changesetFlags changeset.Flags
+	changesetFlags.Bind(flag.CommandLine)
 	opts.BindFlags(flag.CommandLine)
 	flag.Parse()
 
@@ -76,6 +80,13 @@ func main() {
 
 	secretmetrics.RegisterPrometheusMetrics(metrics.Registry)
 	filemetrics.RegisterPrometheusMetrics(metrics.Registry)
+
+	gate, err := changesetFlags.Gate("pubsub", subscriber.EntityKinds)
+	if err != nil {
+		setupLog.Error(err, "unable to configure the change pipeline", "ignoreConfig", changesetFlags.IgnoreConfig)
+		os.Exit(1)
+	}
+	setupLog.Info("Change pipeline configured", "migrationMode", gate.Mode(), "ignoreConfig", changesetFlags.IgnoreConfig)
 
 	// if the enable-http2 flag is false (the default), http/2 should be disabled
 	// due to its vulnerabilities. More specifically, disabling http/2 will
@@ -189,6 +200,7 @@ func main() {
 	if err := (&controller.SubscriberReconciler{
 		Client: mgr.GetClient(),
 		Scheme: mgr.GetScheme(),
+		Gate:   gate,
 	}).SetupWithManager(mgr); err != nil {
 		setupLog.Error(err, "unable to create controller", "controller", "Subscriber")
 		os.Exit(1)

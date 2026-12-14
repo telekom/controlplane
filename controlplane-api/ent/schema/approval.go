@@ -54,6 +54,10 @@ func (Approval) Fields() []ent.Field {
 func (Approval) Indexes() []ent.Index {
 	return []ent.Index{
 		index.Fields("namespace", "name").Unique(),
+		// One Approval per Listener gate; rows of other targets have a NULL listener FK.
+		index.Fields("action").Edges("listener").Unique(),
+		// FK lookups for listener -> approvals traversals and ON DELETE CASCADE.
+		index.Edges("listener"),
 	}
 }
 
@@ -73,6 +77,10 @@ func (Approval) Edges() []ent.Edge {
 			Annotations(entgql.Skip(entgql.SkipType)),
 		edge.From("agentic_subscription", AgenticSubscription.Type).
 			Ref("approval").
+			Unique().
+			Annotations(entgql.Skip(entgql.SkipType)),
+		edge.From("listener", Listener.Type).
+			Ref("approvals").
 			Unique().
 			Annotations(entgql.Skip(entgql.SkipType)),
 	}

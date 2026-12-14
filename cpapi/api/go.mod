@@ -4,7 +4,7 @@
 
 module github/telekom/controplane/cpapi/api
 
-go 1.26.11
+go 1.26.12
 
 require (
 	github.com/oapi-codegen/runtime v1.7.0

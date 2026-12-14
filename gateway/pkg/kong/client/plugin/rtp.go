@@ -12,8 +12,8 @@ import (
 )
 
 const (
-	JumperConfigKey  = "jumper_config"
-	RoutingConfigKey = "routing_config"
+	JumperConfigKey  = client.JumperConfigKey
+	RoutingConfigKey = client.RoutingConfigKey
 )
 
 var _ client.CustomPlugin = &RequestTransformerPlugin{}
@@ -134,4 +134,14 @@ func RequestTransformerPluginFromRoute(route *gatewayv1.Route) *RequestTransform
 		Config: RequestTransformerPluginConfig{},
 		route:  route,
 	}
+}
+
+// GetRouteId implements client.RouteIdBinder.
+func (p *RequestTransformerPlugin) GetRouteId() string {
+	return routeIdOf(p.route)
+}
+
+// GetNamePrefix implements client.RealmPlugin.
+func (p *RequestTransformerPlugin) GetNamePrefix() string {
+	return namePrefixOf(p.route)
 }

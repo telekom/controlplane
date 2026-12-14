@@ -22,6 +22,7 @@ import (
 	"github.com/telekom/controlplane/controlplane-api/ent/eventsubscription"
 	"github.com/telekom/controlplane/controlplane-api/ent/fileexposure"
 	"github.com/telekom/controlplane/controlplane-api/ent/filesubscription"
+	"github.com/telekom/controlplane/controlplane-api/ent/listener"
 	"github.com/telekom/controlplane/controlplane-api/ent/member"
 	"github.com/telekom/controlplane/controlplane-api/ent/permissionset"
 	"github.com/telekom/controlplane/controlplane-api/ent/privacy"
@@ -48,6 +49,17 @@ func TeamFilterInterceptor() ent.Interceptor {
 			}
 
 			teams := v.Teams
+			listenerVisibleToTeam := listener.Or(
+				listener.HasApplicationWith(
+					application.HasOwnerTeamWith(team.NameIn(teams...)),
+				),
+				listener.ConsumerTeamNameIn(teams...),
+				listener.ProviderTeamNameIn(teams...),
+			)
+			// A Listener gate is visible to its decider and to the observer that requested it.
+			listenerObservedByTeam := listener.HasApplicationWith(
+				application.HasOwnerTeamWith(team.NameIn(teams...)),
+			)
 
 			switch q := query.(type) {
 			case *entgen.TeamQuery:
@@ -75,6 +87,9 @@ func TeamFilterInterceptor() ent.Interceptor {
 				q.Where(filesubscription.HasOwnerWith(
 					application.HasOwnerTeamWith(team.NameIn(teams...)),
 				))
+
+			case *entgen.ListenerQuery:
+				q.Where(listenerVisibleToTeam)
 
 			case *entgen.ApprovalQuery:
 				q.Where(approval.Or(
@@ -124,6 +139,13 @@ func TeamFilterInterceptor() ent.Interceptor {
 							fileexposure.HasOwnerWith(
 								application.HasOwnerTeamWith(team.NameIn(teams...)),
 							),
+						),
+					),
+					approval.And(
+						approval.HasListener(),
+						approval.Or(
+							approval.DeciderTeamNameIn(teams...),
+							approval.HasListenerWith(listenerObservedByTeam),
 						),
 					),
 				))
@@ -176,6 +198,13 @@ func TeamFilterInterceptor() ent.Interceptor {
 							fileexposure.HasOwnerWith(
 								application.HasOwnerTeamWith(team.NameIn(teams...)),
 							),
+						),
+					),
+					approvalrequest.And(
+						approvalrequest.HasListener(),
+						approvalrequest.Or(
+							approvalrequest.DeciderTeamNameIn(teams...),
+							approvalrequest.HasListenerWith(listenerObservedByTeam),
 						),
 					),
 				))

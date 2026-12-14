@@ -690,6 +690,13 @@ func (in *ZoneStatus) DeepCopyInto(out *ZoneStatus) {
 			(*in)[i].DeepCopyInto(&(*out)[i])
 		}
 	}
+	if in.IdentityRoutes != nil {
+		in, out := &in.IdentityRoutes, &out.IdentityRoutes
+		*out = make([]types.ObjectRef, len(*in))
+		for i := range *in {
+			(*in)[i].DeepCopyInto(&(*out)[i])
+		}
+	}
 	if in.Features != nil {
 		in, out := &in.Features, &out.Features
 		*out = make([]Feature, len(*in))

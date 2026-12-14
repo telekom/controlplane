@@ -182,6 +182,14 @@ func (h *ListenerHandler) CreateOrUpdate(ctx context.Context, listener *spectrev
 		return h.awaitApplication(ctx, listener, "consumer", &listener.Spec.Consumer)
 	case providerDeleted:
 		return h.awaitApplication(ctx, listener, "provider", &listener.Spec.Provider)
+	}
+	// A deleted Application keeps its grace period above: its ApiSubscription
+	// goes with it, and a re-applied Rover file brings both back. Below, the
+	// drain does not wait for the topology to be ready.
+	if stop, err := h.drainWithoutConsumerSubscription(ctx, listener, consumerExists); stop {
+		return err
+	}
+	switch {
 	case consumerErr != nil:
 		return errors.Wrap(consumerErr, "failed to resolve consumer Application")
 	case providerErr != nil:
@@ -246,6 +254,14 @@ func (h *ListenerHandler) CreateOrUpdate(ctx context.Context, listener *spectrev
 	lp, binding, err := h.resolveListenerPlacement(ctx, observerZone, consumerZone, providerZone, providerApp, apiBasePath)
 	if err != nil {
 		return h.handlePlacementError(ctx, listener, err)
+	}
+	// Placement has checked that apiBasePath is the exposure's exact basePath.
+	// Without C's ApiSubscription for it the gateway rejects C's calls, so no
+	// approval is requested, pending requests are withdrawn and applied capture
+	// is drained. A read error stops nothing and is retried.
+	var stop bool
+	if stop, err = h.checkConsumerSubscription(ctx, listener, consumerApp.Name, consumerApp.Namespace, apiBasePath); stop {
+		return err
 	}
 	warnEnvironmentAliases(ctx, listener, lp.EnvironmentAliases...)
 
@@ -574,6 +590,106 @@ func (h *ListenerHandler) findRouteByPath(ctx context.Context, namespace, apiBas
 	}
 
 	return route, nil
+}
+
+// DefaultNamespace returns namespace, or the environment namespace when it is
+// empty: a reference without namespace names an object in the environment
+// namespace, as in the scoped client's Get.
+func DefaultNamespace(namespace, environment string) string {
+	if namespace == "" {
+		return environment
+	}
+	return namespace
+}
+
+// drainWithoutConsumerSubscription stops applied capture whose consumer lost its
+// ApiSubscription before topology resolution can fail on an Application, a
+// zone or the placement. It reads the consumer from the Listener's spec and
+// acts only while capture is applied or tracked: with nothing applied the
+// normal flow checks after placement, so a misspelled apiBasePath still reports
+// the apiBasePath mismatch. consumerExists must be a live-confirmed
+// Application, so a consumer that may be deleted keeps its grace period.
+// The result is as for checkConsumerSubscription.
+func (h *ListenerHandler) drainWithoutConsumerSubscription(
+	ctx context.Context,
+	listener *spectrev1.Listener,
+	consumerExists bool,
+) (stop bool, err error) {
+	if !consumerExists || listener.Spec.ApiListener == nil || !hasAppliedCapture(listener) {
+		return false, nil
+	}
+	env, _ := contextutil.EnvFromContext(ctx)
+	namespace := DefaultNamespace(listener.Spec.Consumer.Namespace, env)
+	if namespace == "" {
+		return true, errors.Errorf("no environment in context for the consumer %q without namespace", listener.Spec.Consumer.Name)
+	}
+	return h.checkConsumerSubscription(ctx, listener, listener.Spec.Consumer.Name, namespace, listener.Spec.ApiListener.ApiBasePath)
+}
+
+// checkConsumerSubscription verifies the consumer's ApiSubscription for
+// apiBasePath. Without it, no approval is requested, pending requests are
+// withdrawn and applied capture is drained (handlePlacementError). stop reports
+// whether CreateOrUpdate must return err: the drain handling when the
+// subscription is missing, or the read error, which stops nothing and is
+// retried.
+func (h *ListenerHandler) checkConsumerSubscription(
+	ctx context.Context,
+	listener *spectrev1.Listener,
+	consumerName, consumerNamespace, apiBasePath string,
+) (stop bool, err error) {
+	err = h.verifyConsumerSubscription(ctx, consumerName, consumerNamespace, apiBasePath)
+	if err == nil {
+		return false, nil
+	}
+	var noSubscription *consumerSubscriptionMissingError
+	if !errors.As(err, &noSubscription) {
+		return true, err
+	}
+	return true, h.handlePlacementError(ctx, listener, err)
+}
+
+// verifyConsumerSubscription checks that the consumer Application has an
+// ApiSubscription for apiBasePath in its namespace. The requestor must name the
+// consumer Application with exactly its namespace. The API operator resolves an
+// empty requestor namespace to the environment namespace, not to the
+// subscription's, so a subscription without requestor namespace does not
+// satisfy a consumer in a team namespace. A subscription to another
+// organization's API (spec.organization set) does not count, because placement
+// resolves the local exposure. It returns a *consumerSubscriptionMissingError
+// when no such ApiSubscription exists or every match is being deleted, and a
+// wrapped read error when the list fails.
+//
+// Only existence is checked, not whether the subscription is granted.
+// Consumers usually apply the subscription and the Listener together, so the
+// subscription is often still pending; requiring a grant would hold the
+// Listener approvals back until then. A temporary subscription state, such as
+// a scope change being approved again, would also drain applied capture. A
+// Listener whose subscription is not granted yet, for example a new
+// subscription that is pending, denied or blocked, still requests its
+// approvals, but captures nothing while the gateway rejects the consumer's
+// calls.
+func (h *ListenerHandler) verifyConsumerSubscription(
+	ctx context.Context,
+	consumerName, consumerNamespace, apiBasePath string,
+) error {
+	c := cclient.ClientFromContextOrDie(ctx)
+	subs := &apiv1.ApiSubscriptionList{}
+	// The scoped client selects the environment label; the namespace only narrows
+	// the list to the consumer's own subscriptions.
+	if err := c.List(ctx, subs, client.InNamespace(consumerNamespace)); err != nil {
+		return errors.Wrapf(err, "failed to list ApiSubscriptions in namespace %q", consumerNamespace)
+	}
+	for i := range subs.Items {
+		sub := &subs.Items[i]
+		requestor := sub.Spec.Requestor.Application
+		if sub.Spec.ApiBasePath == apiBasePath && sub.Spec.Organization == "" && requestor.Name == consumerName &&
+			requestor.Namespace == consumerNamespace && !controller.IsBeingDeleted(sub) {
+			return nil
+		}
+	}
+	return &consumerSubscriptionMissingError{msg: fmt.Sprintf(
+		"consumer application %q has no ApiSubscription for apiBasePath %q. Subscribe the consumer application to the API before listening to it",
+		ctypes.ObjectRef{Name: consumerName, Namespace: consumerNamespace}.String(), apiBasePath)}
 }
 
 // ensureRouteListener creates or updates the RouteListener CR for this Listener.

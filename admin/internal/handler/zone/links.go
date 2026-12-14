@@ -67,7 +67,10 @@ func presetLinks(hc *HandlingContext, preset *adminv1.Preset) (adminv1.Links, er
 		return adminv1.Links{}, err
 	}
 	baseURL := preset.GetDefaultURL()
-	lmsBase := baseURL
+	lmsBase, err := lmsIssuerBase(baseURL)
+	if err != nil {
+		return adminv1.Links{}, ctrlerrors.BlockedErrorf("cannot build LMS issuer for preset %q: %s", preset.Name, err)
+	}
 	if hc.Zone.Spec.Visibility == adminv1.ZoneVisibilityWorld {
 		lmsBase += spacegatePathPrefix
 	}
@@ -92,4 +95,14 @@ func presetLinks(hc *HandlingContext, preset *adminv1.Preset) (adminv1.Links, er
 		hc.Zone.ManageFeature(adminv1.FeaturePermissions, false)
 	}
 	return links, nil
+}
+
+// lmsIssuerBase strips the preset base path from baseURL, because identity routes
+// are served without it.
+func lmsIssuerBase(baseURL string) (string, error) {
+	u, err := url.Parse(baseURL)
+	if err != nil {
+		return "", err
+	}
+	return u.Scheme + "://" + u.Host, nil
 }

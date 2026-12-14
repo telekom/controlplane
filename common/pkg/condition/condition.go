@@ -45,6 +45,8 @@ const (
 	ReasonPreconditionNotMet = "PreconditionNotMet"
 	// ReasonApprovalPending indicates the resource is awaiting approval.
 	ReasonApprovalPending = "ApprovalPending"
+	// ReasonMigrationBlocked indicates backend changes require migration approval.
+	ReasonMigrationBlocked = "MigrationBlocked"
 	// ReasonAccessDenied indicates the caller lacks required permissions.
 	ReasonAccessDenied = "AccessDenied"
 	// ReasonValidationFailed indicates the resource spec failed validation.

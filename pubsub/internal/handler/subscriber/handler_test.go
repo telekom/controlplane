@@ -6,6 +6,7 @@ package subscriber
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 
@@ -17,9 +18,11 @@ import (
 	"k8s.io/apimachinery/pkg/types"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
+	"github.com/telekom/controlplane/common/pkg/changeset"
 	cclient "github.com/telekom/controlplane/common/pkg/client"
 	fakeclient "github.com/telekom/controlplane/common/pkg/client/fake"
 	"github.com/telekom/controlplane/common/pkg/condition"
+	"github.com/telekom/controlplane/common/pkg/errors/ctrlerrors"
 	ctypes "github.com/telekom/controlplane/common/pkg/types"
 	"github.com/telekom/controlplane/common/pkg/util/contextutil"
 	file_api "github.com/telekom/controlplane/file-manager/api"
@@ -141,6 +144,16 @@ var _ = Describe("SubscriberHandler", func() {
 		getFileManager = origGetFileMgr
 	})
 
+	expectSubscriptionAbsent := func() {
+		configSvcMock.EXPECT().GetSubscription(mock.Anything, mock.AnythingOfType("string")).
+			Return(nil, service.ErrSubscriptionNotFound)
+	}
+
+	expectSubscriptionPresent := func() {
+		configSvcMock.EXPECT().GetSubscription(mock.Anything, mock.AnythingOfType("string")).
+			Return(&service.SubscriptionResource{}, nil)
+	}
+
 	Describe("CreateOrUpdate", func() {
 		DescribeTable("uses the effective Horizon environment for statusless IDs and payloads",
 			func(storeEnvironment, expectedEnvironment, expectedID string) {
@@ -158,6 +171,7 @@ var _ = Describe("SubscriberHandler", func() {
 					Run(func(_ context.Context, _ types.NamespacedName, out client.Object, _ ...client.GetOption) {
 						*out.(*pubsubv1.EventStore) = *eventStore
 					}).Return(nil)
+				expectSubscriptionAbsent()
 				configSvcMock.EXPECT().PutSubscription(ctx, expectedID, mock.AnythingOfType("service.SubscriptionResource")).
 					Run(func(_ context.Context, id string, resource service.SubscriptionResource) {
 						Expect(resource.Metadata.Name).To(Equal(id))
@@ -189,6 +203,7 @@ var _ = Describe("SubscriberHandler", func() {
 				Run(func(_ context.Context, _ types.NamespacedName, out client.Object, _ ...client.GetOption) {
 					*out.(*pubsubv1.EventStore) = *eventStore
 				}).Return(nil)
+			expectSubscriptionAbsent()
 			configSvcMock.EXPECT().PutSubscription(ctx, "persisted-id", mock.AnythingOfType("service.SubscriptionResource")).
 				Run(func(_ context.Context, _ string, resource service.SubscriptionResource) {
 					Expect(resource.Metadata.Name).To(Equal("persisted-id"))
@@ -230,6 +245,7 @@ var _ = Describe("SubscriberHandler", func() {
 				Return(&file_api.FileDownloadResponse{ContentType: "application/json"}, nil)
 
 			By("Setting up mock expectation for PutSubscription")
+			expectSubscriptionAbsent()
 			configSvcMock.EXPECT().
 				PutSubscription(ctx, mock.AnythingOfType("string"), mock.AnythingOfType("service.SubscriptionResource")).
 				Return(nil)
@@ -278,6 +294,7 @@ var _ = Describe("SubscriberHandler", func() {
 				}).
 				Return(&file_api.FileDownloadResponse{ContentType: "application/json"}, nil)
 
+			expectSubscriptionAbsent()
 			configSvcMock.EXPECT().
 				PutSubscription(ctx, "existing-subscription-id", mock.AnythingOfType("service.SubscriptionResource")).
 				Return(nil)
@@ -348,6 +365,7 @@ var _ = Describe("SubscriberHandler", func() {
 				}).
 				Return(&file_api.FileDownloadResponse{ContentType: "application/json"}, nil)
 
+			expectSubscriptionAbsent()
 			configSvcMock.EXPECT().
 				PutSubscription(ctx, mock.AnythingOfType("string"), mock.AnythingOfType("service.SubscriptionResource")).
 				Return(fmt.Errorf("connection timeout"))
@@ -376,6 +394,7 @@ var _ = Describe("SubscriberHandler", func() {
 					Run(func(_ context.Context, _ types.NamespacedName, out client.Object, _ ...client.GetOption) {
 						*out.(*pubsubv1.EventStore) = *eventStore
 					}).Return(nil)
+				expectSubscriptionPresent()
 				configSvcMock.EXPECT().DeleteSubscription(ctx, expectedID, mock.AnythingOfType("service.SubscriptionResource")).
 					Run(func(_ context.Context, id string, resource service.SubscriptionResource) {
 						Expect(resource.Metadata.Name).To(Equal(id))
@@ -410,6 +429,7 @@ var _ = Describe("SubscriberHandler", func() {
 				}).
 				Return(nil)
 
+			expectSubscriptionPresent()
 			configSvcMock.EXPECT().
 				DeleteSubscription(ctx, mock.AnythingOfType("string"), mock.AnythingOfType("service.SubscriptionResource")).
 				Return(nil)
@@ -508,6 +528,7 @@ var _ = Describe("SubscriberHandler", func() {
 				}).
 				Return(nil)
 
+			expectSubscriptionPresent()
 			configSvcMock.EXPECT().
 				DeleteSubscription(ctx, mock.AnythingOfType("string"), mock.AnythingOfType("service.SubscriptionResource")).
 				Return(nil)
@@ -536,6 +557,7 @@ var _ = Describe("SubscriberHandler", func() {
 				}).
 				Return(nil)
 
+			expectSubscriptionPresent()
 			configSvcMock.EXPECT().
 				DeleteSubscription(ctx, mock.AnythingOfType("string"), mock.AnythingOfType("service.SubscriptionResource")).
 				Return(fmt.Errorf("service unavailable"))
@@ -544,6 +566,160 @@ var _ = Describe("SubscriberHandler", func() {
 
 			Expect(err).To(HaveOccurred())
 			Expect(err.Error()).To(ContainSubstring("failed to deregister subscription"))
+		})
+	})
+	Describe("change pipeline", func() {
+		var (
+			publisher  *pubsubv1.Publisher
+			eventStore *pubsubv1.EventStore
+		)
+
+		newGate := func(mode changeset.Mode, ignore ...changeset.Rule) *changeset.Gate {
+			gate, err := changeset.New(changeset.Options{Operator: "pubsub", Mode: mode, Kinds: EntityKinds},
+				changeset.Config{Ignore: ignore})
+			Expect(err).ToNot(HaveOccurred())
+			return gate
+		}
+
+		// stored returns the subscription as the backend holds it for obj.
+		stored := func(obj *pubsubv1.Subscriber) *service.SubscriptionResource {
+			id := GenerateSubscriptionID(testEnvironment, publisher.Spec.EventType, obj.Spec.SubscriberId)
+			resource := BuildSubscriptionResource(obj, publisher, id, testEnvironment)
+			return &resource
+		}
+
+		expectResolve := func(obj *pubsubv1.Subscriber) {
+			fakeClient.EXPECT().Get(ctx, obj.Spec.Publisher.K8s(), mock.AnythingOfType("*v1.Publisher")).
+				Run(func(_ context.Context, _ types.NamespacedName, out client.Object, _ ...client.GetOption) {
+					*out.(*pubsubv1.Publisher) = *publisher
+				}).Return(nil)
+			fakeClient.EXPECT().Get(ctx, publisher.Spec.EventStore.K8s(), mock.AnythingOfType("*v1.EventStore")).
+				Run(func(_ context.Context, _ types.NamespacedName, out client.Object, _ ...client.GetOption) {
+					*out.(*pubsubv1.EventStore) = *eventStore
+				}).Return(nil)
+		}
+
+		expectBlocked := func(err error) {
+			var blocked ctrlerrors.BlockedError
+			Expect(errors.As(err, &blocked)).To(BeTrue(), "expected a BlockedError, got %v", err)
+			Expect(blocked.IsBlocked()).To(BeTrue())
+		}
+
+		BeforeEach(func() {
+			publisher = newTestPublisher()
+			publisher.Spec.JsonSchema = ""
+			eventStore = newTestEventStore()
+		})
+
+		DescribeTable("writes nothing when the backend already holds the subscription",
+			func(adjust func(obj *pubsubv1.Subscriber, current *service.SubscriptionResource)) {
+				handler.Gate = newGate(changeset.ModeStrict)
+				obj := newTestSubscriber()
+				current := stored(obj)
+				current.Spec.Subscription.CreatedAt = "2026-01-01T00:00:00Z"
+				adjust(obj, current)
+
+				expectResolve(obj)
+				configSvcMock.EXPECT().GetSubscription(mock.Anything, current.Metadata.Name).Return(current, nil).Once()
+
+				Expect(handler.CreateOrUpdate(ctx, obj)).To(Succeed())
+				Expect(obj.Status.Migration).To(BeNil())
+				Expect(obj.Status.LastAppliedChanges).To(BeNil())
+				Expect(meta.IsStatusConditionTrue(obj.GetConditions(), condition.ConditionTypeReady)).To(BeTrue())
+			},
+			Entry("with an empty list desired and a missing one held",
+				func(obj *pubsubv1.Subscriber, current *service.SubscriptionResource) {
+					obj.Spec.AppliedScopes = []string{}
+					current.Spec.Subscription.AppliedScopes = nil
+				}),
+			Entry("with an empty trigger desired and a missing one held",
+				func(obj *pubsubv1.Subscriber, current *service.SubscriptionResource) {
+					obj.Spec.Trigger = &pubsubv1.Trigger{}
+					obj.Spec.PublisherTrigger = &pubsubv1.Trigger{}
+					current.Spec.Subscription.Trigger = nil
+					current.Spec.Subscription.PublisherTrigger = nil
+				}),
+			Entry("with a missing trigger desired and an empty one held",
+				func(obj *pubsubv1.Subscriber, current *service.SubscriptionResource) {
+					obj.Spec.Trigger = nil
+					obj.Spec.PublisherTrigger = nil
+					current.Spec.Subscription.Trigger = &service.SubscriptionTriggerPayload{}
+					current.Spec.Subscription.PublisherTrigger = &service.SubscriptionTriggerPayload{}
+				}),
+		)
+
+		It("blocks an unexpected change until its hash is approved", func() {
+			handler.Gate = newGate(changeset.ModeOn)
+			obj := newTestSubscriber()
+			current := stored(obj)
+			current.Spec.Subscription.Callback = "https://legacy.example.com/events"
+			current.Spec.Subscription.CreatedAt = "2026-01-01T00:00:00Z"
+
+			By("blocking the change without writing it")
+			expectResolve(obj)
+			configSvcMock.EXPECT().GetSubscription(mock.Anything, current.Metadata.Name).Return(current, nil).Once()
+
+			err := handler.CreateOrUpdate(ctx, obj)
+			expectBlocked(err)
+			Expect(obj.Status.SubscriptionId).To(BeEmpty())
+			Expect(obj.Status.Migration).ToNot(BeNil())
+			Expect(obj.Status.Migration.Changes).To(HaveLen(1))
+			Expect(obj.Status.Migration.Changes[0].Kind).To(Equal(KindSubscription))
+			Expect(obj.Status.Migration.Changes[0].Diffs[0].Path).To(Equal("$.spec.subscription.callback"))
+
+			By("writing the change once its hash is approved")
+			obj.SetAnnotations(map[string]string{changeset.ApprovalAnnotation: obj.Status.Migration.Hash})
+			expectResolve(obj)
+			configSvcMock.EXPECT().GetSubscription(mock.Anything, current.Metadata.Name).Return(current, nil).Twice()
+			configSvcMock.EXPECT().PutSubscription(mock.Anything, current.Metadata.Name, mock.AnythingOfType("service.SubscriptionResource")).
+				Run(func(_ context.Context, _ string, resource service.SubscriptionResource) {
+					Expect(resource.Spec.Subscription.Callback).To(Equal(obj.Spec.Delivery.Callback))
+					Expect(resource.Spec.Subscription.CreatedAt).To(Equal("2026-01-01T00:00:00Z"))
+				}).Return(nil).Once()
+
+			Expect(handler.CreateOrUpdate(ctx, obj)).To(Succeed())
+			Expect(obj.Status.Migration).To(BeNil())
+			Expect(obj.Status.LastAppliedChanges).ToNot(BeNil())
+			Expect(obj.Status.LastAppliedChanges.Decision).To(Equal(string(changeset.DecisionApproved)))
+			Expect(obj.Status.SubscriptionId).To(Equal(current.Metadata.Name))
+		})
+
+		It("writes a change whose diffs are all on the ignore list", func() {
+			handler.Gate = newGate(changeset.ModeOn,
+				changeset.Rule{Kind: KindSubscription, Paths: []string{"$.spec.subscription.callback"}})
+			obj := newTestSubscriber()
+			current := stored(obj)
+			current.Spec.Subscription.Callback = "https://legacy.example.com/events"
+
+			expectResolve(obj)
+			configSvcMock.EXPECT().GetSubscription(mock.Anything, current.Metadata.Name).Return(current, nil).Twice()
+			configSvcMock.EXPECT().PutSubscription(mock.Anything, current.Metadata.Name, mock.AnythingOfType("service.SubscriptionResource")).
+				Return(nil).Once()
+
+			Expect(handler.CreateOrUpdate(ctx, obj)).To(Succeed())
+			Expect(obj.Status.LastAppliedChanges.Decision).To(Equal(string(changeset.DecisionAllowed)))
+		})
+
+		It("blocks a deletion in migration mode", func() {
+			handler.Gate = newGate(changeset.ModeOn)
+			obj := newTestSubscriber()
+			current := stored(obj)
+
+			expectResolve(obj)
+			configSvcMock.EXPECT().GetSubscription(mock.Anything, current.Metadata.Name).Return(current, nil).Once()
+
+			expectBlocked(handler.Delete(ctx, obj))
+			Expect(obj.Status.Migration).ToNot(BeNil())
+			Expect(obj.Status.Migration.Changes[0].Operation).To(Equal(changeset.OperationDelete))
+		})
+
+		It("skips the deletion of a subscription the backend does not hold", func() {
+			obj := newTestSubscriber()
+
+			expectResolve(obj)
+			expectSubscriptionAbsent()
+
+			Expect(handler.Delete(ctx, obj)).To(Succeed())
 		})
 	})
 })

@@ -30,6 +30,8 @@ spec:
 
 The `realmName` field defines the name used for identity and gateway realms in this environment. It is decoupled from the environment name — for example, you could name your environment `playground` but set `realmName: default` to keep existing realm URLs stable. If omitted, it defaults to the environment's `metadata.name`.
 
+The realm name also prefixes the names of the gateway routes. A realm name with `--` or over 63 characters cannot be a prefix. The gateway routes of such an environment keep their names.
+
 :::caution
 If `realmName` differs from the environment name, set [`spec.overwriteEnvironmentName`](#event-environment-name) to the same value on every EventConfig in the environment. Otherwise Horizon drops events, and Spectre Listeners are Blocked with `event environment mismatch`.
 :::
@@ -458,6 +460,8 @@ curl -i https://<preset-hostname>/env1/zone-health
 Admin sets `spec.traffic.healthProbe: true` on the Route. Gateway configures HEAD-only matching and attaches Kong's `request-termination` plugin with status 200. When false or omitted, normal routing applies, regardless of upstream path. The Route uses a placeholder upstream `http://localhost:8081/api/v1/zone-health` only because Kong requires a service. Apply the updated Route CRD and deploy the Gateway controller before the Admin controller; the Zone CRD is unchanged.
 
 Hostnames and joined paths are sorted and deduplicated. Zone create/update admission rejects gateways whose combined presets exceed the Route limits of 20 distinct hostnames or 10 distinct joined paths, with an error on `spec.gateways[i].name`. These limits apply per gateway, not per preset or across the whole Zone. Base paths that normalize to the same joined path count once. The controller uses the same validation before creating identity or health routes, returning a blocked error for older invalid Zones rather than repeatedly failing CRD validation. Removing a gateway removes its health route, while removing managed routes does not.
+
+Identity routes (issuer, certs, discovery) are not prefixed with preset base paths, because the environment is already encoded in the realm path. They are served at `/auth/realms/<realm>/…` (with `/spacegate` in front on World zones), and the advertised `gatewayLmsIssuer` likewise omits the base path.
 
 ### Managed Routes
 

@@ -38,11 +38,12 @@ const (
 )
 
 var (
-	cfg       *rest.Config
-	k8sClient client.Client
-	testEnv   *envtest.Environment
-	ctx       context.Context
-	cancel    context.CancelFunc
+	cfg          *rest.Config
+	k8sClient    client.Client
+	cachedClient client.Client
+	testEnv      *envtest.Environment
+	ctx          context.Context
+	cancel       context.CancelFunc
 )
 
 func TestControllers(t *testing.T) {
@@ -87,6 +88,7 @@ var _ = BeforeSuite(func() {
 	Expect(err).ToNot(HaveOccurred())
 
 	RegisterIndexesOrDie(ctx, k8sManager)
+	cachedClient = k8sManager.GetClient()
 
 	clientManager := service.NewNopClientManager()
 
