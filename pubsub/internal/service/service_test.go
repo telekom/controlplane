@@ -70,6 +70,60 @@ var _ = Describe("configService", func() {
 		}
 	}
 
+	Describe("GetSubscription", func() {
+		It("should return the resource on 200 OK", func() {
+			setupServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				Expect(r.Method).To(Equal(http.MethodGet))
+				Expect(r.URL.Path).To(Equal(pathGVR + "/sub-123"))
+				w.Header().Set("Content-Type", "application/json")
+				Expect(json.NewEncoder(w).Encode(sampleResource())).To(Succeed())
+			}))
+
+			res, err := svc.GetSubscription(ctx, "sub-123")
+			Expect(err).ToNot(HaveOccurred())
+			Expect(*res).To(Equal(sampleResource()))
+		})
+
+		It("should return ErrSubscriptionNotFound on 404", func() {
+			setupServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				w.WriteHeader(http.StatusNotFound)
+			}))
+
+			res, err := svc.GetSubscription(ctx, "sub-123")
+			Expect(err).To(MatchError(ErrSubscriptionNotFound))
+			Expect(res).To(BeNil())
+		})
+
+		It("should return error for 500 Internal Server Error", func() {
+			setupServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				w.WriteHeader(http.StatusInternalServerError)
+				_, _ = w.Write([]byte("internal error"))
+			}))
+
+			res, err := svc.GetSubscription(ctx, "sub-123")
+			Expect(err).To(HaveOccurred())
+			Expect(err).ToNot(MatchError(ErrSubscriptionNotFound))
+			Expect(err.Error()).To(ContainSubstring("GetSubscription"))
+			Expect(res).To(BeNil())
+		})
+
+		It("should return error for invalid JSON", func() {
+			setupServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				_, _ = w.Write([]byte("{not-json"))
+			}))
+
+			_, err := svc.GetSubscription(ctx, "sub-123")
+			Expect(err).To(MatchError(ContainSubstring("failed to decode")))
+		})
+
+		It("should return error for empty subscriptionID", func() {
+			setupServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {}))
+
+			_, err := svc.GetSubscription(ctx, "")
+			Expect(err).To(MatchError(ContainSubstring("subscriptionID is required")))
+		})
+	})
+
 	Describe("PutSubscription", func() {
 		It("should succeed with 200 OK", func() {
 			setupServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

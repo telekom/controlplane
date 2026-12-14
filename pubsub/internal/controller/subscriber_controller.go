@@ -16,6 +16,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/handler"
 	"sigs.k8s.io/controller-runtime/pkg/reconcile"
 
+	"github.com/telekom/controlplane/common/pkg/changeset"
 	cconfig "github.com/telekom/controlplane/common/pkg/config"
 	cc "github.com/telekom/controlplane/common/pkg/controller"
 	pubsubv1 "github.com/telekom/controlplane/pubsub/api/v1"
@@ -27,6 +28,9 @@ type SubscriberReconciler struct {
 	client.Client
 	Scheme   *runtime.Scheme
 	Recorder record.EventRecorder
+	// Gate is the gate of the change pipeline for configuration backend writes. A nil Gate
+	// writes directly.
+	Gate *changeset.Gate
 
 	cc.Controller[*pubsubv1.Subscriber]
 }
@@ -45,7 +49,7 @@ func (r *SubscriberReconciler) Reconcile(ctx context.Context, req ctrl.Request) 
 // SetupWithManager sets up the controller with the Manager.
 func (r *SubscriberReconciler) SetupWithManager(mgr ctrl.Manager) error {
 	r.Recorder = mgr.GetEventRecorderFor("subscriber-controller")
-	r.Controller = cc.NewController(&subscriber.SubscriberHandler{}, r.Client, r.Recorder)
+	r.Controller = cc.NewController(&subscriber.SubscriberHandler{Gate: r.Gate}, r.Client, r.Recorder)
 
 	return ctrl.NewControllerManagedBy(mgr).
 		For(&pubsubv1.Subscriber{}, builder.WithPredicates(cc.Count("subscriber", cc.RoleFor))).

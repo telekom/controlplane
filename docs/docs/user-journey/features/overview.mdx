@@ -25,7 +25,6 @@ The following table shows which features are available for each resource type. C
 | OAuth2 / External IDP | ✅ | ✅ | | |
 | Basic authentication | ✅ | ✅ | | |
 | Custom scopes | ✅ | ✅ | | |
-| IP restrictions | ✅ | ✅ | ✅ | ✅ |
 | Header removal | ✅ | | | |
 | **[Secret Rotation](./secret-rotation.mdx)** | | | | |
 | Graceful secret rotation | ✅ | ✅ | ✅ | ✅ |
@@ -44,6 +43,8 @@ The following table shows which features are available for each resource type. C
 | Additional publisher IDs | | | ✅ | |
 
 ✅ = available for this resource type
+
+Configure [IP restrictions](./security.mdx#ip-restrictions) once per gateway consumer. The allowlist applies to requests from that consumer across subscriptions.
 
 ## How to Use These Features
 

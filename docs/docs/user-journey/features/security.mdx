@@ -267,9 +267,9 @@ If any referenced environment variable is not set, `roverctl apply` will fail wi
 
 ## IP Restrictions
 
-IP restrictions let you control which IP addresses or network ranges are allowed to access your application. This is configured at the **Rover level**, meaning it applies to all exposures and subscriptions of the application.
+Set `spec.ipRestrictions.allow` in the consumer application's Rover to restrict the source IP addresses it can use. For example, if the application subscribes to two APIs, the same list applies to both.
 
-**Applies to:** Entire application (Rover-level)
+**Applies to:** Requests the gateway authenticates as this consumer
 
 ```yaml
 apiVersion: tcp.ei.telekom.de/v1
@@ -282,19 +282,16 @@ spec:
     allow:
       - 10.0.0.0/8
       - 192.168.1.100
-  exposures:
+  subscriptions:
     - type: api
       basePath: /checkout/v1
-      upstream: https://checkout.internal:8080
-      approval: SIMPLE
-      visibility: ENTERPRISE
 ```
 
 ### IP Restriction Settings
 
 | Field | Description |
 | ----- | ----------- |
-| `ipRestrictions.allow` | A list of IP addresses or CIDR ranges that are allowed to access the application. Maximum: 10 entries. |
+| `ipRestrictions.allow` | Up to 20 source IP addresses or CIDR ranges. Each address or range counts as one entry. |
 
 ---
 

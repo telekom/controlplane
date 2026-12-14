@@ -37,7 +37,7 @@ spec:
 
 ## IP Restrictions
 
-IP restrictions are configured at the **application level** in the Rover resource. This allows you to define which source IP ranges are allowed to access your application through the gateway.
+Configure [IP restrictions](./features/security.mdx#ip-restrictions) in the consumer application's Rover to limit the source IP addresses it can use to call the gateway.
 
 ```yaml
 apiVersion: tcp.ei.telekom.de/v1
@@ -50,13 +50,16 @@ spec:
     allow:
       - 10.0.0.0/8
       - 192.168.1.0/24
+  subscriptions:
+    - type: api
+      basePath: /checkout/v1
 ```
 
 ### Key Fields
 
 | Field | Description |
 | ----- | ----------- |
-| `ipRestrictions.allow` | List of CIDR ranges that are allowed. |
+| `ipRestrictions.allow` | Up to 20 source IP addresses or CIDR ranges. |
 
 ## Zone and Failover
 

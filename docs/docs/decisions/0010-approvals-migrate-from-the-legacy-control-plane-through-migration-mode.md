@@ -1,45 +1,48 @@
 ---
-title: "Approvals migrate from the legacy Control Plane through Migration Mode"
+title: "A separate operator replays legacy approval decisions"
 status: proposed
 date: 2026-12-08
 origin: authored
-domains: [approval, common]
+domains: [approval]
 governs:
-  - "approval/cmd/main.go"
+  - "approval/api/v1/**"
 ---
 
 ## Context
 
 Customers move from the legacy Control Plane to this one. Their subscriptions are already approved, rejected, suspended or expired there. If the new Control Plane starts every subscription as pending, providers must decide them all again, and consumers lose access until they do. Until the cutover, providers keep deciding in the legacy Control Plane, so the state also changes during the migration.
 
-The new approval rules must still hold: a decision names who decided, FourEyes needs two different people, and a granted request is final. The two Control Planes name approvals differently, so some legacy approvals have no clear match. DevOps must see every such case before anything changes. A proof of concept copied the state directly and showed neither.
+The new approval rules must still hold: a decision names who decided, FourEyes needs two different people, and a granted request is final. The two Control Planes name approvals differently, so some legacy approvals have no clear match. DevOps must see every such case before that approval changes. A proof of concept copied the state directly and showed neither.
+
+Approval is a Logic-layer domain, unlike Gateway, Identity and PubSub, which check and write configuration on a backend. Approval replay therefore does not use their Migration Mode or shared backend change pipeline. 
+
+Instead, it relies on checking the desired approval state on the previous controlplane. 
+The implementation details, on how to retrieve the accurate approval state from the old controlplane, based on this controlplane, is not discussed here. 
 
 ## Decision
 
-A migration controller in the approval domain copies the approval state one way, from the legacy Control Plane into this one. It reads legacy approvals through a read-only access to the legacy cluster. For each legacy approval it keeps an **ApprovalMigration** object. That object shows the match and any pending difference.
+A separate, temporary operator reads legacy approvals from the legacy cluster and replays their actions one way into this Control Plane.
+Keeping migration logic separate makes the operator easier to remove after cutover.
 
-The controller writes the matching ApprovalRequest and Approval only through the shared change pipeline of [ADR-0006](./0006-backend-operators-share-one-change-pipeline.md). In Migration Mode, a change outside the ignore list waits on the ApprovalMigration until DevOps approves its hash. The writes pass the approval rules like any other decision: the controller adds the legacy decider as a decision and never changes the strategy.
+The operator writes decisions to matching ApprovalRequests and Approvals through the normal approval rules. It never changes the strategy or their owner references; the current dCP operators retain ownership. Unmatched approvals and conflicts are reported for DevOps to resolve.
 
 ```mermaid
 flowchart LR
-    L["Legacy Approval"] -->|read only| M["ApprovalMigration"]
-    M --> G{"Change pipeline"}
-    G -->|blocked| D["Diff shown,<br/>DevOps decides"]
-    G -->|"allowed or<br/>approved"| W["ApprovalRequest<br/>Approval"]
+    L["Legacy Approval"] -->|read only| M["Replay operator"]
+    M -->|matched| W["ApprovalRequest<br/>Approval"]
+    M -->|unmatched or conflict| D["DevOps resolves"]
 ```
 
-A legacy approval without a match is shown as unmatched and is not written. The controller is switched off and removed after the cutover.
+A legacy approval without a match is shown as unmatched and is not written. The operator is switched off and removed after the cutover.
 
 ## Options considered
 
-- **Migration controller in the approval domain, with its own ApprovalMigration object** (chosen): the approval rules and names live in this domain, and every legacy approval gets one place to show its state.
-- **Continue the proof-of-concept operator**: it lives outside this repository, does not build, uses an outdated approval API, and writes approvals directly without Migration Mode. Its core would have to be rewritten anyway.
-- **A separate migration module**: only the approval domain knows its rules (decisions, FourEyes, final grant) and its names. A new module would duplicate that knowledge for one migration.
-- **Sync through the migration backend**: it exports and applies Rover resources once. Approvals keep changing in the legacy Control Plane until the cutover, and need ongoing sync and a review per object.
-- **Migration status on ApprovalRequest and Approval**: a legacy approval without a match, or whose Approval does not exist yet, would have no object to show its difference. The approval controllers also own the status of those objects.
+- **A separate replay operator** (chosen): the temporary migration stays separate from the approval domain and replays actions through its rules.
+- **Migration controller in the approval domain with Migration Mode**: approval has no backend to compare like Gateway, Identity and PubSub, and migration logic would be part of the current operator.
+- **Continue the proof-of-concept operator**: it lives outside this repository, does not build, uses an outdated approval API, and writes the final state directly. Its core would have to be rewritten anyway.
+- **Sync through the migration backend**: it exports and applies Rover resources once. Approvals keep changing in the legacy Control Plane until the cutover and need ongoing sync.
 
 ## Consequences
 
-- The approval domain gets a new API kind and read access to the legacy cluster for as long as the migration runs.
-- Matching legacy approvals uses only the owner names on the domain's own objects, so the domain imports no other domain ([ADR-0001](./0001-layers-see-only-the-api-module-of-the-layer-below.md)).
-- Decisions taken in the new Control Plane before the cutover are not copied back. Where they differ from the legacy state, the difference waits for DevOps.
+- The separate operator needs read access to the legacy cluster and permission to replay decisions in dCP for as long as the migration runs.
+- Decisions taken in dCP before the cutover are not copied back. Conflicts wait for DevOps.

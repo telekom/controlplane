@@ -1,0 +1,20 @@
+# Copyright 2026 Deutsche Telekom IT GmbH
+#
+# SPDX-License-Identifier: Apache-2.0
+
+# Mounted into the operator and passed as
+# --migration-mode=on --migration-ignore-config=/etc/pubsub/migration-ignore.yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: pubsub-migration-ignore
+data:
+  migration-ignore.yaml: |
+    # Diffs between the operator's desired subscription and the one the configuration
+    # backend holds that are expected during the migration. Every other diff blocks the write.
+    # Fill this list from the diffs that Subscribers report in status.migration.
+    ignore: []
+    # Example: allow the operator to set the JSON schema of every subscription.
+    # ignore:
+    #   - kind: subscription
+    #     paths: ["$.spec.subscription.jsonSchema"]
