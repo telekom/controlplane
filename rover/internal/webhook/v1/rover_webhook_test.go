@@ -102,6 +102,25 @@ var _ = Describe("Rover Webhook", Ordered, func() {
 		})
 	})
 
+	DescribeTable("IP allowlist limits", func(count int, valid bool) {
+		allow := make([]string, count)
+		for i := range allow {
+			allow[i] = fmt.Sprintf("192.0.2.%d/32", i+1)
+		}
+		roverObj.Spec.IpRestrictions = &roverv1.IpRestrictions{Allow: allow}
+
+		err := k8sClient.Create(ctx, roverObj, client.DryRunAll)
+		if valid {
+			Expect(err).NotTo(HaveOccurred())
+			return
+		}
+		assertValidationFailedWith(nil, err, "must have at most 20 items")
+	},
+		Entry("accepts 17 CIDR ranges", 17, true),
+		Entry("accepts 20 CIDR ranges", 20, true),
+		Entry("rejects 21 CIDR ranges", 21, false),
+	)
+
 	Context("Subscriber scope limits", func() {
 		DescribeTable("should enforce the CRD scope limit", func(scopeCount int, valid bool) {
 			roverObj.Name = fmt.Sprintf("scope-limit-%d", scopeCount)

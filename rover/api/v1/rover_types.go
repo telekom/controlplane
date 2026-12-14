@@ -254,7 +254,7 @@ type IpRestrictions struct {
 	// Allow is a list of IP addresses or CIDR ranges that are allowed access
 	// +kubebuilder:validation:Optional
 	// +kubebuilder:validation:MinItems=0
-	// +kubebuilder:validation:MaxItems=10
+	// +kubebuilder:validation:MaxItems=20
 	// +kubebuilder:validation:Type=array
 	// +kubebuilder:validation:items:MaxLength=43
 	// +kubebuilder:validation:XValidation:rule="self.all(x, isCIDR(x) || isIP(x))", message="All items must be valid IP addresses or CIDR notations"
