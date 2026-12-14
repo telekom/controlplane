@@ -1,0 +1,30 @@
+docs/docs/user-journey/features/overview.mdx
+  s_09fa9afea3b254::t_e3155801a51599 47
+  s_09fa9afea3b254::t_107fd55bcd7c21 48
+docs/docs/user-journey/applications.mdx
+  s_09fa9afea3b254::t_e3155801a51599 40,53-55,62
+rover/api/v1/rover_types.go
+  s_09fa9afea3b254::t_e3155801a51599 257
+rover/config/crd/bases/rover.cp.ei.telekom.de_rovers.yaml
+  s_09fa9afea3b254::t_e3155801a51599 1277
+rover/internal/webhook/v1/rover_webhook_test.go
+  s_09fa9afea3b254::t_e3155801a51599 105-123
+docs/docs/user-journey/features/security.mdx
+  s_09fa9afea3b254::t_e3155801a51599 270,272,285,294
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "df1eb3c7f619ac3ba5badd314fc08587751f416e",
+  "prompts": {},
+  "sessions": {
+    "s_09fa9afea3b254": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d8c4b8f16ffeysc4HwQ9gsMXKt",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Niklas Beilmann <niklas.beilmann@telekom.de>"
+    }
+  }
+}
