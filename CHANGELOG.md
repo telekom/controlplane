@@ -1,3 +1,10 @@
+# [0.56.0](https://github.com/telekom/controlplane/compare/v0.55.0...v0.56.0) (2026-12-14)
+
+
+### Features
+
+* **rover:** raise the IP allowlist limit to 20 entries ([#944](https://github.com/telekom/controlplane/issues/944)) ([71a114a](https://github.com/telekom/controlplane/commit/71a114a08ad22e18decb0b29926eb50505b7b039))
+
 # [0.55.0](https://github.com/telekom/controlplane/compare/v0.54.0...v0.55.0) (2026-12-11)
 
 
