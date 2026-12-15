@@ -473,8 +473,8 @@ The managed-route name `zone-health` is reserved for the platform health probe. 
 
 | Type | Behavior |
 |------|----------|
-| **TeamAPI** | Authenticated route with token validation but no per-consumer ACLs. Used for team-facing platform APIs. |
-| **Proxy** | Fully passthrough route that acts as a pure reverse proxy without any authentication or authorization. |
+| **TeamAPI** | Authenticated route with token validation but no per-consumer ACLs. Used for team-facing platform APIs. Exposed under the default preset's `basePath` (e.g. `/<env>/rover/api`). |
+| **Proxy** | Fully passthrough route that acts as a pure reverse proxy without any authentication or authorization. Exposed at its configured `path` directly without prepending the preset's `basePath` (for example `/auth/realms/<env>` for `irix`). |
 
 Example:
 

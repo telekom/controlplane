@@ -6,6 +6,7 @@ package zone
 
 import (
 	"context"
+	"path"
 	"slices"
 
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -65,7 +66,8 @@ func reconcileTeamApiIdentityRealm(ctx context.Context, hc *HandlingContext) err
 }
 
 // reconcileManagedRoutes creates the gateway routes defined in the zone spec.
-// All managed routes use the default gateway preset for hostname and path resolution.
+// All managed routes use the default gateway preset for hostname resolution;
+// TeamAPI routes also prepend preset base paths, while Proxy routes use their configured path directly.
 func reconcileManagedRoutes(ctx context.Context, hc *HandlingContext) error {
 	// Partition routes by type
 	var teamAPIRoutes, proxyRoutes []adminv1.ManagedRouteConfig
@@ -140,6 +142,11 @@ func createManagedRoute(ctx context.Context, hc *HandlingContext, routeConfig ad
 		}
 
 		hostnames, paths := preset.ResolveHostnamesAndPaths(routeConfig.Path)
+		if passThrough {
+			// Proxy routes (e.g. irix /auth/realms/<env>) expose their configured path directly
+			// without prepending preset basePaths, matching identity OIDC routes.
+			paths = []string{path.Clean(routeConfig.Path)}
+		}
 
 		route.Spec = gatewayapi.RouteSpec{
 			Type:        gatewayapi.RouteTypePrimary,
