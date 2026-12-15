@@ -37,9 +37,10 @@ func proxyVoyagerRouteNames(obj *eventv1.EventConfig) []string {
 
 var _ = Describe("voyager route status ordering", func() {
 	var (
-		ctx   context.Context
-		fc    *fakeclient.MockJanitorClient
-		zones map[string]*adminv1.Zone
+		ctx     context.Context
+		fc      *fakeclient.MockJanitorClient
+		zones   map[string]*adminv1.Zone
+		created map[string]*gatewayv1.Route
 	)
 
 	peerNames := []string{"z-zone", "m-zone", "a-zone"}
@@ -49,6 +50,7 @@ var _ = Describe("voyager route status ordering", func() {
 		fc = fakeclient.NewMockJanitorClient(GinkgoT())
 		ctx = cclient.WithClient(ctx, fc)
 		zones = map[string]*adminv1.Zone{}
+		created = map[string]*gatewayv1.Route{}
 		for _, name := range append([]string{"source", "backend"}, peerNames...) {
 			zone := readyPeerZone(name)
 			withEventPreset(zone, name+"-gateway", name+".example.com", &adminv1.Links{Issuer: "https://" + name + "-idp", LmsIssuer: "https://" + name + "-lms"})
@@ -63,10 +65,25 @@ var _ = Describe("voyager route status ordering", func() {
 			}).Maybe()
 		fc.EXPECT().Scheme().Return(buildSchemeForCallbackRoutes()).Maybe()
 		fc.EXPECT().CreateOrUpdate(ctx, mock.AnythingOfType("*v1.Route"), mock.Anything).
-			RunAndReturn(func(_ context.Context, _ client.Object, mutate controllerutil.MutateFn) (controllerutil.OperationResult, error) {
-				return controllerutil.OperationResultCreated, mutate()
+			RunAndReturn(func(_ context.Context, obj client.Object, mutate controllerutil.MutateFn) (controllerutil.OperationResult, error) {
+				if err := mutate(); err != nil {
+					return controllerutil.OperationResultNone, err
+				}
+				route := obj.(*gatewayv1.Route)
+				created[route.Name] = route.DeepCopy()
+				return controllerutil.OperationResultCreated, nil
 			}).Maybe()
 	})
+
+	// Voyager calls the outbound proxy Route of its own zone with a token from the
+	// zone's normal issuer. The gateway then forwards with its LMS identity.
+	expectOutboundTrustNormalIssuer := func(obj *eventv1.EventConfig) {
+		Expect(obj.Status.ProxyVoyagerRoutes).NotTo(BeEmpty())
+		for _, ref := range obj.Status.ProxyVoyagerRoutes {
+			Expect(created).To(HaveKey(ref.Name))
+			Expect(created[ref.Name].Spec.Security.TrustedIssuers).To(Equal([]string{"https://source-idp"}), ref.Name)
+		}
+	}
 
 	peers := func(extra ...eventv1.EventConfig) []eventv1.EventConfig {
 		items := append([]eventv1.EventConfig{}, extra...)
@@ -99,6 +116,7 @@ var _ = Describe("voyager route status ordering", func() {
 		Expect(proxyVoyagerRouteNames(obj)).To(Equal([]string{"horizon-voyager-a-zone", "horizon-voyager-m-zone", "horizon-voyager-z-zone"}))
 		Expect(obj.Status.ProxyVoyagerURLs).To(HaveLen(3))
 		Expect(obj.Status.ProxyVoyagerURLs).To(SatisfyAll(HaveKey("a-zone"), HaveKey("m-zone"), HaveKey("z-zone")))
+		expectOutboundTrustNormalIssuer(obj)
 	})
 
 	It("sorts proxy outbound Voyager route references across multiple peers", func() {
@@ -124,6 +142,7 @@ var _ = Describe("voyager route status ordering", func() {
 
 		Expect(proxyVoyagerRouteNames(obj)).To(Equal([]string{"horizon-voyager-a-zone", "horizon-voyager-backend", "horizon-voyager-m-zone", "horizon-voyager-z-zone"}))
 		Expect(obj.Status.ProxyVoyagerURLs).To(HaveLen(4))
+		expectOutboundTrustNormalIssuer(obj)
 	})
 	It("records Voyager status deterministically regardless of map iteration order", func() {
 		routes := map[string]*gatewayv1.Route{}

@@ -172,6 +172,8 @@ The Voyager route lets a subscriber ask for events to be re-sent — for example
 
 In the same zone, the subscriber's request goes straight to the Voyager backend. Across zones, the subscriber calls the Voyager route in its own zone, which forwards the request to the provider zone where the backend lives. A subscriber sitting in a proxy zone always uses a simple local address; the forwarding to the target zone happens behind the scenes.
 
+When the events live in another zone, the Voyager backend forwards the request itself. It calls `/horizon-{zone}/voyager/v1` on its own zone's gateway with its remote-API client, so that outbound proxy Route trusts the zone's **normal issuer**. The gateway forwards with its LMS identity, and the target's primary Voyager Route trusts the sending zone's LMS issuer.
+
 ```mermaid
 graph LR
     subgraph PZ["Proxy zone — no backend"]

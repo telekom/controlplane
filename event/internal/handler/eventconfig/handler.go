@@ -636,10 +636,11 @@ func (h *EventConfigHandler) createVoyagerRoutes(ctx context.Context, obj *event
 		return err
 	}
 
-	// Proxy routes use the source zone's LMS issuer (mesh-client authentication)
+	// Voyager forwards a cross-zone request through this zone's gateway with its remote-API
+	// client and the normal issuer. The gateway then forwards with its LMS identity.
 	var proxyTrustedIssuers []string
-	if myPresetStatus.Links.LmsIssuer != "" {
-		proxyTrustedIssuers = []string{myPresetStatus.Links.LmsIssuer}
+	if myPresetStatus.Links.Issuer != "" {
+		proxyTrustedIssuers = []string{myPresetStatus.Links.Issuer}
 	}
 
 	logger.V(1).Info("Creating proxy voyager Routes for other zones", "count", len(realPeerZones))
@@ -729,21 +730,17 @@ func (h *EventConfigHandler) createProxyVoyagerRoutes(ctx context.Context, obj *
 	obj.Status.VoyagerURL = util.RouteDownstreamURL(ownRoute)
 
 	// Mesh Routes: proxy to every other meshed non-proxy zone, like a local zone.
-	// Proxy routes authenticate to the target primary with this zone's LMS (mesh) issuer.
+	// Callers enter with the normal issuer, as on the own-zone Route. The gateway
+	// authenticates to the target primary with this zone's LMS (mesh) identity.
 	realPeerZones, _, _, err := h.listMeshPeerZones(ctx, obj)
 	if err != nil {
 		return err
 	}
 
-	var proxyTrustedIssuers []string
-	if myPresetStatus.Links.LmsIssuer != "" {
-		proxyTrustedIssuers = []string{myPresetStatus.Links.LmsIssuer}
-	}
-
 	logger.V(1).Info("Creating proxy voyager Routes for other zones", "count", len(realPeerZones))
 	routes, err := util.CreateVoyagerProxyRoutes(ctx, meshCfg, myZone, realPeerZones,
 		util.WithOwner(obj),
-		util.WithTrustedIssuers(proxyTrustedIssuers),
+		util.WithTrustedIssuers(ownTrustedIssuers),
 		util.WithRealmName(realmName),
 	)
 	if err != nil {
