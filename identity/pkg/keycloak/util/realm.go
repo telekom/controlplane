@@ -134,3 +134,14 @@ func MergeRealmRepresentation(existingRealm, newRealm *api.RealmRepresentation) 
 	}
 	return existingRealm
 }
+
+// ManagedRealmFields projects the fields CompareRealmRepresentation manages, so
+// migration diffs show only what the operator writes. Attributes are included only
+// when desired manages them.
+func ManagedRealmFields(rep, desired *api.RealmRepresentation) *api.RealmRepresentation {
+	body := &api.RealmRepresentation{Realm: rep.Realm, Enabled: rep.Enabled}
+	if desired.Attributes != nil {
+		body.Attributes = rep.Attributes
+	}
+	return body
+}

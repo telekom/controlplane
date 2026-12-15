@@ -1,0 +1,29 @@
+# Copyright 2026 Deutsche Telekom IT GmbH
+#
+# SPDX-License-Identifier: Apache-2.0
+
+# Mounted into the operator and passed as
+# --migration-mode=on --migration-ignore-config=/etc/identity/migration-ignore.yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: identity-migration-ignore
+data:
+  migration-ignore.yaml: |
+    # Diffs between the operator's desired Keycloak state and the current one that are expected
+    # during the migration. Every other diff blocks the write. The rules below are examples:
+    # replace them with the diffs actually seen in status.migration.
+    ignore:
+      # The operator marks the clients it rotates secrets for.
+      - kind: client
+        paths: ["$.attributes"]
+      # The operator may create and update its own client scope and secret rotation policy.
+      - kind: client_scope
+        name: controlplane-claims
+        paths: ["$"]
+      - kind: client_profile
+        name: controlplane-secret-rotation
+        paths: ["$"]
+      - kind: client_policy
+        name: controlplane-secret-rotation-policy
+        paths: ["$"]

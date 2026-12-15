@@ -20,6 +20,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/predicate"
 	"sigs.k8s.io/controller-runtime/pkg/reconcile"
 
+	"github.com/telekom/controlplane/common/pkg/changeset"
 	cconfig "github.com/telekom/controlplane/common/pkg/config"
 	cc "github.com/telekom/controlplane/common/pkg/controller"
 	"github.com/telekom/controlplane/common/pkg/types"
@@ -34,6 +35,7 @@ type ClientReconciler struct {
 	Scheme        *runtime.Scheme
 	Recorder      record.EventRecorder
 	ClientFactory keycloak.ServiceFactory
+	Gate          *changeset.Gate
 
 	cc.Controller[*identityv1.Client]
 }
@@ -55,13 +57,19 @@ func (r *ClientReconciler) SetupWithManager(mgr ctrl.Manager) error {
 		return errors.New("keycloak service factory is required")
 	}
 	r.Recorder = mgr.GetEventRecorderFor("client-controller")
-	r.Controller = cc.NewController(clientHandler.NewHandlerClient(r.ClientFactory), r.Client, r.Recorder)
+	r.Controller = cc.NewController(clientHandler.NewHandlerClient(r.ClientFactory, r.Gate), r.Client, r.Recorder)
 
 	return ctrl.NewControllerManagedBy(mgr).
-		For(&identityv1.Client{}, builder.WithPredicates(cc.Count("client", cc.RoleFor))).
+		For(&identityv1.Client{}, builder.WithPredicates(cc.Count("client", cc.RoleFor,
+			predicate.Or(
+				predicate.GenerationChangedPredicate{},
+				predicate.LabelChangedPredicate{},
+				changeset.ApprovalChangedPredicate(),
+				disableSecretRotationChangedPredicate(),
+			)))).
 		Watches(&identityv1.Realm{},
 			handler.EnqueueRequestsFromMapFunc(r.mapRealmObjToIdentityClient),
-			builder.WithPredicates(cc.Count("client", cc.RoleWatches, predicate.ResourceVersionChangedPredicate{}, cc.SkipInitialListPredicate{}))).
+			builder.WithPredicates(cc.Count("client", cc.RoleWatches, RealmRelevantForClientPredicate{}, cc.SkipInitialListPredicate{}))).
 		WithOptions(controller.Options{
 			MaxConcurrentReconciles: cconfig.MaxConcurrentReconciles,
 			RateLimiter:             cc.NewRateLimiter(),

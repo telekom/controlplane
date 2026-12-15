@@ -279,6 +279,24 @@ var _ = Describe("Reconcile", func() {
 		Entry("projection", failingEntity{stubEntity: &stubEntity{current: &response{ID: "1"}}, projectErr: errors.New("projection failed")}, "projection failed"),
 	)
 
+	It("writes an existing entity only if it differs and registers a planned create", func() {
+		written := 0
+		write := func(context.Context) error { written++; return nil }
+		ref := changeset.Ref{Kind: "route", Name: "r"}
+		same := map[string]string{"value": "go"}
+		Expect(changeset.Write(context.Background(), nil, ref, same, same, true, write)).To(Succeed())
+		Expect(written).To(BeZero())
+
+		Expect(changeset.Write(ctx, gate, ref, same, nil, false, write)).To(Succeed())
+		Expect(written).To(BeZero())
+		Expect(plan.Changes()).To(ConsistOf(HaveField("Operation", changeset.OperationCreate)))
+		_, planned := changeset.LookupPlanned(ctx, "route", "r")
+		Expect(planned).To(BeTrue())
+
+		Expect(changeset.Write(changeset.WithApply(context.Background()), gate, ref, same, nil, false, write)).To(Succeed())
+		Expect(written).To(Equal(1))
+	})
+
 	It("deletes only while the plan is applied", func() {
 		deleted := 0
 		del := func(context.Context) error { deleted++; return nil }

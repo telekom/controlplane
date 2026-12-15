@@ -5,6 +5,7 @@
 package util
 
 import (
+	"reflect"
 	"slices"
 	"testing"
 
@@ -13,7 +14,12 @@ import (
 
 	identityv1 "github.com/telekom/controlplane/identity/api/v1"
 	"github.com/telekom/controlplane/identity/pkg/api"
+	"github.com/telekom/controlplane/identity/pkg/keycloak/protocolmappers"
 )
+
+func managedEqual(existing, desired *api.ClientRepresentation) bool {
+	return reflect.DeepEqual(ManagedClientFields(existing, desired), ManagedClientFields(desired, desired))
+}
 
 func TestMapToClientRepresentation_SetsAttributeByDefault(t *testing.T) {
 	client := &identityv1.Client{
@@ -50,11 +56,11 @@ func TestClientWebOrigins(t *testing.T) {
 
 	existing := MapToClientRepresentation(client)
 	existing.WebOrigins = ptr.To([]string{"*", "https://example.com"})
-	if !CompareClientRepresentation(&existing, &desired) {
+	if !managedEqual(&existing, &desired) {
 		t.Fatal("reordering web origins must not cause drift")
 	}
 	existing.WebOrigins = ptr.To([]string{"https://other.example.com"})
-	if CompareClientRepresentation(&existing, &desired) {
+	if managedEqual(&existing, &desired) {
 		t.Fatal("changed web origins must cause drift")
 	}
 	merged := MergeClientRepresentation(&existing, &desired)
@@ -67,7 +73,7 @@ func TestClientWebOrigins(t *testing.T) {
 	if cleared.WebOrigins == nil || len(*cleared.WebOrigins) != 0 {
 		t.Fatal("missing origins must map to an explicit empty list")
 	}
-	if CompareClientRepresentation(merged, &cleared) {
+	if managedEqual(merged, &cleared) {
 		t.Fatal("removing web origins must cause drift")
 	}
 	MergeClientRepresentation(merged, &cleared)
@@ -102,7 +108,7 @@ func TestMapToClientRepresentation_NoAttributeWhenDisabledViaAnnotation(t *testi
 	}
 }
 
-func TestCompareClientRepresentation_DetectsAttributeChange(t *testing.T) {
+func TestManagedClientFields_DetectsAttributeChange(t *testing.T) {
 	base := &api.ClientRepresentation{
 		ClientId: ptr.To("my-app"),
 		Name:     ptr.To("my-app"),
@@ -117,13 +123,13 @@ func TestCompareClientRepresentation_DetectsAttributeChange(t *testing.T) {
 		},
 	}
 
-	if CompareClientRepresentation(base, withAttr) {
+	if managedEqual(base, withAttr) {
 		t.Fatal("expected representations to differ when attribute is added")
 	}
-	if CompareClientRepresentation(withAttr, base) {
+	if managedEqual(withAttr, base) {
 		t.Fatal("expected representations to differ when attribute is removed")
 	}
-	if !CompareClientRepresentation(withAttr, withAttr) {
+	if !managedEqual(withAttr, withAttr) {
 		t.Fatal("expected same representations to be equal")
 	}
 }
@@ -198,12 +204,12 @@ func TestMergeClientRepresentation_ClearsRotationAttributesWhenDesiredHasNone(t 
 	if attrs["other-attr"] != "keep-me" {
 		t.Fatal("unrelated attribute was removed")
 	}
-	if !CompareClientRepresentation(merged, desired) {
+	if !managedEqual(merged, desired) {
 		t.Fatal("merged representation must converge with the desired one")
 	}
 }
 
-func TestCompareClientRepresentation_DetectsLeftoverRotationStateWhenDisabled(t *testing.T) {
+func TestManagedClientFields_DetectsLeftoverRotationStateWhenDisabled(t *testing.T) {
 	desired := &api.ClientRepresentation{ClientId: ptr.To("my-app")}
 	existing := &api.ClientRepresentation{
 		ClientId: ptr.To("my-app"),
@@ -212,7 +218,7 @@ func TestCompareClientRepresentation_DetectsLeftoverRotationStateWhenDisabled(t 
 		},
 	}
 
-	if CompareClientRepresentation(existing, desired) {
+	if managedEqual(existing, desired) {
 		t.Fatal("leftover secret expiration must count as drift when rotation is disabled")
 	}
 
@@ -221,7 +227,30 @@ func TestCompareClientRepresentation_DetectsLeftoverRotationStateWhenDisabled(t 
 		Attributes: &map[string]interface{}{SecretRotationClientAttribute: "true"},
 	}
 	(*existing.Attributes)[SecretRotationClientAttribute] = "true"
-	if !CompareClientRepresentation(existing, enabled) {
+	if !managedEqual(existing, enabled) {
 		t.Fatal("rotation state is expected while rotation is enabled")
+	}
+}
+
+func TestManagedClientFields_ProjectsOnlyManagedProtocolMappers(t *testing.T) {
+	desired := MapToClientRepresentation(&identityv1.Client{
+		Spec: identityv1.ClientSpec{ClientId: "my-app", ClientSecret: "secret"},
+	})
+	clientIdMapper := protocolmappers.NewClientIdProtocolMapper()
+	clientIdMapper.Id = ptr.To("kc-assigned-id")
+	extraMapper := protocolmappers.NewHardcodedClaimMapper("extra", "val")
+	extraMapper.Id = ptr.To("extra-id")
+
+	existing := desired
+	existing.ProtocolMappers = &[]api.ProtocolMapperRepresentation{extraMapper, clientIdMapper}
+	if !managedEqual(&existing, &desired) {
+		t.Fatal("Keycloak-assigned mapper IDs and unmanaged mappers must not cause drift")
+	}
+
+	drifted := protocolmappers.NewClientIdProtocolMapper()
+	(*drifted.Config)["claim.name"] = "wrong"
+	existing.ProtocolMappers = &[]api.ProtocolMapperRepresentation{drifted}
+	if managedEqual(&existing, &desired) {
+		t.Fatal("changed managed protocol mapper config must cause drift")
 	}
 }

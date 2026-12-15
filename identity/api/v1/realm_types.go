@@ -157,6 +157,12 @@ type RealmStatus struct {
 	// fields above were derived from. Absent for realms reconciled before it was introduced.
 	// +optional
 	Connection *RealmConnection `json:"connection,omitempty"`
+	// Migration lists the pending Keycloak changes that Migration Mode blocked.
+	// +optional
+	Migration *types.MigrationStatus `json:"migration,omitempty"`
+	// LastAppliedChanges records the last Keycloak changes that were written.
+	// +optional
+	LastAppliedChanges *types.AppliedChanges `json:"lastAppliedChanges,omitempty"`
 	// +listType=map
 	// +listMapKey=type
 	// +patchStrategy=merge
@@ -187,6 +193,16 @@ func (e *Realm) GetConditions() []metav1.Condition {
 
 func (e *Realm) SetCondition(condition metav1.Condition) bool {
 	return meta.SetStatusCondition(&e.Status.Conditions, condition)
+}
+
+// SetMigrationStatus sets the pending Keycloak changes that Migration Mode blocked.
+func (e *Realm) SetMigrationStatus(status *types.MigrationStatus) {
+	e.Status.Migration = status
+}
+
+// SetLastAppliedChanges records the last Keycloak changes that were written.
+func (e *Realm) SetLastAppliedChanges(applied *types.AppliedChanges) {
+	e.Status.LastAppliedChanges = applied
 }
 
 func (e *Realm) SupportsGracefulSecretRotation() bool {

@@ -21,6 +21,7 @@ import (
 	metricsserver "sigs.k8s.io/controller-runtime/pkg/metrics/server"
 	"sigs.k8s.io/controller-runtime/pkg/webhook"
 
+	"github.com/telekom/controlplane/common/pkg/changeset"
 	cconfig "github.com/telekom/controlplane/common/pkg/config"
 	identityv1 "github.com/telekom/controlplane/identity/api/v1"
 	"github.com/telekom/controlplane/identity/internal/controller"
@@ -52,6 +53,8 @@ func main() {
 	var secureMetrics bool
 	var enableHTTP2 bool
 	var tlsOpts []func(*tls.Config)
+	var migration changeset.Flags
+	migration.Bind(flag.CommandLine)
 	flag.StringVar(&metricsAddr, "metrics-bind-address", "0", "The address the metrics endpoint binds to. "+
 		"Use :8443 for HTTPS or :8080 for HTTP, or leave as 0 to disable the metrics service.")
 	flag.StringVar(&probeAddr, "health-probe-bind-address", ":8081", "The address the probe endpoint binds to.")
@@ -69,6 +72,11 @@ func main() {
 	flag.Parse()
 
 	ctrl.SetLogger(zap.New(zap.UseFlagOptions(&opts)))
+	gate, err := migration.Gate("identity", keycloak.EntityKinds)
+	if err != nil {
+		setupLog.Error(err, "invalid Identity Client migration configuration")
+		os.Exit(1)
+	}
 
 	secretmetrics.RegisterPrometheusMetrics(metrics.Registry)
 
@@ -148,6 +156,9 @@ func main() {
 		setupLog.Error(err, "unable to create keycloak service factory")
 		os.Exit(1)
 	}
+	// The handler decides on the plans the services record, so both use the same gate.
+	keycloakServices.Gate = gate
+	setupLog.Info("Change pipeline configured", "migrationMode", gate.Mode(), "ignoreConfig", migration.IgnoreConfig)
 	if err = mgr.Add(keycloakServices); err != nil {
 		setupLog.Error(err, "unable to add keycloak service factory to manager")
 		os.Exit(1)
@@ -161,6 +172,7 @@ func main() {
 		os.Exit(1)
 	}
 	if err = (&controller.ClientReconciler{
+		Gate:          gate,
 		Client:        mgr.GetClient(),
 		Scheme:        mgr.GetScheme(),
 		ClientFactory: keycloakServices,
@@ -169,6 +181,7 @@ func main() {
 		os.Exit(1)
 	}
 	if err = (&controller.RealmReconciler{
+		Gate:          gate,
 		Client:        mgr.GetClient(),
 		Scheme:        mgr.GetScheme(),
 		ClientFactory: keycloakServices,

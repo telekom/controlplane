@@ -17,6 +17,7 @@ import (
 	"github.com/telekom/controlplane/common-server/pkg/client/metrics"
 	"github.com/telekom/controlplane/common-server/pkg/client/tlsclient"
 	"github.com/telekom/controlplane/common/pkg/cabundle"
+	"github.com/telekom/controlplane/common/pkg/changeset"
 	identityv1 "github.com/telekom/controlplane/identity/api/v1"
 	"github.com/telekom/controlplane/identity/pkg/api"
 )
@@ -78,6 +79,8 @@ func connectionErrorf(format string, a ...any) error {
 type CachedServiceFactory struct {
 	clients *tlsclient.Factory
 	reader  client.Reader
+	// Gate is the change pipeline gate of every service created afterwards (see WithGate).
+	Gate *changeset.Gate
 }
 
 var _ ServiceFactory = &CachedServiceFactory{}
@@ -145,7 +148,7 @@ func (f *CachedServiceFactory) ServiceFor(ctx context.Context, realm *identityv1
 		return nil, nil, fmt.Errorf("failed to create keycloak admin client: %w", err)
 	}
 	return NewKeycloakService(apiClient,
-		WithIssuerDiscovery(lease.Client().UnauthenticatedDoer(), lease.Client().APIURL())), lease.Release, nil
+		WithIssuerDiscovery(lease.Client().UnauthenticatedDoer(), lease.Client().APIURL()), WithGate(f.Gate)), lease.Release, nil
 }
 
 func (f *CachedServiceFactory) acquire(ctx context.Context, realm *identityv1.Realm, status *identityv1.RealmStatus) (*tlsclient.Lease, error) {
