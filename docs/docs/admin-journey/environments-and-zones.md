@@ -473,8 +473,10 @@ The managed-route name `zone-health` is reserved for the platform health probe. 
 
 | Type | Behavior |
 |------|----------|
-| **TeamAPI** | Authenticated route with token validation but no per-consumer ACLs. Used for team-facing platform APIs. Exposed under the default preset's `basePath` (e.g. `/<env>/rover/api`). |
-| **Proxy** | Fully passthrough route that acts as a pure reverse proxy without any authentication or authorization. Exposed at its configured `path` directly without prepending the preset's `basePath` (for example `/auth/realms/<env>` for `irix`). |
+| **TeamAPI** | Authenticated route with token validation but no per-consumer ACLs. Used for team-facing platform APIs. |
+| **Proxy** | Fully passthrough route that acts as a pure reverse proxy without any authentication or authorization. |
+
+By default, every managed route prepends the default preset's `basePath` to its `path` (for example `/<env>/rover/api`). Set `ignoreBasePath: true` on a route to expose its configured `path` directly without prepending `basePath` — for example an `irix` proxy route at `/auth/realms/<env>` whose path already encodes the realm.
 
 Example:
 
@@ -486,10 +488,11 @@ spec:
         path: /team/api/v1
         url: https://my-team-api.internal.example.com/api/v1
         type: TeamAPI
-      - name: health-proxy
-        path: /health
-        url: https://health-service.internal.example.com/
+      - name: irix
+        path: /auth/realms/sit
+        url: http://irix.qa-gateway:80/auth/realms/sit
         type: Proxy
+        ignoreBasePath: true
 ```
 
 ### Token Claims

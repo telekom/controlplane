@@ -327,6 +327,11 @@ type ManagedRouteConfig struct {
 	// Type selects the route behavior: TeamAPI (authenticated, no ACL) or Proxy (passthrough reverse proxy).
 	// +kubebuilder:validation:Required
 	Type ManagedRouteType `json:"type"`
+
+	// IgnoreBasePath exposes Path directly on the gateway without prepending the default preset's basePath.
+	// Use this for routes whose path already encodes the environment or realm (such as SpaceGate irix at /auth/realms/<env>).
+	// +kubebuilder:validation:Optional
+	IgnoreBasePath bool `json:"ignoreBasePath,omitempty"`
 }
 
 // ManagedRoutesConfig defines the configuration for managed routes in a zone.

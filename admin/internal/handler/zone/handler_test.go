@@ -276,41 +276,35 @@ var _ = Describe("Zone Handler", func() {
 		Expect(route.Spec.Backend.Upstreams[0].Path).To(Equal("/api/url%20encoded%20path"))
 	})
 
-	It("deduplicates TeamAPI managed route paths and hostnames shared by preset URLs", func() {
+	It("deduplicates managed route paths and hostnames shared by preset URLs", func() {
 		zone.Spec.Presets[0].Urls = []adminv1.UrlConfig{
 			{Hostname: "irix.example.com", BasePath: "/"},
 			{Hostname: "irix-internal.example.com", BasePath: "/"},
 			{Hostname: "irix.example.com", BasePath: "/v2"},
 		}
 		zone.Spec.ManagedRoutes = &adminv1.ManagedRoutesConfig{Routes: []adminv1.ManagedRouteConfig{
-			{Name: "rover-api", Path: "/rover/api", Url: "https://rover.example.com/api", Type: adminv1.ManagedRouteTypeTeamAPI},
+			{Name: "irix", Path: "/auth/realms/default", Url: "https://iris.example.com/auth/realms/default", Type: adminv1.ManagedRouteTypeProxy},
 		}}
 
 		handler := newTestHandler()
 		Expect(handler.CreateOrUpdate(newTestContext(zone), zone)).To(Succeed())
 		markSubResourcesReady(zone)
-		Expect(handler.CreateOrUpdate(newTestContext(zone), zone)).To(HaveOccurred())
-
-		teamRealm := &identityapi.Realm{}
-		Expect(k8sClient.Get(ctx, zone.Status.TeamApiIdentityRealm.K8s(), teamRealm)).To(Succeed())
-		teamRealm.Status.IssuerUrl = "https://public.example.com/realms/" + teamRealm.Name
-		Expect(k8sClient.Status().Update(ctx, teamRealm)).To(Succeed())
 		Expect(handler.CreateOrUpdate(newTestContext(zone), zone)).To(Succeed())
 
 		route := &gatewayapi.Route{}
-		Expect(k8sClient.Get(ctx, client.ObjectKey{Namespace: zone.Status.Namespace, Name: naming.ForGateway(zone, "standard") + "--rover-api"}, route)).To(Succeed())
+		Expect(k8sClient.Get(ctx, client.ObjectKey{Namespace: zone.Status.Namespace, Name: naming.ForGateway(zone, "standard") + "--irix"}, route)).To(Succeed())
 		Expect(route.Spec.Hostnames).To(Equal([]string{"irix.example.com", "irix-internal.example.com"}))
-		Expect(route.Spec.Paths).To(Equal([]string{"/rover/api", "/v2/rover/api"}))
+		Expect(route.Spec.Paths).To(Equal([]string{"/auth/realms/default", "/v2/auth/realms/default"}))
 	})
 
-	It("does not prepend preset basePath to Proxy managed routes", func() {
+	It("does not prepend preset basePath when ignoreBasePath is true", func() {
 		zone.Spec.Presets[0].Urls = []adminv1.UrlConfig{
 			{Hostname: "irix.example.com", BasePath: "/sit"},
 			{Hostname: "irix-internal.example.com", BasePath: "/sit"},
 			{Hostname: "irix.example.com", BasePath: "/v2"},
 		}
 		zone.Spec.ManagedRoutes = &adminv1.ManagedRoutesConfig{Routes: []adminv1.ManagedRouteConfig{
-			{Name: "irix", Path: "/auth/realms/sit", Url: "http://irix.qa-gateway:80/auth/realms/sit", Type: adminv1.ManagedRouteTypeProxy},
+			{Name: "irix", Path: "/auth/realms/sit", Url: "http://irix.qa-gateway:80/auth/realms/sit", Type: adminv1.ManagedRouteTypeProxy, IgnoreBasePath: true},
 		}}
 
 		handler := newTestHandler()

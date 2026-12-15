@@ -345,6 +345,11 @@ spec:
                       It may be used to create additional routes that are required for operating the zone
                     items:
                       properties:
+                        ignoreBasePath:
+                          description: |-
+                            IgnoreBasePath exposes Path directly on the gateway without prepending the default preset's basePath.
+                            Use this for routes whose path already encodes the environment or realm (such as SpaceGate irix at /auth/realms/<env>).
+                          type: boolean
                         name:
                           description: Name is the name of the created route. It must
                             be unique within the zone.
