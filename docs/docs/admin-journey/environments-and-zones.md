@@ -477,7 +477,7 @@ The managed-route name `zone-health` is reserved for the platform health probe. 
 | **Proxy** | Fully passthrough route that acts as a pure reverse proxy without any authentication or authorization. |
 
 By default, every managed route prepends the default preset's `basePath` to its `path` (for example `/<env>/rover/api`).
-Set `ignoreBasePath: true` to expose `path` directly without `basePath`, such as an `irix` route at `/auth/realms/<env>`.
+Set `ignorePresetBasePath: true` to expose `path` directly without `basePath`, such as an `irix` route at `/auth/realms/<env>`.
 
 Example:
 
@@ -497,7 +497,7 @@ spec:
         path: /auth/realms/env-a
         url: http://irix.internal.example.com:80/auth/realms/env-a
         type: Proxy
-        ignoreBasePath: true
+        ignorePresetBasePath: true
 ```
 
 ### Token Claims

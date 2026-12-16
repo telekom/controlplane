@@ -297,14 +297,14 @@ var _ = Describe("Zone Handler", func() {
 		Expect(route.Spec.Paths).To(Equal([]string{"/auth/realms/default", "/v2/auth/realms/default"}))
 	})
 
-	It("does not prepend preset basePath when ignoreBasePath is true", func() {
+	It("does not prepend preset basePath when ignorePresetBasePath is true", func() {
 		zone.Spec.Presets[0].Urls = []adminv1.UrlConfig{
 			{Hostname: "irix.example.com", BasePath: "/env-a"},
 			{Hostname: "irix-internal.example.com", BasePath: "/env-a"},
 			{Hostname: "irix.example.com", BasePath: "/v2"},
 		}
 		zone.Spec.ManagedRoutes = &adminv1.ManagedRoutesConfig{Routes: []adminv1.ManagedRouteConfig{
-			{Name: "irix", Path: "/auth/realms/env-a", Url: "http://irix.internal.example.com:80/auth/realms/env-a", Type: adminv1.ManagedRouteTypeProxy, IgnoreBasePath: true},
+			{Name: "irix", Path: "/auth/realms/env-a", Url: "http://irix.internal.example.com:80/auth/realms/env-a", Type: adminv1.ManagedRouteTypeProxy, IgnorePresetBasePath: true},
 		}}
 
 		handler := newTestHandler()
