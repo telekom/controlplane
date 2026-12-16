@@ -13,30 +13,33 @@ evidence:
 
 ## Context
 
-In Migration Mode, a Realm whose Keycloak changes wait for approval is blocked and not ready. Its Clients depend on it. If they stop at the unready Realm, their Keycloak changes are not compared until the Realm is approved.
+In Migration Mode, a Realm with pending Keycloak changes can remain `Ready=True` with reason `MigrationBlocked`: Keycloak still serves its last-applied state. This is different from a Realm that is genuinely not ready.
 
-The migration needs these dependents compared while their parent is still blocked or not ready, without changing the runtime.
+If a Client stops whenever its Realm is blocked, reviewers cannot see the Client's changes until the Realm's changes are approved. This decision is distinct from [ADR-0006](./0006-backend-operators-share-one-change-pipeline.md), which defines the shared pipeline, and proposed [ADR-0009](./0009-migration-blocks-do-not-make-runtime-resources-unready.md), which addresses readiness reporting. Neither decides when a dependent may be planned.
 
 ## Decision
 
-In Migration Mode (`on` or `strict`), a dependent whose parent is blocked or not ready is still planned. Its changes are shown in `status.migration`, but nothing is written, even if the hash is approved.
+In Migration Mode (`on` or `strict`), an Identity Client is planned when its Realm has pending migration changes and valid status, or is not ready but still has usable Keycloak management connection data. The Client's changes appear in `status.migration`, but nothing is written, even if its hash is approved. Once the Realm is ready with no pending migration changes, the Client is written only if its approved plan hash still matches.
 
 ```mermaid
 flowchart LR
-    P["Realm<br/>not ready"] --> C["Client"]
-    C --> PL["Plan and show<br/>status.migration"]
-    PL -->|"parent ready,<br/>same hash approved"| W["Write to Keycloak"]
+    R["Realm unready;<br/>management usable"] --> P["Plan Client;<br/>do not write"]
+    M["Realm migration-blocked;<br/>status valid"] --> P
+    P -->|"Realm ready;<br/>hash approved"| W["Write to Keycloak"]
+    I["Ready Realm;<br/>no confirmed issuer"] --> B["Client blocked<br/>before planning"]
 ```
 
-- An Identity Client of an unready Realm plans its changes, then stays blocked on the Realm. The Realm must still give a valid admin URL and credentials, so Keycloak can be read.
+- A ready Realm must have a confirmed issuer before its Client can be planned. If a blocked first-time Realm create has no confirmed issuer, Client validation stops before planning; no Client plan is shown.
+- A Client stays not ready while its Realm is genuinely not ready. If its Realm is ready but has pending migration changes, the Client stays `Ready=True` with reason `MigrationBlocked`.
 - With Migration Mode `off`, a dependent stops at its unready parent, as before.
 
 ## Options considered
 
-- **Plan dependents of a blocked parent, never write them** (chosen): their diffs can be compared during the migration, and the runtime stays unchanged.
-- **Stop at the unready parent, as the Gateway operator does**: the diffs of a dependent appear only after its parent is approved and ready.
+- **Plan the Client before the Realm is unblocked, never write it** (chosen): reviewers can compare Client changes during migration without changing Keycloak.
+- **Stop at the blocked parent, as the Gateway operator does**: this keeps dependent plans out of the review until the parent is approved and ready.
 
 ## Consequences
 
-- An approval of a dependent takes effect only once its parent is ready and the plan still has the same hash.
-- The Gateway operator does not follow this: a Route or Consumer still stops at an unready Gateway.
+- Client approval cannot bypass its Realm's migration block; after the Realm is ready, the hash must still match.
+- A ready Realm without a confirmed issuer blocks Client planning, including a blocked first-time create.
+- Gateway keeps the alternative behavior: a Route or Consumer stops at an unready Gateway.
