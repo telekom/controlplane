@@ -52,7 +52,7 @@ func (r *ApprovalReconciler) SetupWithManager(mgr ctrl.Manager) error {
 
 	return ctrl.NewControllerManagedBy(mgr).
 		For(&approvalv1.Approval{}, builder.WithPredicates(cc.Count("approval", cc.RoleFor))).
-		Owns(&approvalv1.ApprovalExpiration{}, builder.WithPredicates(cc.Count("approval", cc.RoleOwns), expirationSpecChanged)).
+		Owns(&approvalv1.ApprovalExpiration{}, builder.WithPredicates(cc.Count("approval", cc.RoleOwns, expirationSpecChanged))).
 		WithOptions(controller.Options{
 			MaxConcurrentReconciles: cconfig.MaxConcurrentReconciles,
 			RateLimiter:             cc.NewRateLimiter(),
@@ -64,9 +64,8 @@ func (r *ApprovalReconciler) SetupWithManager(mgr ctrl.Manager) error {
 // its spec unchanged. The Approval controller creates the expiration itself, and the expiration
 // controller then adds its finalizer and status. Those events would requeue the Approval before
 // the cache holds its own status update, so the requeued reconcile fails with a conflict.
-var expirationSpecChanged = predicate.Funcs{
-	CreateFunc: func(event.CreateEvent) bool { return false },
-	UpdateFunc: func(e event.UpdateEvent) bool {
-		return e.ObjectOld.GetGeneration() != e.ObjectNew.GetGeneration()
-	},
-}
+// GenerationChangedPredicate alone passes every create, so creates are dropped explicitly.
+var expirationSpecChanged = predicate.And(
+	predicate.GenerationChangedPredicate{},
+	predicate.Funcs{CreateFunc: func(event.CreateEvent) bool { return false }},
+)
