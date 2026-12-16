@@ -112,6 +112,10 @@ func (Application) Edges() []ent.Edge {
 			Annotations(entgql.Skip(entgql.SkipType|entgql.SkipWhereInput), entsql.OnDelete(entsql.Cascade)),
 		edge.To("permission_set", PermissionSet.Type).
 			Unique(),
+		edge.To("listener_delivery", ListenerDelivery.Type).
+			Unique().
+			Comment("Spectre delivery settings shared by all Listeners of this application. Null when the application is not a Spectre listener application.").
+			Annotations(entgql.Skip(entgql.SkipWhereInput), entsql.OnDelete(entsql.Cascade)),
 	}
 }
 

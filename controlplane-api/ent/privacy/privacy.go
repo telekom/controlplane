@@ -521,6 +521,30 @@ func (f ListenerMutationRuleFunc) EvalMutation(ctx context.Context, m ent.Mutati
 	return Denyf("ent/privacy: unexpected mutation type %T, expect *ent.ListenerMutation", m)
 }
 
+// The ListenerDeliveryQueryRuleFunc type is an adapter to allow the use of ordinary
+// functions as a query rule.
+type ListenerDeliveryQueryRuleFunc func(context.Context, *ent.ListenerDeliveryQuery) error
+
+// EvalQuery return f(ctx, q).
+func (f ListenerDeliveryQueryRuleFunc) EvalQuery(ctx context.Context, q ent.Query) error {
+	if q, ok := q.(*ent.ListenerDeliveryQuery); ok {
+		return f(ctx, q)
+	}
+	return Denyf("ent/privacy: unexpected query type %T, expect *ent.ListenerDeliveryQuery", q)
+}
+
+// The ListenerDeliveryMutationRuleFunc type is an adapter to allow the use of ordinary
+// functions as a mutation rule.
+type ListenerDeliveryMutationRuleFunc func(context.Context, *ent.ListenerDeliveryMutation) error
+
+// EvalMutation calls f(ctx, m).
+func (f ListenerDeliveryMutationRuleFunc) EvalMutation(ctx context.Context, m ent.Mutation) error {
+	if m, ok := m.(*ent.ListenerDeliveryMutation); ok {
+		return f(ctx, m)
+	}
+	return Denyf("ent/privacy: unexpected mutation type %T, expect *ent.ListenerDeliveryMutation", m)
+}
+
 // The McpServerQueryRuleFunc type is an adapter to allow the use of ordinary
 // functions as a query rule.
 type McpServerQueryRuleFunc func(context.Context, *ent.McpServerQuery) error

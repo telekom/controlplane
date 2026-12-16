@@ -382,6 +382,7 @@ type ComplexityRoot struct {
 		ID                    func(childComplexity int) int
 		IPRestrictions        func(childComplexity int) int
 		LastModifiedAt        func(childComplexity int) int
+		ListenerDelivery      func(childComplexity int) int
 		Listeners             func(childComplexity int, after *entgql.Cursor[int], first *int, before *entgql.Cursor[int], last *int, where *ent.ListenerWhereInput) int
 		Name                  func(childComplexity int) int
 		Namespace             func(childComplexity int) int
@@ -879,6 +880,13 @@ type ComplexityRoot struct {
 		Edges      func(childComplexity int) int
 		PageInfo   func(childComplexity int) int
 		TotalCount func(childComplexity int) int
+	}
+
+	ListenerDelivery struct {
+		CallbackURL  func(childComplexity int) int
+		DeliveryType func(childComplexity int) int
+		ID           func(childComplexity int) int
+		SseURL       func(childComplexity int) int
 	}
 
 	ListenerEdge struct {
@@ -2509,6 +2517,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Application.LastModifiedAt(childComplexity), true
+	case "Application.listenerDelivery":
+		if e.ComplexityRoot.Application.ListenerDelivery == nil {
+			break
+		}
+
+		return e.ComplexityRoot.Application.ListenerDelivery(childComplexity), true
 	case "Application.listeners":
 		if e.ComplexityRoot.Application.Listeners == nil {
 			break
@@ -4564,6 +4578,31 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.ListenerConnection.TotalCount(childComplexity), true
+
+	case "ListenerDelivery.callbackURL":
+		if e.ComplexityRoot.ListenerDelivery.CallbackURL == nil {
+			break
+		}
+
+		return e.ComplexityRoot.ListenerDelivery.CallbackURL(childComplexity), true
+	case "ListenerDelivery.deliveryType":
+		if e.ComplexityRoot.ListenerDelivery.DeliveryType == nil {
+			break
+		}
+
+		return e.ComplexityRoot.ListenerDelivery.DeliveryType(childComplexity), true
+	case "ListenerDelivery.id":
+		if e.ComplexityRoot.ListenerDelivery.ID == nil {
+			break
+		}
+
+		return e.ComplexityRoot.ListenerDelivery.ID(childComplexity), true
+	case "ListenerDelivery.sseURL":
+		if e.ComplexityRoot.ListenerDelivery.SseURL == nil {
+			break
+		}
+
+		return e.ComplexityRoot.ListenerDelivery.SseURL(childComplexity), true
 
 	case "ListenerEdge.cursor":
 		if e.ComplexityRoot.ListenerEdge.Cursor == nil {
@@ -7991,6 +8030,10 @@ type Application implements Node {
     where: AgenticSubscriptionWhereInput
   ): AgenticSubscriptionConnection!
   permissionSet: PermissionSet
+  """
+  Spectre delivery settings shared by all Listeners of this application. Null when the application is not a Spectre listener application.
+  """
+  listenerDelivery: ListenerDelivery
 }
 """
 A connection to a list of items.
@@ -10660,6 +10703,25 @@ type ListenerConnection {
   Identifies the total count of items in the connection.
   """
   totalCount: Int!
+}
+type ListenerDelivery implements Node {
+  id: ID!
+  deliveryType: ListenerDeliveryType!
+  """
+  Set when deliveryType is CALLBACK.
+  """
+  callbackURL: String
+  """
+  Set when deliveryType is SERVER_SENT_EVENT, once Spectre has provisioned it.
+  """
+  sseURL: String
+}
+"""
+ListenerDeliveryType is enum for the field delivery_type
+"""
+enum ListenerDeliveryType @goModel(model: "github.com/telekom/controlplane/controlplane-api/ent/listenerdelivery.DeliveryType") {
+  CALLBACK
+  SERVER_SENT_EVENT
 }
 """
 An edge in a connection.
@@ -14162,6 +14224,8 @@ func (ec *executionContext) childFields_Application(ctx context.Context, field g
 		return ec.fieldContext_Application_subscribedAgentics(ctx, field)
 	case "permissionSet":
 		return ec.fieldContext_Application_permissionSet(ctx, field)
+	case "listenerDelivery":
+		return ec.fieldContext_Application_listenerDelivery(ctx, field)
 	case "ownerTeam":
 		return ec.fieldContext_Application_ownerTeam(ctx, field)
 	case "listeners":
@@ -15126,6 +15190,20 @@ func (ec *executionContext) childFields_ListenerConnection(ctx context.Context, 
 		return ec.fieldContext_ListenerConnection_totalCount(ctx, field)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type ListenerConnection", field.Name)
+}
+
+func (ec *executionContext) childFields_ListenerDelivery(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "id":
+		return ec.fieldContext_ListenerDelivery_id(ctx, field)
+	case "deliveryType":
+		return ec.fieldContext_ListenerDelivery_deliveryType(ctx, field)
+	case "callbackURL":
+		return ec.fieldContext_ListenerDelivery_callbackURL(ctx, field)
+	case "sseURL":
+		return ec.fieldContext_ListenerDelivery_sseURL(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type ListenerDelivery", field.Name)
 }
 
 func (ec *executionContext) childFields_ListenerEdge(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {

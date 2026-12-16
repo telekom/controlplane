@@ -1384,6 +1384,29 @@ func HasPermissionSetWith(preds ...predicate.PermissionSet) predicate.Applicatio
 	})
 }
 
+// HasListenerDelivery applies the HasEdge predicate on the "listener_delivery" edge.
+func HasListenerDelivery() predicate.Application {
+	return predicate.Application(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2O, false, ListenerDeliveryTable, ListenerDeliveryColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasListenerDeliveryWith applies the HasEdge predicate on the "listener_delivery" edge with a given conditions (other predicates).
+func HasListenerDeliveryWith(preds ...predicate.ListenerDelivery) predicate.Application {
+	return predicate.Application(func(s *sql.Selector) {
+		step := newListenerDeliveryStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
 // And groups predicates with the AND operator between them.
 func And(predicates ...predicate.Application) predicate.Application {
 	return predicate.Application(sql.AndPredicates(predicates...))

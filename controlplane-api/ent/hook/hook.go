@@ -216,6 +216,18 @@ func (f ListenerFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, er
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.ListenerMutation", m)
 }
 
+// The ListenerDeliveryFunc type is an adapter to allow the use of ordinary
+// function as ListenerDelivery mutator.
+type ListenerDeliveryFunc func(context.Context, *ent.ListenerDeliveryMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f ListenerDeliveryFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.ListenerDeliveryMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.ListenerDeliveryMutation", m)
+}
+
 // The McpServerFunc type is an adapter to allow the use of ordinary
 // function as McpServer mutator.
 type McpServerFunc func(context.Context, *ent.McpServerMutation) (ent.Value, error)

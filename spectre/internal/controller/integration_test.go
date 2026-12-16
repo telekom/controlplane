@@ -401,7 +401,7 @@ var _ = Describe("Integration: Two-Tier Reconcile Cycle", Ordered, func() {
 						Namespace: testNamespace,
 					},
 				},
-				DeliveryType: "server_sent_event",
+				DeliveryType: spectrev1.DeliveryTypeServerSentEvent,
 			},
 		}
 		Expect(k8sClient.Create(ctx, sa)).To(Succeed())

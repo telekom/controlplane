@@ -8,8 +8,10 @@ import (
 	"context"
 
 	entgen "github.com/telekom/controlplane/controlplane-api/ent"
+	"github.com/telekom/controlplane/controlplane-api/ent/application"
 	"github.com/telekom/controlplane/controlplane-api/ent/approval"
 	"github.com/telekom/controlplane/controlplane-api/ent/approvalrequest"
+	"github.com/telekom/controlplane/controlplane-api/ent/listenerdelivery"
 	"github.com/telekom/controlplane/controlplane-api/internal/interceptor"
 	"github.com/telekom/controlplane/controlplane-api/internal/testutil"
 	"github.com/telekom/controlplane/controlplane-api/internal/viewer"
@@ -378,6 +380,31 @@ var _ = Describe("TeamFilterInterceptor", func() {
 			requests, err := client.ApprovalRequest.Query().All(ctx)
 			Expect(err).NotTo(HaveOccurred())
 			Expect(requests).To(BeEmpty())
+		})
+	})
+
+	Context("when an observer application has listener delivery settings", func() {
+		It("should show them only to the observer team", func() {
+			s := testutil.SeedStandard(client)
+			client.ListenerDelivery.Create().
+				SetNamespace("prod--team-beta").SetName("app-beta").
+				SetDeliveryType(listenerdelivery.DeliveryTypeServerSentEvent).
+				SetSseURL("https://sse.example.com/sub-1").
+				SetApplication(s.AppBeta).
+				ExecX(testutil.AllowContext())
+
+			observerCtx := viewerCtx(&viewer.Viewer{Teams: []string{"team-beta"}})
+			delivery, err := client.Application.Query().
+				Where(application.ID(s.AppBeta.ID)).
+				QueryListenerDelivery().
+				Only(observerCtx)
+			Expect(err).NotTo(HaveOccurred())
+			Expect(delivery.SseURL).To(HaveValue(Equal("https://sse.example.com/sub-1")))
+
+			otherCtx := viewerCtx(&viewer.Viewer{Teams: []string{"team-alpha"}})
+			deliveries, err := client.ListenerDelivery.Query().All(otherCtx)
+			Expect(err).NotTo(HaveOccurred())
+			Expect(deliveries).To(BeEmpty())
 		})
 	})
 

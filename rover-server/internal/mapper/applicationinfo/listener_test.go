@@ -37,7 +37,7 @@ var _ = Describe("FillListenerInfo", func() {
 		}
 	}
 
-	newSpectreApp := func(deliveryType, callback, sseUrl string) *spectrev1.SpectreApplication {
+	newSpectreApp := func(deliveryType spectrev1.DeliveryType, callback, sseUrl string) *spectrev1.SpectreApplication {
 		return &spectrev1.SpectreApplication{
 			TypeMeta:   metav1.TypeMeta{APIVersion: "spectre.cp.ei.telekom.de/v1", Kind: "SpectreApplication"},
 			ObjectMeta: metav1.ObjectMeta{Name: "observer--spectre-app", Namespace: namespace},

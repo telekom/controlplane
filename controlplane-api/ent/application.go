@@ -14,6 +14,7 @@ import (
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
 	"github.com/telekom/controlplane/controlplane-api/ent/application"
+	"github.com/telekom/controlplane/controlplane-api/ent/listenerdelivery"
 	"github.com/telekom/controlplane/controlplane-api/ent/permissionset"
 	"github.com/telekom/controlplane/controlplane-api/ent/team"
 	"github.com/telekom/controlplane/controlplane-api/ent/zone"
@@ -95,11 +96,13 @@ type ApplicationEdges struct {
 	Listeners []*Listener `json:"listeners,omitempty"`
 	// PermissionSet holds the value of the permission_set edge.
 	PermissionSet *PermissionSet `json:"permission_set,omitempty"`
+	// Spectre delivery settings shared by all Listeners of this application. Null when the application is not a Spectre listener application.
+	ListenerDelivery *ListenerDelivery `json:"listener_delivery,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [12]bool
+	loadedTypes [13]bool
 	// totalCount holds the count of the edges above.
-	totalCount [10]map[string]int
+	totalCount [11]map[string]int
 
 	namedExposedApis         map[string][]*ApiExposure
 	namedSubscribedApis      map[string][]*ApiSubscription
@@ -224,6 +227,17 @@ func (e ApplicationEdges) PermissionSetOrErr() (*PermissionSet, error) {
 		return nil, &NotFoundError{label: permissionset.Label}
 	}
 	return nil, &NotLoadedError{edge: "permission_set"}
+}
+
+// ListenerDeliveryOrErr returns the ListenerDelivery value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e ApplicationEdges) ListenerDeliveryOrErr() (*ListenerDelivery, error) {
+	if e.ListenerDelivery != nil {
+		return e.ListenerDelivery, nil
+	} else if e.loadedTypes[12] {
+		return nil, &NotFoundError{label: listenerdelivery.Label}
+	}
+	return nil, &NotLoadedError{edge: "listener_delivery"}
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -472,6 +486,11 @@ func (_m *Application) QueryListeners() *ListenerQuery {
 // QueryPermissionSet queries the "permission_set" edge of the Application entity.
 func (_m *Application) QueryPermissionSet() *PermissionSetQuery {
 	return NewApplicationClient(_m.config).QueryPermissionSet(_m)
+}
+
+// QueryListenerDelivery queries the "listener_delivery" edge of the Application entity.
+func (_m *Application) QueryListenerDelivery() *ListenerDeliveryQuery {
+	return NewApplicationClient(_m.config).QueryListenerDelivery(_m)
 }
 
 // Update returns a builder for updating this Application.

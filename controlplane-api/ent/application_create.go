@@ -24,6 +24,7 @@ import (
 	"github.com/telekom/controlplane/controlplane-api/ent/fileexposure"
 	"github.com/telekom/controlplane/controlplane-api/ent/filesubscription"
 	"github.com/telekom/controlplane/controlplane-api/ent/listener"
+	"github.com/telekom/controlplane/controlplane-api/ent/listenerdelivery"
 	"github.com/telekom/controlplane/controlplane-api/ent/permissionset"
 	"github.com/telekom/controlplane/controlplane-api/ent/team"
 	"github.com/telekom/controlplane/controlplane-api/ent/zone"
@@ -442,6 +443,25 @@ func (_c *ApplicationCreate) SetPermissionSet(v *PermissionSet) *ApplicationCrea
 	return _c.SetPermissionSetID(v.ID)
 }
 
+// SetListenerDeliveryID sets the "listener_delivery" edge to the ListenerDelivery entity by ID.
+func (_c *ApplicationCreate) SetListenerDeliveryID(id int) *ApplicationCreate {
+	_c.mutation.SetListenerDeliveryID(id)
+	return _c
+}
+
+// SetNillableListenerDeliveryID sets the "listener_delivery" edge to the ListenerDelivery entity by ID if the given value is not nil.
+func (_c *ApplicationCreate) SetNillableListenerDeliveryID(id *int) *ApplicationCreate {
+	if id != nil {
+		_c = _c.SetListenerDeliveryID(*id)
+	}
+	return _c
+}
+
+// SetListenerDelivery sets the "listener_delivery" edge to the ListenerDelivery entity.
+func (_c *ApplicationCreate) SetListenerDelivery(v *ListenerDelivery) *ApplicationCreate {
+	return _c.SetListenerDeliveryID(v.ID)
+}
+
 // Mutation returns the ApplicationMutation object of the builder.
 func (_c *ApplicationCreate) Mutation() *ApplicationMutation {
 	return _c.mutation
@@ -849,6 +869,22 @@ func (_c *ApplicationCreate) createSpec() (*Application, *sqlgraph.CreateSpec) {
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(permissionset.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.ListenerDeliveryIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2O,
+			Inverse: false,
+			Table:   application.ListenerDeliveryTable,
+			Columns: []string{application.ListenerDeliveryColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(listenerdelivery.FieldID, field.TypeInt),
 			},
 		}
 		for _, k := range nodes {

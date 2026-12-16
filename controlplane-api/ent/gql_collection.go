@@ -30,6 +30,7 @@ import (
 	"github.com/telekom/controlplane/controlplane-api/ent/filetype"
 	"github.com/telekom/controlplane/controlplane-api/ent/group"
 	"github.com/telekom/controlplane/controlplane-api/ent/listener"
+	"github.com/telekom/controlplane/controlplane-api/ent/listenerdelivery"
 	"github.com/telekom/controlplane/controlplane-api/ent/mcpserver"
 	"github.com/telekom/controlplane/controlplane-api/ent/member"
 	"github.com/telekom/controlplane/controlplane-api/ent/permissionset"
@@ -1859,6 +1860,17 @@ func (_q *ApplicationQuery) collectField(ctx context.Context, oneNode bool, opCt
 				return err
 			}
 			_q.withPermissionSet = query
+
+		case "listenerDelivery":
+			var (
+				alias = field.Alias
+				path  = append(path, alias)
+				query = (&ListenerDeliveryClient{config: _q.config}).Query()
+			)
+			if err := query.collectField(ctx, oneNode, opCtx, field, path, mayAddCondition(satisfies, listenerdeliveryImplementors)...); err != nil {
+				return err
+			}
+			_q.withListenerDelivery = query
 		case "createdAt":
 			if _, ok := fieldSeen[application.FieldCreatedAt]; !ok {
 				selectedFields = append(selectedFields, application.FieldCreatedAt)
@@ -3610,6 +3622,80 @@ func newListenerPaginateArgs(rv map[string]any) *listenerPaginateArgs {
 	}
 	if v, ok := rv[whereField].(*ListenerWhereInput); ok {
 		args.opts = append(args.opts, WithListenerFilter(v.Filter))
+	}
+	return args
+}
+
+// CollectFields tells the query-builder to eagerly load connected nodes by resolver context.
+func (_q *ListenerDeliveryQuery) CollectFields(ctx context.Context, satisfies ...string) (*ListenerDeliveryQuery, error) {
+	fc := graphql.GetFieldContext(ctx)
+	if fc == nil {
+		return _q, nil
+	}
+	if err := _q.collectField(ctx, false, graphql.GetOperationContext(ctx), fc.Field, nil, satisfies...); err != nil {
+		return nil, err
+	}
+	return _q, nil
+}
+
+func (_q *ListenerDeliveryQuery) collectField(ctx context.Context, oneNode bool, opCtx *graphql.OperationContext, collected graphql.CollectedField, path []string, satisfies ...string) error {
+	path = append([]string(nil), path...)
+	var (
+		unknownSeen    bool
+		fieldSeen      = make(map[string]struct{}, len(listenerdelivery.Columns))
+		selectedFields = []string{listenerdelivery.FieldID}
+	)
+	for _, field := range graphql.CollectFields(opCtx, collected.Selections, satisfies) {
+		switch field.Name {
+		case "deliveryType":
+			if _, ok := fieldSeen[listenerdelivery.FieldDeliveryType]; !ok {
+				selectedFields = append(selectedFields, listenerdelivery.FieldDeliveryType)
+				fieldSeen[listenerdelivery.FieldDeliveryType] = struct{}{}
+			}
+		case "callbackURL":
+			if _, ok := fieldSeen[listenerdelivery.FieldCallbackURL]; !ok {
+				selectedFields = append(selectedFields, listenerdelivery.FieldCallbackURL)
+				fieldSeen[listenerdelivery.FieldCallbackURL] = struct{}{}
+			}
+		case "sseURL":
+			if _, ok := fieldSeen[listenerdelivery.FieldSseURL]; !ok {
+				selectedFields = append(selectedFields, listenerdelivery.FieldSseURL)
+				fieldSeen[listenerdelivery.FieldSseURL] = struct{}{}
+			}
+		case "id":
+		case "__typename":
+		default:
+			unknownSeen = true
+		}
+	}
+	if !unknownSeen {
+		_q.Select(selectedFields...)
+	}
+	return nil
+}
+
+type listenerdeliveryPaginateArgs struct {
+	first, last   *int
+	after, before *Cursor
+	opts          []ListenerDeliveryPaginateOption
+}
+
+func newListenerDeliveryPaginateArgs(rv map[string]any) *listenerdeliveryPaginateArgs {
+	args := &listenerdeliveryPaginateArgs{}
+	if rv == nil {
+		return args
+	}
+	if v := rv[firstField]; v != nil {
+		args.first = v.(*int)
+	}
+	if v := rv[lastField]; v != nil {
+		args.last = v.(*int)
+	}
+	if v := rv[afterField]; v != nil {
+		args.after = v.(*Cursor)
+	}
+	if v := rv[beforeField]; v != nil {
+		args.before = v.(*Cursor)
 	}
 	return args
 }

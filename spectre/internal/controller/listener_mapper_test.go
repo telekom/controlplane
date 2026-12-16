@@ -268,7 +268,7 @@ var _ = Describe("Listener Mapper Tests", Ordered, func() {
 						TypeMeta:  metav1.TypeMeta{Kind: "Application", APIVersion: "application.cp.ei.telekom.de/v1"},
 						ObjectRef: ctypes.ObjectRef{Name: observerAppName, Namespace: mapNs},
 					},
-					DeliveryType: "server_sent_event",
+					DeliveryType: spectrev1.DeliveryTypeServerSentEvent,
 				},
 			}
 			Expect(client.IgnoreAlreadyExists(k8sClient.Create(ctx, sa))).To(Succeed())
@@ -305,7 +305,7 @@ var _ = Describe("Listener Mapper Tests", Ordered, func() {
 						TypeMeta:  metav1.TypeMeta{Kind: "Application", APIVersion: "application.cp.ei.telekom.de/v1"},
 						ObjectRef: ctypes.ObjectRef{Name: appName, Namespace: mapNs},
 					},
-					DeliveryType: "server_sent_event",
+					DeliveryType: spectrev1.DeliveryTypeServerSentEvent,
 				},
 			}
 			Expect(client.IgnoreAlreadyExists(k8sClient.Create(ctx, sa))).To(Succeed())
@@ -865,7 +865,7 @@ var _ = Describe("SpectreApplication Mapper Tests", Ordered, func() {
 					TypeMeta:  metav1.TypeMeta{Kind: "Application", APIVersion: "application.cp.ei.telekom.de/v1"},
 					ObjectRef: ctypes.ObjectRef{Name: saAppRef, Namespace: saMapNs},
 				},
-				DeliveryType: "server_sent_event",
+				DeliveryType: spectrev1.DeliveryTypeServerSentEvent,
 			},
 		}
 		Expect(k8sClient.Create(ctx, sa)).To(Succeed())
@@ -1218,7 +1218,7 @@ var _ = Describe("Listener dependency mapping (observer, applied, draining)", Or
 
 		sa := &spectrev1.SpectreApplication{
 			ObjectMeta: meta("topo-sa", topoEnv),
-			Spec:       spectrev1.SpectreApplicationSpec{Application: appRef("topo-a"), DeliveryType: "server_sent_event"},
+			Spec:       spectrev1.SpectreApplicationSpec{Application: appRef("topo-a"), DeliveryType: spectrev1.DeliveryTypeServerSentEvent},
 		}
 		Expect(k8sClient.Create(ctx, sa)).To(Succeed())
 		Eventually(func() error {

@@ -127,7 +127,7 @@ func buildAuthorizationIntent(
 		ObserverUID:       string(observerApp.UID),
 		ObserverTeam:      observerApp.Spec.Team,
 		ObserverClientId:  observerApp.Status.ClientId,
-		DeliveryType:      spectreApp.Spec.DeliveryType,
+		DeliveryType:      string(spectreApp.Spec.DeliveryType),
 		CallbackTarget:    spectreApp.Spec.Callback,
 		Placement:         placement,
 	}

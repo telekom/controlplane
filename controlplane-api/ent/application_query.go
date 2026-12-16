@@ -26,6 +26,7 @@ import (
 	"github.com/telekom/controlplane/controlplane-api/ent/fileexposure"
 	"github.com/telekom/controlplane/controlplane-api/ent/filesubscription"
 	"github.com/telekom/controlplane/controlplane-api/ent/listener"
+	"github.com/telekom/controlplane/controlplane-api/ent/listenerdelivery"
 	"github.com/telekom/controlplane/controlplane-api/ent/permissionset"
 	"github.com/telekom/controlplane/controlplane-api/ent/predicate"
 	"github.com/telekom/controlplane/controlplane-api/ent/team"
@@ -51,6 +52,7 @@ type ApplicationQuery struct {
 	withSubscribedAgentics       *AgenticSubscriptionQuery
 	withListeners                *ListenerQuery
 	withPermissionSet            *PermissionSetQuery
+	withListenerDelivery         *ListenerDeliveryQuery
 	withFKs                      bool
 	modifiers                    []func(*sql.Selector)
 	loadTotal                    []func(context.Context, []*Application) error
@@ -363,6 +365,28 @@ func (_q *ApplicationQuery) QueryPermissionSet() *PermissionSetQuery {
 	return query
 }
 
+// QueryListenerDelivery chains the current query on the "listener_delivery" edge.
+func (_q *ApplicationQuery) QueryListenerDelivery() *ListenerDeliveryQuery {
+	query := (&ListenerDeliveryClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(application.Table, application.FieldID, selector),
+			sqlgraph.To(listenerdelivery.Table, listenerdelivery.FieldID),
+			sqlgraph.Edge(sqlgraph.O2O, false, application.ListenerDeliveryTable, application.ListenerDeliveryColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
 // First returns the first Application entity from the query.
 // Returns a *NotFoundError when no Application was found.
 func (_q *ApplicationQuery) First(ctx context.Context) (*Application, error) {
@@ -567,6 +591,7 @@ func (_q *ApplicationQuery) Clone() *ApplicationQuery {
 		withSubscribedAgentics:  _q.withSubscribedAgentics.Clone(),
 		withListeners:           _q.withListeners.Clone(),
 		withPermissionSet:       _q.withPermissionSet.Clone(),
+		withListenerDelivery:    _q.withListenerDelivery.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
 		path: _q.path,
@@ -705,6 +730,17 @@ func (_q *ApplicationQuery) WithPermissionSet(opts ...func(*PermissionSetQuery))
 	return _q
 }
 
+// WithListenerDelivery tells the query-builder to eager-load the nodes that are connected to
+// the "listener_delivery" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *ApplicationQuery) WithListenerDelivery(opts ...func(*ListenerDeliveryQuery)) *ApplicationQuery {
+	query := (&ListenerDeliveryClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withListenerDelivery = query
+	return _q
+}
+
 // GroupBy is used to group vertices by one or more fields/columns.
 // It is often used with aggregate functions, like: count, max, mean, min, sum.
 //
@@ -790,7 +826,7 @@ func (_q *ApplicationQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*
 		nodes       = []*Application{}
 		withFKs     = _q.withFKs
 		_spec       = _q.querySpec()
-		loadedTypes = [12]bool{
+		loadedTypes = [13]bool{
 			_q.withZone != nil,
 			_q.withOwnerTeam != nil,
 			_q.withExposedApis != nil,
@@ -803,6 +839,7 @@ func (_q *ApplicationQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*
 			_q.withSubscribedAgentics != nil,
 			_q.withListeners != nil,
 			_q.withPermissionSet != nil,
+			_q.withListenerDelivery != nil,
 		}
 	)
 	if _q.withZone != nil || _q.withOwnerTeam != nil {
@@ -916,6 +953,12 @@ func (_q *ApplicationQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*
 	if query := _q.withPermissionSet; query != nil {
 		if err := _q.loadPermissionSet(ctx, query, nodes, nil,
 			func(n *Application, e *PermissionSet) { n.Edges.PermissionSet = e }); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withListenerDelivery; query != nil {
+		if err := _q.loadListenerDelivery(ctx, query, nodes, nil,
+			func(n *Application, e *ListenerDelivery) { n.Edges.ListenerDelivery = e }); err != nil {
 			return nil, err
 		}
 	}
@@ -1356,6 +1399,34 @@ func (_q *ApplicationQuery) loadPermissionSet(ctx context.Context, query *Permis
 		node, ok := nodeids[*fk]
 		if !ok {
 			return fmt.Errorf(`unexpected referenced foreign-key "application_permission_set" returned %v for node %v`, *fk, n.ID)
+		}
+		assign(node, n)
+	}
+	return nil
+}
+func (_q *ApplicationQuery) loadListenerDelivery(ctx context.Context, query *ListenerDeliveryQuery, nodes []*Application, init func(*Application), assign func(*Application, *ListenerDelivery)) error {
+	fks := make([]driver.Value, 0, len(nodes))
+	nodeids := make(map[int]*Application)
+	for i := range nodes {
+		fks = append(fks, nodes[i].ID)
+		nodeids[nodes[i].ID] = nodes[i]
+	}
+	query.withFKs = true
+	query.Where(predicate.ListenerDelivery(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(application.ListenerDeliveryColumn), fks...))
+	}))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		fk := n.application_listener_delivery
+		if fk == nil {
+			return fmt.Errorf(`foreign-key "application_listener_delivery" is nil for node %v`, n.ID)
+		}
+		node, ok := nodeids[*fk]
+		if !ok {
+			return fmt.Errorf(`unexpected referenced foreign-key "application_listener_delivery" returned %v for node %v`, *fk, n.ID)
 		}
 		assign(node, n)
 	}

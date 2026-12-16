@@ -1913,6 +1913,10 @@ type Application implements Node {
     where: AgenticSubscriptionWhereInput
   ): AgenticSubscriptionConnection!
   permissionSet: PermissionSet
+  """
+  Spectre delivery settings shared by all Listeners of this application. Null when the application is not a Spectre listener application.
+  """
+  listenerDelivery: ListenerDelivery
 }
 """
 A connection to a list of items.
@@ -4582,6 +4586,25 @@ type ListenerConnection {
   Identifies the total count of items in the connection.
   """
   totalCount: Int!
+}
+type ListenerDelivery implements Node {
+  id: ID!
+  deliveryType: ListenerDeliveryType!
+  """
+  Set when deliveryType is CALLBACK.
+  """
+  callbackURL: String
+  """
+  Set when deliveryType is SERVER_SENT_EVENT, once Spectre has provisioned it.
+  """
+  sseURL: String
+}
+"""
+ListenerDeliveryType is enum for the field delivery_type
+"""
+enum ListenerDeliveryType @goModel(model: "github.com/telekom/controlplane/controlplane-api/ent/listenerdelivery.DeliveryType") {
+  CALLBACK
+  SERVER_SENT_EVENT
 }
 """
 An edge in a connection.

@@ -60,7 +60,7 @@ func (h *SpectreApplicationHandler) CreateOrUpdate(ctx context.Context, obj *spe
 
 	// Step 2.5: Validate CallbackURL when callback delivery is configured.
 	gatewayCallbackURL := eventConfig.Status.CallbackURL
-	if obj.Spec.DeliveryType == "callback" && gatewayCallbackURL == "" {
+	if obj.Spec.DeliveryType == spectrev1.DeliveryTypeCallback && gatewayCallbackURL == "" {
 		return ctrlerrors.BlockedErrorf("EventConfig %q has no CallbackURL in status — required for callback delivery", eventConfig.Name)
 	}
 
@@ -81,7 +81,7 @@ func (h *SpectreApplicationHandler) CreateOrUpdate(ctx context.Context, obj *spe
 	logger.Info("Ensured Subscriber", "subscriber", subscriber.Name)
 
 	// Step 5: If SSE delivery, reconcile SSE Routes (primary + optional proxy).
-	if obj.Spec.DeliveryType == "server_sent_event" {
+	if obj.Spec.DeliveryType == spectrev1.DeliveryTypeServerSentEvent {
 		if err := h.reconcileSSERoutes(ctx, obj, zone, eventConfig, subscriber, appId); err != nil {
 			return errors.Wrap(err, "failed to reconcile SSE Routes")
 		}
@@ -137,7 +137,7 @@ func (h *SpectreApplicationHandler) CreateOrUpdate(ctx context.Context, obj *spe
 		obj.SetCondition(condition.NewProcessingCondition(condition.ReasonSubResourceNotReady, err.Error()))
 		return nil
 	}
-	if obj.Spec.DeliveryType == "server_sent_event" {
+	if obj.Spec.DeliveryType == spectrev1.DeliveryTypeServerSentEvent {
 		if err := ensureSSEReady(ctx, obj, zone, subscriber); err != nil {
 			obj.SetCondition(condition.NewNotReadyCondition(condition.ReasonSubResourceNotReady, err.Error()))
 			obj.SetCondition(condition.NewProcessingCondition(condition.ReasonSubResourceNotReady, err.Error()))

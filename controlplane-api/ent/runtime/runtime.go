@@ -26,6 +26,7 @@ import (
 	"github.com/telekom/controlplane/controlplane-api/ent/filetype"
 	"github.com/telekom/controlplane/controlplane-api/ent/group"
 	"github.com/telekom/controlplane/controlplane-api/ent/listener"
+	"github.com/telekom/controlplane/controlplane-api/ent/listenerdelivery"
 	"github.com/telekom/controlplane/controlplane-api/ent/mcpserver"
 	"github.com/telekom/controlplane/controlplane-api/ent/member"
 	"github.com/telekom/controlplane/controlplane-api/ent/permissionset"
@@ -808,6 +809,26 @@ func init() {
 	listenerDescProviderTeamName := listenerFields[6].Descriptor()
 	// listener.ProviderTeamNameValidator is a validator for the "provider_team_name" field. It is called by the builders before save.
 	listener.ProviderTeamNameValidator = listenerDescProviderTeamName.Validators[0].(func(string) error)
+	listenerdeliveryMixin := schema.ListenerDelivery{}.Mixin()
+	listenerdelivery.Policy = privacy.NewPolicies(listenerdeliveryMixin[0], schema.ListenerDelivery{})
+	listenerdelivery.Hooks[0] = func(next ent.Mutator) ent.Mutator {
+		return ent.MutateFunc(func(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+			if err := listenerdelivery.Policy.EvalMutation(ctx, m); err != nil {
+				return nil, err
+			}
+			return next.Mutate(ctx, m)
+		})
+	}
+	listenerdeliveryFields := schema.ListenerDelivery{}.Fields()
+	_ = listenerdeliveryFields
+	// listenerdeliveryDescNamespace is the schema descriptor for namespace field.
+	listenerdeliveryDescNamespace := listenerdeliveryFields[0].Descriptor()
+	// listenerdelivery.NamespaceValidator is a validator for the "namespace" field. It is called by the builders before save.
+	listenerdelivery.NamespaceValidator = listenerdeliveryDescNamespace.Validators[0].(func(string) error)
+	// listenerdeliveryDescName is the schema descriptor for name field.
+	listenerdeliveryDescName := listenerdeliveryFields[1].Descriptor()
+	// listenerdelivery.NameValidator is a validator for the "name" field. It is called by the builders before save.
+	listenerdelivery.NameValidator = listenerdeliveryDescName.Validators[0].(func(string) error)
 	mcpserverMixin := schema.McpServer{}.Mixin()
 	mcpserver.Policy = privacy.NewPolicies(mcpserverMixin[0], schema.McpServer{})
 	mcpserver.Hooks[0] = func(next ent.Mutator) ent.Mutator {

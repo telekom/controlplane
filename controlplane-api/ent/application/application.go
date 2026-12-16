@@ -81,6 +81,8 @@ const (
 	EdgeListeners = "listeners"
 	// EdgePermissionSet holds the string denoting the permission_set edge name in mutations.
 	EdgePermissionSet = "permission_set"
+	// EdgeListenerDelivery holds the string denoting the listener_delivery edge name in mutations.
+	EdgeListenerDelivery = "listener_delivery"
 	// Table holds the table name of the application in the database.
 	Table = "applications"
 	// ZoneTable is the table that holds the zone relation/edge.
@@ -167,6 +169,13 @@ const (
 	PermissionSetInverseTable = "permission_sets"
 	// PermissionSetColumn is the table column denoting the permission_set relation/edge.
 	PermissionSetColumn = "application_permission_set"
+	// ListenerDeliveryTable is the table that holds the listener_delivery relation/edge.
+	ListenerDeliveryTable = "listener_deliveries"
+	// ListenerDeliveryInverseTable is the table name for the ListenerDelivery entity.
+	// It exists in this package in order to avoid circular dependency with the "listenerdelivery" package.
+	ListenerDeliveryInverseTable = "listener_deliveries"
+	// ListenerDeliveryColumn is the table column denoting the listener_delivery relation/edge.
+	ListenerDeliveryColumn = "application_listener_delivery"
 )
 
 // Columns holds all SQL columns for application fields.
@@ -530,6 +539,13 @@ func ByPermissionSetField(field string, opts ...sql.OrderTermOption) OrderOption
 		sqlgraph.OrderByNeighborTerms(s, newPermissionSetStep(), sql.OrderByField(field, opts...))
 	}
 }
+
+// ByListenerDeliveryField orders the results by listener_delivery field.
+func ByListenerDeliveryField(field string, opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newListenerDeliveryStep(), sql.OrderByField(field, opts...))
+	}
+}
 func newZoneStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
@@ -612,6 +628,13 @@ func newPermissionSetStep() *sqlgraph.Step {
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(PermissionSetInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.O2O, false, PermissionSetTable, PermissionSetColumn),
+	)
+}
+func newListenerDeliveryStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(ListenerDeliveryInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2O, false, ListenerDeliveryTable, ListenerDeliveryColumn),
 	)
 }
 

@@ -26,3 +26,10 @@ func IsFKViolation(err error, constraint string) bool {
 	}
 	return false
 }
+
+// IsUniqueViolation reports whether err (or any error in its chain) is a
+// PostgreSQL unique constraint violation (SQLSTATE 23505).
+func IsUniqueViolation(err error) bool {
+	var pgErr *pgconn.PgError
+	return errors.As(err, &pgErr) && pgErr.Code == "23505"
+}

@@ -19,8 +19,10 @@ import (
 	applicationv1 "github.com/telekom/controlplane/application/api/v1"
 	cclient "github.com/telekom/controlplane/common/pkg/client"
 	fakeclient "github.com/telekom/controlplane/common/pkg/client/fake"
+	"github.com/telekom/controlplane/common/pkg/config"
 	"github.com/telekom/controlplane/common/pkg/types"
 	"github.com/telekom/controlplane/common/pkg/util/contextutil"
+	"github.com/telekom/controlplane/common/pkg/util/labelutil"
 	roverv1 "github.com/telekom/controlplane/rover/api/v1"
 	"github.com/telekom/controlplane/rover/internal/handler/rover/spectre"
 	spectrev1 "github.com/telekom/controlplane/spectre/api/v1"
@@ -178,7 +180,9 @@ var _ = Describe("HandleListeners", func() {
 		Expect(capturedApp.Spec.Application.Kind).To(Equal("Application"))
 		Expect(capturedApp.Spec.Application.APIVersion).To(Equal("application.cp.ei.telekom.de/v1"))
 		Expect(capturedApp.Spec.Application.Name).To(Equal("my-app"))
-		Expect(capturedApp.Spec.DeliveryType).To(Equal("server_sent_event"))
+		Expect(capturedApp.Spec.DeliveryType).To(Equal(spectrev1.DeliveryTypeServerSentEvent))
+		Expect(capturedApp.Labels).To(HaveKeyWithValue(config.BuildLabelKey("application"), labelutil.NormalizeLabelValue(owner.Name)))
+		Expect(capturedApp.Labels).To(HaveKeyWithValue(config.BuildLabelKey("zone"), labelutil.NormalizeLabelValue(owner.Spec.Zone)))
 		Expect(capturedApp.Spec.Callback).To(BeEmpty())
 
 		// Verify Listener
@@ -740,7 +744,7 @@ var _ = Describe("HandleListeners", func() {
 		err := spectre.HandleListeners(ctx, fakeClient, owner)
 
 		Expect(err).ToNot(HaveOccurred())
-		Expect(capturedApp.Spec.DeliveryType).To(Equal("callback"))
+		Expect(capturedApp.Spec.DeliveryType).To(Equal(spectrev1.DeliveryTypeCallback))
 		Expect(capturedApp.Spec.Callback).To(Equal("https://my-listener.example.com/events"))
 	})
 
@@ -776,7 +780,7 @@ var _ = Describe("HandleListeners", func() {
 		err := spectre.HandleListeners(ctx, fakeClient, owner)
 
 		Expect(err).ToNot(HaveOccurred())
-		Expect(capturedApp.Spec.DeliveryType).To(Equal("server_sent_event"))
+		Expect(capturedApp.Spec.DeliveryType).To(Equal(spectrev1.DeliveryTypeServerSentEvent))
 		Expect(capturedApp.Spec.Callback).To(BeEmpty())
 	})
 

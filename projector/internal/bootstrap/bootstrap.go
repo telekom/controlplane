@@ -63,6 +63,7 @@ import (
 	"github.com/telekom/controlplane/projector/internal/domain/filetype"
 	"github.com/telekom/controlplane/projector/internal/domain/group"
 	"github.com/telekom/controlplane/projector/internal/domain/listener"
+	"github.com/telekom/controlplane/projector/internal/domain/listenerdelivery"
 	"github.com/telekom/controlplane/projector/internal/domain/mcpserver"
 	"github.com/telekom/controlplane/projector/internal/domain/permissionset"
 	"github.com/telekom/controlplane/projector/internal/domain/shared"
@@ -98,7 +99,7 @@ func registerSchemesAndModules(scheme *runtime.Scheme, baseModules []module.Modu
 	result := slices.Clone(baseModules)
 	if cconfig.FeatureSpectre.IsEnabled() {
 		_ = spectrev1.AddToScheme(scheme)
-		result = append(result, listener.Module)
+		result = append(result, listener.Module, listenerdelivery.Module)
 	}
 
 	if cconfig.FeaturePubSub.IsEnabled() {
