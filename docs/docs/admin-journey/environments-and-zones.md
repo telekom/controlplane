@@ -489,6 +489,10 @@ spec:
         path: /team/api/v1
         url: https://my-team-api.internal.example.com/api/v1
         type: TeamAPI
+      - name: health-proxy
+        path: /health
+        url: https://health-service.internal.example.com/
+        type: Proxy
       - name: irix
         path: /auth/realms/env-a
         url: http://irix.internal.example.com:80/auth/realms/env-a
