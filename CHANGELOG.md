@@ -1,3 +1,15 @@
+# [0.57.0](https://github.com/telekom/controlplane/compare/v0.56.0...v0.57.0) (2026-12-16)
+
+
+### Bug Fixes
+
+* **event:** trust the normal issuer on outbound Voyager proxy routes ([#945](https://github.com/telekom/controlplane/issues/945)) ([a569635](https://github.com/telekom/controlplane/commit/a56963532f76dca0da64f5e4146350faae2c4417))
+
+
+### Features
+
+* **identity:** add migration mode for Keycloak takeover ([#920](https://github.com/telekom/controlplane/issues/920)) ([a06714e](https://github.com/telekom/controlplane/commit/a06714eb63fa71964548a70b7654acd605de5ccb))
+
 # [0.56.0](https://github.com/telekom/controlplane/compare/v0.55.0...v0.56.0) (2026-12-14)
 
 
