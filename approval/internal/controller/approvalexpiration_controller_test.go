@@ -219,6 +219,46 @@ var _ = Describe("ApprovalExpiration Controller", Ordered, func() {
 			g.Expect(expiration.Spec.Expiration.Time).To(Equal(recreatedExpiration.Time))
 		}, timeout, interval).Should(Succeed())
 	})
+
+	It("restarts the clock when an expired approval is granted again", func() {
+		Eventually(func(g Gomega) {
+			expiration := &approvalv1.ApprovalExpiration{}
+			g.Expect(k8sClient.Get(ctx, approvalExpirationName, expiration)).To(Succeed())
+			expiration.Spec.Expiration = metav1.NewTime(time.Now().Add(-time.Minute))
+			g.Expect(k8sClient.Update(ctx, expiration)).To(Succeed())
+		}, timeout, interval).Should(Succeed())
+		Eventually(func(g Gomega) {
+			approval := &approvalv1.Approval{}
+			g.Expect(k8sClient.Get(ctx, namespacedName, approval)).To(Succeed())
+			g.Expect(approval.Status.LastState).To(Equal(approvalv1.ApprovalStateExpired))
+		}, timeout, interval).Should(Succeed())
+
+		Eventually(func(g Gomega) {
+			approval := &approvalv1.Approval{}
+			g.Expect(k8sClient.Get(ctx, namespacedName, approval)).To(Succeed())
+			approval.Spec.State = approvalv1.ApprovalStateGranted
+			approval.Spec.Decisions = append(approval.Spec.Decisions, approvalv1.Decision{
+				Name:           "Erin Decider",
+				Email:          "erin@example.com",
+				Comment:        "Granting access after expiry",
+				ResultingState: approvalv1.ApprovalStateGranted,
+			})
+			g.Expect(k8sClient.Update(ctx, approval)).To(Succeed())
+		}, timeout, interval).Should(Succeed())
+
+		renewedAfter := time.Now().Add(12*30*24*time.Hour - time.Minute)
+		Eventually(func(g Gomega) {
+			updated := &approvalv1.Approval{}
+			g.Expect(k8sClient.Get(ctx, namespacedName, updated)).To(Succeed())
+			g.Expect(updated.Status.LastState).To(Equal(approvalv1.ApprovalStateGranted))
+			g.Expect(updated.Status.ExpiresAt).NotTo(BeNil())
+
+			expiration := &approvalv1.ApprovalExpiration{}
+			g.Expect(k8sClient.Get(ctx, approvalExpirationName, expiration)).To(Succeed())
+			g.Expect(expiration.Spec.Expiration.Time).To(BeTemporally(">", renewedAfter))
+			g.Expect(updated.Status.ExpiresAt.Time).To(Equal(expiration.Spec.Expiration.Time))
+		}, timeout, interval).Should(Succeed())
+	})
 })
 
 var _ = Describe("ApprovalBuilder on an expired Approval", func() {

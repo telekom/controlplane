@@ -12,6 +12,7 @@ import (
 	"k8s.io/apimachinery/pkg/api/meta"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/types"
+	"sigs.k8s.io/controller-runtime/pkg/event"
 
 	approvalv1 "github.com/telekom/controlplane/approval/api/v1"
 	"github.com/telekom/controlplane/common/pkg/condition"
@@ -245,3 +246,21 @@ func ExpectJSONEqual(actualJSON, expectedJSON []byte) {
 	Expect(json.Unmarshal(expectedJSON, &expected)).To(Succeed())
 	Expect(actual).To(Equal(expected))
 }
+
+var _ = Describe("Approval watch on its ApprovalExpiration", func() {
+	expiration := func(generation int64, finalizers ...string) *approvalv1.ApprovalExpiration {
+		return &approvalv1.ApprovalExpiration{ObjectMeta: metav1.ObjectMeta{Generation: generation, Finalizers: finalizers}}
+	}
+
+	It("ignores the expiration's creation, finalizer and status", func() {
+		Expect(expirationSpecChanged.Create(event.CreateEvent{Object: expiration(1)})).To(BeFalse())
+		Expect(expirationSpecChanged.Update(event.UpdateEvent{
+			ObjectOld: expiration(1), ObjectNew: expiration(1, config.FinalizerName),
+		})).To(BeFalse())
+	})
+
+	It("requeues the Approval when the expiration's spec changes or it is deleted", func() {
+		Expect(expirationSpecChanged.Update(event.UpdateEvent{ObjectOld: expiration(1), ObjectNew: expiration(2)})).To(BeTrue())
+		Expect(expirationSpecChanged.Delete(event.DeleteEvent{Object: expiration(1)})).To(BeTrue())
+	})
+})

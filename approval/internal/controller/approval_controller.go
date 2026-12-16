@@ -13,6 +13,8 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/builder"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/controller"
+	"sigs.k8s.io/controller-runtime/pkg/event"
+	"sigs.k8s.io/controller-runtime/pkg/predicate"
 
 	approvalv1 "github.com/telekom/controlplane/approval/api/v1"
 	"github.com/telekom/controlplane/approval/internal/config"
@@ -50,10 +52,20 @@ func (r *ApprovalReconciler) SetupWithManager(mgr ctrl.Manager) error {
 
 	return ctrl.NewControllerManagedBy(mgr).
 		For(&approvalv1.Approval{}, builder.WithPredicates(cc.Count("approval", cc.RoleFor))).
-		Owns(&approvalv1.ApprovalExpiration{}, builder.WithPredicates(cc.Count("approval", cc.RoleOwns))).
+		Owns(&approvalv1.ApprovalExpiration{}, builder.WithPredicates(cc.Count("approval", cc.RoleOwns, expirationSpecChanged))).
 		WithOptions(controller.Options{
 			MaxConcurrentReconciles: cconfig.MaxConcurrentReconciles,
 			RateLimiter:             cc.NewRateLimiter(),
 		}).
 		Complete(r)
 }
+
+// expirationSpecChanged ignores the creation of an ApprovalExpiration and updates that leave
+// its spec unchanged. The Approval controller creates the expiration itself, and the expiration
+// controller then adds its finalizer and status. Those events would requeue the Approval before
+// the cache holds its own status update, so the requeued reconcile fails with a conflict.
+// GenerationChangedPredicate alone passes every create, so creates are dropped explicitly.
+var expirationSpecChanged = predicate.And(
+	predicate.GenerationChangedPredicate{},
+	predicate.Funcs{CreateFunc: func(event.CreateEvent) bool { return false }},
+)
