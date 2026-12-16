@@ -1,3 +1,10 @@
+# [0.58.0](https://github.com/telekom/controlplane/compare/v0.57.0...v0.58.0) (2026-12-16)
+
+
+### Features
+
+* **controlplane-api:** expose listener delivery settings on Application ([#939](https://github.com/telekom/controlplane/issues/939)) ([a39fdb7](https://github.com/telekom/controlplane/commit/a39fdb7967ee4da756868df9bc43d2506b199137))
+
 # [0.57.0](https://github.com/telekom/controlplane/compare/v0.56.0...v0.57.0) (2026-12-16)
 
 
