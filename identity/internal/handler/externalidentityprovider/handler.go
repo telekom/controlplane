@@ -23,6 +23,8 @@ type HandlerExternalIdentityProvider struct {
 var _ handler.Handler[*identityv1.ExternalIdentityProvider] = &HandlerExternalIdentityProvider{}
 
 func (h *HandlerExternalIdentityProvider) CreateOrUpdate(ctx context.Context, idp *identityv1.ExternalIdentityProvider) error {
+	// With admission disabled the label can change between the reconciler's
+	// initial check and the shared controller's read.
 	if idp.Namespace != contextutil.EnvFromContextOrDie(ctx) {
 		return ctrlerrors.BlockedErrorf("the environment label must match the provider's namespace")
 	}

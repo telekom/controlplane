@@ -132,22 +132,28 @@ var _ = Describe("ExternalIdentityProvider", func() {
 		Expect(meta.IsStatusConditionTrue(idp.GetConditions(), condition.ConditionTypeReady)).To(BeFalse())
 	})
 
-	It("blocks an already persisted registration that overlaps a ready provider", func() {
+	It("blocks both overlapping providers when both are stored before registration", func() {
+		idp.Labels = map[string]string{preAdmissionLabel: "true"}
 		other := idp.DeepCopy()
 		other.Name = "partner-b"
-		other.Labels[preAdmissionLabel] = "true"
 		createProvider()
-		expectReady()
 		Expect(k8sClient.Create(ctx, other)).To(Succeed())
 		cleanupProvider(other)
-		Eventually(func(g Gomega) {
-			g.Expect(k8sClient.Get(ctx, client.ObjectKeyFromObject(other), other)).To(Succeed())
-			ready := meta.FindStatusCondition(other.GetConditions(), condition.ConditionTypeReady)
-			g.Expect(ready).NotTo(BeNil())
-			g.Expect(ready.Status).To(Equal(metav1.ConditionFalse))
-			g.Expect(ready.Reason).To(Equal(condition.ReasonBlocked))
-			g.Expect(ready.Message).To(ContainSubstring(idp.Name))
-		}, timeout, interval).Should(Succeed())
+		for _, p := range []*identityv1.ExternalIdentityProvider{idp, other} {
+			before := p.DeepCopy()
+			p.Labels = map[string]string{config.EnvironmentLabelKey: testNamespace}
+			Expect(k8sClient.Patch(ctx, p, client.MergeFrom(before))).To(Succeed())
+		}
+		for p, owner := range map[*identityv1.ExternalIdentityProvider]string{idp: other.Name, other: idp.Name} {
+			Eventually(func(g Gomega) {
+				g.Expect(k8sClient.Get(ctx, client.ObjectKeyFromObject(p), p)).To(Succeed())
+				ready := meta.FindStatusCondition(p.GetConditions(), condition.ConditionTypeReady)
+				g.Expect(ready).NotTo(BeNil())
+				g.Expect(ready.Status).To(Equal(metav1.ConditionFalse))
+				g.Expect(ready.Reason).To(Equal(condition.ReasonBlocked))
+				g.Expect(ready.Message).To(ContainSubstring(owner))
+			}, timeout, interval).Should(Succeed())
+		}
 	})
 
 	It("reserves an issuer until the old registration has finished deleting", func() {
@@ -234,17 +240,45 @@ var _ = Describe("ExternalIdentityProvider", func() {
 		}, timeout, interval).Should(Succeed())
 	})
 
-	It("keeps issuers reserved in the original namespace when the environment label changes", func() {
-		other := idp.DeepCopy()
-		other.Name = "partner-b"
+	DescribeTable("rejects an invalid environment label at creation and update", func(env string) {
+		invalid := idp.DeepCopy()
+		if env == "" {
+			delete(invalid.Labels, config.EnvironmentLabelKey)
+		} else {
+			invalid.Labels[config.EnvironmentLabelKey] = env
+		}
+		err := k8sClient.Create(ctx, invalid, client.DryRunAll)
+		Expect(apierrors.IsInvalid(err)).To(BeTrue(), "expected invalid create, got %v", err)
+		Expect(err).To(MatchError(ContainSubstring(config.EnvironmentLabelKey)))
 		createProvider()
 		expectReady()
-		idp.Labels[config.EnvironmentLabelKey] = "other"
+		idp.Labels = invalid.Labels
+		err = k8sClient.Update(ctx, idp)
+		Expect(apierrors.IsInvalid(err)).To(BeTrue(), "expected invalid update, got %v", err)
+		Expect(err).To(MatchError(ContainSubstring(config.EnvironmentLabelKey)))
+	},
+		Entry("missing", ""),
+		Entry("mismatched", "other"),
+	)
+
+	It("finishes deletion after losing the label and reserves the issuer until deletion completes", func() {
+		other := idp.DeepCopy()
+		other.Name = "partner-b"
+		idp.Labels[preAdmissionLabel] = "true"
+		createProvider()
+		expectReady()
+		Expect(idp.Finalizers).To(ContainElement(config.FinalizerName))
+		delete(idp.Labels, config.EnvironmentLabelKey)
 		Expect(k8sClient.Update(ctx, idp)).To(Succeed())
 		Expect(k8sClient.Create(ctx, other, client.DryRunAll)).To(MatchError(ContainSubstring(idp.Name)))
+		Expect(k8sClient.Delete(ctx, idp)).To(Succeed())
+		Eventually(func() error {
+			return k8sClient.Create(ctx, other.DeepCopy(), client.DryRunAll)
+		}, timeout, interval).Should(Succeed())
 	})
 
-	DescribeTable("blocks a provider until its environment label is corrected", func(remove bool) {
+	DescribeTable("blocks a stored provider until its environment label is corrected", func(remove bool) {
+		idp.Labels[preAdmissionLabel] = "true"
 		if !remove {
 			idp.Labels[config.EnvironmentLabelKey] = "other"
 		}

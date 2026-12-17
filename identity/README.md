@@ -80,7 +80,9 @@ This CRD registers an external inbound identity provider in the environment name
 </summary>
 
 - The [registration](./config/samples/identity_v1_externalidentityprovider.yaml) records issuer URLs and the claim that identifies the client.
-- The validating webhook rejects issuer URLs already registered in the environment. The default installation uses cert-manager and the `controlplane-issuer` Issuer for its serving certificate.
+- On create and update, the validating webhook requires the `cp.ei.telekom.de/environment` label to match the namespace. On create, it also rejects issuer URLs already registered in that namespace.
+- The default installation uses cert-manager and the `controlplane-issuer` Issuer for the webhook's serving certificate.
+- Before enabling `config/network-policy`, check how your network plugin identifies the API server. The [webhook policy](./config/network-policy/allow-webhook-traffic.yaml) allows TCP port 9443 from pods labeled `component: kube-apiserver` in `kube-system`. If the plugin sees node or external control plane addresses instead, set the ingress source to the API server's source ranges in your overlay.
 - If your outer Kustomize overlay changes the namespace or adds a name prefix or suffix, copy [webhook-replacements.yaml](./config/default/webhook-replacements.yaml) into that overlay. Add `- path: webhook-replacements.yaml` under its `replacements` key. This updates the Identity certificate DNS names and CA injection annotation after Kustomize applies the final names.
 - For local development without a webhook certificate, run `ENABLE_WEBHOOKS=false make run` against a cluster with only the CRDs installed. The controller still checks for conflicts before reporting Ready.
 - Ready indicates that the operator processed the registration without contacting the external provider.

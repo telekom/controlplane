@@ -44,9 +44,12 @@ Create the Kubernetes namespace before applying the Environment resource, or use
 
 Register each provider once per environment. Start with the
 [ExternalIdentityProvider example](https://github.com/telekom/controlplane/blob/main/identity/config/samples/identity_v1_externalidentityprovider.yaml).
-Replace both occurrences of `dev` with your environment name. If the environment
-label differs from the namespace, the provider stays blocked until you correct
-the label. Choose a provider name of at most 63 characters for subscriptions
+Replace both occurrences of `dev` with your environment name. When you create
+or update a provider, the `cp.ei.telekom.de/environment` label must match the
+namespace. The Control Plane rejects missing or mismatched labels. If an existing
+registration is blocked for this reason, correct the label to resume processing.
+
+Choose a provider name of at most 63 characters for subscriptions
 and a display name of 1 to 128 characters.
 
 List 1 to 8 issuer URLs exactly as they appear in the token's `iss` claim.

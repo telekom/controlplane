@@ -17,7 +17,6 @@ import (
 	"time"
 
 	admissionv1 "k8s.io/api/admissionregistration/v1"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/util/yaml"
 	"k8s.io/client-go/kubernetes/scheme"
 	"k8s.io/client-go/rest"
@@ -96,12 +95,13 @@ var _ = BeforeSuite(func() {
 	Expect(err).NotTo(HaveOccurred())
 	validating := &admissionv1.ValidatingWebhookConfiguration{}
 	Expect(yaml.Unmarshal(manifest, validating)).To(Succeed())
-	// Model registrations persisted before admission was enabled. The controller
-	// must detect collisions even when the webhook did not see either create.
+	// Seed registrations that predate admission, but always validate finalizer
+	// updates on terminating objects with the installed webhook.
 	Expect(validating.Webhooks).To(HaveLen(1))
-	validating.Webhooks[0].ObjectSelector = &metav1.LabelSelector{
-		MatchExpressions: []metav1.LabelSelectorRequirement{{Key: preAdmissionLabel, Operator: metav1.LabelSelectorOpDoesNotExist}},
-	}
+	validating.Webhooks[0].MatchConditions = []admissionv1.MatchCondition{{
+		Name:       "validate-current-registrations",
+		Expression: fmt.Sprintf("has(object.metadata.deletionTimestamp) || !has(object.metadata.labels) || !('%s' in object.metadata.labels)", preAdmissionLabel),
+	}}
 	testEnv = &envtest.Environment{
 		CRDDirectoryPaths:     []string{filepath.Join("..", "..", "config", "crd", "bases")},
 		ErrorIfCRDPathMissing: true,

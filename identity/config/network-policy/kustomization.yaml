@@ -4,3 +4,4 @@
 
 resources:
 - allow-metrics-traffic.yaml
+- allow-webhook-traffic.yaml

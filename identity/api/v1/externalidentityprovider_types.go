@@ -80,8 +80,7 @@ func (p *ExternalIdentityProvider) GetConditions() []metav1.Condition {
 func (p *ExternalIdentityProvider) SetCondition(c metav1.Condition) bool {
 	c.ObservedGeneration = p.Generation
 	changed := meta.SetStatusCondition(&p.Status.Conditions, c)
-	// The shared controller blocks processing before calling the handler when
-	// the environment label is missing. A blocked registration cannot be ready.
+	// Environment checks can block processing before the handler runs.
 	if c.Type == condition.ConditionTypeProcessing && c.Status == metav1.ConditionFalse && c.Reason == condition.ReasonBlocked {
 		ready := condition.NewNotReadyCondition(condition.ReasonBlocked, c.Message)
 		ready.ObservedGeneration = p.Generation

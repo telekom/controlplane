@@ -19,9 +19,14 @@ and contains no admin credentials. The operator reports `Ready=True` when it
 processes the definition in the matching environment namespace. It makes no
 calls to the external provider and does not check issuer availability.
 
-The Identity webhook checks exact issuer URLs on creation. A provider reserves
-its URLs in the environment namespace until deletion completes, even if its
-environment label changes. The operator checks again against the API server
+The Identity webhook requires the environment label to match the namespace on
+creation and update. The operator also blocks invalid registrations stored
+without admission checks. During deletion it restores a missing or mismatched
+label from the namespace so the finalizer update passes admission.
+
+The webhook checks exact issuer URLs on creation. A provider reserves its URLs
+in the environment namespace until deletion completes, regardless of its label.
+The operator checks again against the API server
 before reporting readiness because concurrent requests can both pass admission
 before either registration is stored. If both registrations
 are stored, they cannot both become ready. Remove the duplicate so the remaining
