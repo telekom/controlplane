@@ -15,6 +15,7 @@ import (
 	"k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/api/meta"
 	"k8s.io/apimachinery/pkg/runtime/schema"
+	"k8s.io/client-go/tools/events"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/webhook/admission"
 
@@ -36,6 +37,29 @@ func wrapCommunicationError(err error, purposeOfCommunication string) error {
 func isRotationInProgress(app *applicationv1.Application) bool {
 	cond := meta.FindStatusCondition(app.Status.Conditions, secret.SecretRotationConditionType)
 	return cond != nil && cond.Reason == secret.SecretRotationReasonInProgress
+}
+
+func validateRotationRequest(app *applicationv1.Application, operation admissionv1.Operation, eventRecorder events.EventRecorder) (bool, error) {
+	isRotation := strings.EqualFold(app.Spec.Secret, secret.KeywordRotate) && operation != admissionv1.Create
+	if !isRotation {
+		return false, nil
+	}
+
+	if !app.Spec.NeedsClient {
+		eventRecorder.Eventf(app, nil, "Warning", "SecretRotationBlocked", "BlockRotation", "application does not need a client (spec.needsClient=false), blocking secret rotation request")
+		return true, newRotationUnsupportedError(app.GetName())
+	}
+
+	if isRotationInProgress(app) {
+		eventRecorder.Eventf(app, nil, "Warning", "SecretRotationBlocked", "BlockRotation", "a secret rotation is already in progress, blocking new rotation request")
+		return true, errors.NewForbidden(
+			schema.GroupResource{Group: "application.cp.ei.telekom.de", Resource: "applications"},
+			app.GetName(),
+			fmt.Errorf("a secret rotation is already in progress, please wait for it to complete"),
+		)
+	}
+
+	return true, nil
 }
 
 // resolveRotationOpts checks whether the rotation should be graceful (zone has SecretRotation feature enabled)
@@ -74,18 +98,42 @@ func resolveRotationOpts(ctx context.Context, app *applicationv1.Application, re
 	}, true, nil
 }
 
+func applyGracefulRotation(app *applicationv1.Application, availableSecrets map[string]string) error {
+	rotatedSecretRef, ok := secret.FindSecretId(availableSecrets, secret.RotatedClientSecret)
+	if !ok {
+		return wrapCommunicationError(fmt.Errorf("rotated client secret ref not found in available secrets from secret-manager"), "searching for rotated client secret ref")
+	}
+	app.Spec.RotatedSecret = rotatedSecretRef
+
+	annotations := app.GetAnnotations()
+	if annotations == nil {
+		annotations = make(map[string]string)
+	}
+	annotations[secret.AnnotationGracefulRotation] = "true"
+	app.SetAnnotations(annotations)
+	return nil
+}
+
 // MutateSecret intercepts Application secret values and replaces them with
 // secret-manager references. If the secret is already a reference, this is a no-op.
 // If the secret is "rotate" or empty, a new secret is generated.
 // On rotation, the current secret is preserved as rotatedClientSecret in the secret-manager
 // and a new clientSecret is generated.
 func MutateSecret(ctx context.Context, env string, app *applicationv1.Application, reader client.Reader) error {
-	log := logr.FromContextOrDiscard(ctx)
-	eventRecorder := contextutil.EventRecorderFromContextOrDiscard(ctx)
-
 	req, err := admission.RequestFromContext(ctx)
 	if err != nil {
 		return errors.NewInternalError(fmt.Errorf("failed to get admission request from context: %w", err))
+	}
+
+	dryRun := req.DryRun != nil && *req.DryRun
+	log := logr.FromContextOrDiscard(ctx)
+	eventRecorder := contextutil.EventRecorderFromContextOrDiscard(ctx)
+	if dryRun {
+		eventRecorder = &contextutil.NoopRecorder{}
+	}
+
+	if !dryRun && app.Spec.Secret == secretsapi.ToRef("dry-run") {
+		app.Spec.Secret = ""
 	}
 
 	if secretsapi.IsRef(app.Spec.Secret) {
@@ -94,27 +142,18 @@ func MutateSecret(ctx context.Context, env string, app *applicationv1.Applicatio
 		return nil
 	}
 
-	// Determine if this is a rotation request. This is called from an admission webhook, so the
-	// admission request operation is available: a rotate keyword on anything other than Create is
-	// treated as a rotation request, while Create is the initial secret creation.
-	isRotation := strings.EqualFold(app.Spec.Secret, secret.KeywordRotate) && req.Operation != admissionv1.Create
-
-	// Guard: deny rotation if the application has no identity client
-	if isRotation && !app.Spec.NeedsClient {
-		eventRecorder.Eventf(app, nil, "Warning", "SecretRotationBlocked", "BlockRotation", "application does not need a client (spec.needsClient=false), blocking secret rotation request")
-
-		return newRotationUnsupportedError(app.GetName())
+	// A rotate keyword on non-CREATE operations is treated as a rotation request.
+	isRotation, err := validateRotationRequest(app, req.Operation, eventRecorder)
+	if err != nil {
+		return err
 	}
 
-	// Guard: deny rotation if one is already in progress
-	if isRotation && isRotationInProgress(app) {
-		eventRecorder.Eventf(app, nil, "Warning", "SecretRotationBlocked", "BlockRotation", "a secret rotation is already in progress, blocking new rotation request")
-
-		return errors.NewForbidden(
-			schema.GroupResource{Group: "application.cp.ei.telekom.de", Resource: "applications"},
-			app.GetName(),
-			fmt.Errorf("a secret rotation is already in progress, please wait for it to complete"),
-		)
+	if dryRun {
+		if app.Spec.Secret == "" {
+			// This reference is only a schema-valid preview, not an onboarded secret.
+			app.Spec.Secret = secretsapi.ToRef("dry-run")
+		}
+		return nil
 	}
 
 	eventRecorder.Eventf(app, nil, "Normal", "SecretMutationStarted", "StartMutation", "starting mutation of application secret")
@@ -165,18 +204,9 @@ func MutateSecret(ctx context.Context, env string, app *applicationv1.Applicatio
 	// On graceful rotation, also set the rotated secret ref.
 	// The handler will detect spec.rotatedSecret being set and manage the SecretRotation condition lifecycle.
 	if isGracefulRotation {
-		rotatedSecretRef, ok := secret.FindSecretId(availableSecrets, secret.RotatedClientSecret)
-		if !ok {
-			return wrapCommunicationError(fmt.Errorf("rotated client secret ref not found in available secrets from secret-manager"), "searching for rotated client secret ref")
+		if err := applyGracefulRotation(app, availableSecrets); err != nil {
+			return err
 		}
-		app.Spec.RotatedSecret = rotatedSecretRef
-
-		annotations := app.GetAnnotations()
-		if annotations == nil {
-			annotations = make(map[string]string)
-		}
-		annotations[secret.AnnotationGracefulRotation] = "true"
-		app.SetAnnotations(annotations)
 
 		log.Info("graceful secret rotation initiated",
 			"application", app.GetName(),

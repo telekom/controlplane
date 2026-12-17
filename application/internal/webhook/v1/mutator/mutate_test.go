@@ -30,6 +30,20 @@ import (
 	. "github.com/onsi/gomega"
 )
 
+func TestMutateSecretDryRun(t *testing.T) {
+	g := NewWithT(t)
+	dryRun := true
+	ctx := admission.NewContextWithRequest(context.Background(), admission.Request{AdmissionRequest: admissionv1.AdmissionRequest{Operation: admissionv1.Update, DryRun: &dryRun}})
+	app := &applicationv1.Application{Spec: applicationv1.ApplicationSpec{Secret: "rotate", NeedsClient: true}}
+
+	g.Expect(MutateSecret(ctx, "env", app, nil)).To(Succeed())
+	g.Expect(app.Spec.Secret).To(Equal("rotate"))
+	g.Expect(app.Spec.RotatedSecret).To(BeEmpty())
+
+	app.Spec.NeedsClient = false
+	g.Expect(apierrors.IsForbidden(MutateSecret(ctx, "env", app, nil))).To(BeTrue())
+}
+
 func TestMutateSecret(t *testing.T) {
 	RegisterTestingT(t)
 
@@ -259,6 +273,33 @@ func TestMutateSecret(t *testing.T) {
 				return m
 			},
 			expectedError:     false,
+			expectedNewSecret: true,
+		},
+		{
+			name: "Dry-run preview generates a new secret on update",
+			app: &applicationv1.Application{
+				Spec: applicationv1.ApplicationSpec{
+					Team:   "my-team",
+					Secret: "$<dry-run>",
+				},
+			},
+			env:       "dev",
+			reader:    newReader(),
+			operation: admissionv1.Update,
+			mock: func(t *testing.T) api.SecretManager {
+				m := fake.NewMockSecretManager(t)
+				m.EXPECT().
+					UpsertApplication(mock.Anything, "dev", "my-team", mock.Anything, mock.Anything).
+					Run(func(_ context.Context, _, _, _ string, opts ...api.OnboardingOption) {
+						options := &api.OnboardingOptions{}
+						for _, opt := range opts {
+							opt(options)
+						}
+						Expect(options.SecretValues).To(HaveKeyWithValue("clientSecret", And(Not(BeEmpty()), Not(Equal("$<dry-run>")))))
+					}).
+					Return(map[string]string{"clientSecret": "new-ref"}, nil)
+				return m
+			},
 			expectedNewSecret: true,
 		},
 		{
