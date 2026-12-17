@@ -6,8 +6,11 @@ package controller
 import (
 	"context"
 
+	"github.com/go-logr/logr"
+	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/client-go/tools/record"
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/builder"
 	"sigs.k8s.io/controller-runtime/pkg/client"
@@ -24,7 +27,8 @@ import (
 
 // ExternalIdentityProviderReconciler reconciles external provider registrations.
 type ExternalIdentityProviderReconciler struct {
-	client client.Client
+	client   client.Client
+	recorder record.EventRecorder
 	cc.Controller[*identityv1.ExternalIdentityProvider]
 }
 
@@ -52,6 +56,7 @@ func (r *ExternalIdentityProviderReconciler) Reconcile(ctx context.Context, req 
 }
 
 func (r *ExternalIdentityProviderReconciler) reconcileInvalidEnvironment(ctx context.Context, provider *identityv1.ExternalIdentityProvider) error {
+	log := logr.FromContextOrDiscard(ctx)
 	if cc.IsBeingDeleted(provider) {
 		// Repair only a terminating registration so the normal finalizer
 		// update passes admission on the next reconciliation.
@@ -59,21 +64,28 @@ func (r *ExternalIdentityProviderReconciler) reconcileInvalidEnvironment(ctx con
 		if err := r.client.Update(ctx, provider); err != nil {
 			return ctrlerrors.RetryableErrorf("restoring environment for deletion: %v", err)
 		}
+		const message = "Restored the environment label from the namespace to finish deletion"
+		log.V(0).Info(message)
+		r.recorder.Event(provider, corev1.EventTypeNormal, "EnvironmentLabelRestored", message)
 		return nil
 	}
 	// FirstSetup would try to add a finalizer before checking the environment.
-	if provider.SetCondition(condition.NewBlockedCondition("the environment label must match the provider's namespace")) {
+	const reason = "the environment label must match the provider's namespace"
+	if provider.SetCondition(condition.NewBlockedCondition(reason)) {
 		if err := r.client.Status().Update(ctx, provider); err != nil {
 			return ctrlerrors.RetryableErrorf("blocking misplaced registration: %v", err)
 		}
+		log.V(0).Info("Blocked external identity provider registration", "reason", reason)
+		r.recorder.Event(provider, corev1.EventTypeWarning, "InvalidEnvironmentLabel", reason)
 	}
 	return nil
 }
 
 func (r *ExternalIdentityProviderReconciler) SetupWithManager(mgr ctrl.Manager) error {
 	r.client = mgr.GetClient()
+	r.recorder = mgr.GetEventRecorderFor("externalidentityprovider-controller")
 	r.Controller = cc.NewController(&externalidentityprovider.HandlerExternalIdentityProvider{Reader: mgr.GetAPIReader()},
-		r.client, mgr.GetEventRecorderFor("externalidentityprovider-controller"))
+		r.client, r.recorder)
 
 	return ctrl.NewControllerManagedBy(mgr).
 		For(&identityv1.ExternalIdentityProvider{}, builder.WithPredicates(cc.Count("externalidentityprovider", cc.RoleFor))).

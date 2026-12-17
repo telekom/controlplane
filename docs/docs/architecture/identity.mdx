@@ -22,7 +22,9 @@ calls to the external provider and does not check issuer availability.
 The Identity webhook requires the environment label to match the namespace on
 creation and update. The operator also blocks invalid registrations stored
 without admission checks. During deletion it restores a missing or mismatched
-label from the namespace so the finalizer update passes admission.
+label from the namespace so the finalizer update passes admission. The operator
+logs each change and records a Kubernetes event: `InvalidEnvironmentLabel` when
+it blocks a registration and `EnvironmentLabelRestored` when it repairs the label.
 
 The webhook checks exact issuer URLs on creation. A provider reserves its URLs
 in the environment namespace until deletion completes, regardless of its label.

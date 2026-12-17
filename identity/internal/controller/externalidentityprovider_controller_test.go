@@ -61,6 +61,18 @@ var _ = Describe("ExternalIdentityProvider", func() {
 		cleanupProvider(idp)
 	}
 
+	expectProviderEvent := func(eventType, reason string) {
+		Eventually(func(g Gomega) {
+			events := &corev1.EventList{}
+			g.Expect(k8sClient.List(ctx, events, client.InNamespace(idp.Namespace), client.MatchingFields{
+				"involvedObject.uid": string(idp.UID), "reason": reason,
+			})).To(Succeed())
+			g.Expect(events.Items).To(HaveLen(1))
+			g.Expect(events.Items[0].Type).To(Equal(eventType))
+			g.Expect(events.Items[0].Count).To(Equal(int32(1)))
+		}, timeout, interval).Should(Succeed())
+	}
+
 	expectReady := func() {
 		generation := idp.Generation
 		Eventually(func(g Gomega) {
@@ -115,6 +127,16 @@ var _ = Describe("ExternalIdentityProvider", func() {
 		Expect(apierrors.IsInvalid(err)).To(BeTrue(), "expected an invalid issuer, got %v", err)
 		Expect(err).To(MatchError(And(ContainSubstring("https://backup.example.org"), ContainSubstring(idp.Name))))
 		expectReady()
+	})
+
+	It("blocks registration when the second read supplies a different environment", func() {
+		handler := externalidentityprovider.HandlerExternalIdentityProvider{Reader: k8sClient}
+		err := handler.CreateOrUpdate(contextutil.WithEnv(ctx, "other"), idp)
+		var blocked ctrlerrors.BlockedError
+		Expect(errors.As(err, &blocked)).To(BeTrue(), "expected a blocked error, got %v", err)
+		Expect(blocked.IsBlocked()).To(BeTrue())
+		Expect(err).To(MatchError(ContainSubstring("environment label")))
+		Expect(meta.IsStatusConditionTrue(idp.GetConditions(), condition.ConditionTypeReady)).To(BeFalse())
 	})
 
 	It("reports an issuer lookup failure as an internal admission error and retries reconciliation", func() {
@@ -275,6 +297,7 @@ var _ = Describe("ExternalIdentityProvider", func() {
 		Eventually(func() error {
 			return k8sClient.Create(ctx, other.DeepCopy(), client.DryRunAll)
 		}, timeout, interval).Should(Succeed())
+		expectProviderEvent(corev1.EventTypeNormal, "EnvironmentLabelRestored")
 	})
 
 	DescribeTable("blocks a stored provider until its environment label is corrected", func(remove bool) {
@@ -295,6 +318,7 @@ var _ = Describe("ExternalIdentityProvider", func() {
 			g.Expect(ready.Status).To(Equal(metav1.ConditionFalse))
 			g.Expect(ready.Reason).To(Equal(condition.ReasonBlocked))
 		}, timeout, interval).Should(Succeed())
+		expectProviderEvent(corev1.EventTypeWarning, "InvalidEnvironmentLabel")
 		idp.Labels = map[string]string{config.EnvironmentLabelKey: testNamespace}
 		Expect(k8sClient.Update(ctx, idp)).To(Succeed())
 		expectReady()
