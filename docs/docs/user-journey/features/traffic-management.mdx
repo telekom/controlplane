@@ -67,7 +67,10 @@ exposures:
 | `consumers[].hour` | Overridden maximum requests per hour for this consumer. |
 
 :::tip
-You can also configure `faultTolerant` (default: `true`) and `hideClientHeaders` (default: `false`) on any rate limit level. When `faultTolerant` is enabled, the gateway continues to allow requests even if it cannot reach the configuration store. When `hideClientHeaders` is enabled, the rate limit response headers are hidden from consumers.
+You can set two more options on the `provider` rate limit. Both apply to all consumers.
+
+- `faultTolerant` (default `true`): the gateway keeps allowing requests if it cannot check the rate limit.
+- `hideClientHeaders` (default `false`): consumers don't see the rate limit response headers.
 :::
 
 ### Combining Provider and Consumer Limits

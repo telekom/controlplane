@@ -54,17 +54,12 @@ func mapRateLimit(in *roverv1.ApiExposure, out *api.ApiExposure) {
 	if in.Traffic.RateLimit.Consumers != nil {
 		// Map consumer default limits if configured
 		if in.Traffic.RateLimit.Consumers.Default != nil {
-			consumerDefault := api.RateLimit{}
+			consumerDefault := api.ConsumerRateLimitDefault{}
 
 			// Get limits from the Default struct
 			consumerDefault.Second = int32(in.Traffic.RateLimit.Consumers.Default.Limits.Second)
 			consumerDefault.Minute = int32(in.Traffic.RateLimit.Consumers.Default.Limits.Minute)
 			consumerDefault.Hour = int32(in.Traffic.RateLimit.Consumers.Default.Limits.Hour)
-
-			// ConsumerRateLimitDefaults doesn't have these fields in the API
-			// Default to false for these values
-			consumerDefault.FaultTolerant = false
-			consumerDefault.HideClientHeaders = false
 
 			out.RateLimit.ConsumerDefault = consumerDefault
 		}
@@ -80,11 +75,6 @@ func mapRateLimit(in *roverv1.ApiExposure, out *api.ApiExposure) {
 				consumers[i].Second = int32(override.Limits.Second)
 				consumers[i].Minute = int32(override.Limits.Minute)
 				consumers[i].Hour = int32(override.Limits.Hour)
-
-				// ConsumerRateLimitOverrides doesn't have these fields in the API
-				// Default to false for these values
-				consumers[i].FaultTolerant = false
-				consumers[i].HideClientHeaders = false
 			}
 
 			out.RateLimit.Consumers = consumers

@@ -2967,7 +2967,7 @@ components:
       required:
         - id
       allOf:
-        - $ref: '#/components/schemas/RateLimit'
+        - $ref: '#/components/schemas/ConsumerRateLimitDefault'
         - properties:
             id:
               type: string
@@ -2988,11 +2988,24 @@ components:
           type: boolean
         hideClientHeaders:
           type: boolean
+    ConsumerRateLimitDefault:
+      type: object
+      description: Consumer limits. faultTolerant and hideClientHeaders are set on the provider rate limit and apply to all consumers.
+      properties:
+        second:
+          format: int32
+          type: integer
+        minute:
+          format: int32
+          type: integer
+        hour:
+          format: int32
+          type: integer
     ConsumerRateLimitContainer:
         type: object
         properties:
           consumerDefault:
-            $ref: '#/components/schemas/RateLimit'
+            $ref: '#/components/schemas/ConsumerRateLimitDefault'
           consumers:
             type: array
             description: >

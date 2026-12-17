@@ -107,12 +107,10 @@ var _ = Describe("Exposure Traffic Mapper", func() {
 			input := api.ApiExposure{
 				BasePath: "/test",
 				RateLimit: api.RateLimitContainer{
-					ConsumerDefault: api.RateLimit{
-						Second:            50,
-						Minute:            500,
-						Hour:              5000,
-						FaultTolerant:     true,
-						HideClientHeaders: true,
+					ConsumerDefault: api.ConsumerRateLimitDefault{
+						Second: 50,
+						Minute: 500,
+						Hour:   5000,
 					},
 				},
 			}
@@ -140,20 +138,16 @@ var _ = Describe("Exposure Traffic Mapper", func() {
 				RateLimit: api.RateLimitContainer{
 					Consumers: []api.ConsumerRateLimit{
 						{
-							Id:                "consumer1",
-							Second:            25,
-							Minute:            250,
-							Hour:              2500,
-							FaultTolerant:     true,
-							HideClientHeaders: false,
+							Id:     "consumer1",
+							Second: 25,
+							Minute: 250,
+							Hour:   2500,
 						},
 						{
-							Id:                "consumer2",
-							Second:            75,
-							Minute:            750,
-							Hour:              7500,
-							FaultTolerant:     false,
-							HideClientHeaders: true,
+							Id:     "consumer2",
+							Second: 75,
+							Minute: 750,
+							Hour:   7500,
 						},
 					},
 				},
