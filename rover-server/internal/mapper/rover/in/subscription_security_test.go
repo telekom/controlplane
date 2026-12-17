@@ -5,6 +5,8 @@
 package in
 
 import (
+	"encoding/json"
+
 	"github.com/gkampitakis/go-snaps/snaps"
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
@@ -18,9 +20,9 @@ var _ = Describe("Subscription Security Mapper", func() {
 		DescribeTable("normalizes the subscriber grant type",
 			func(grant api.GrantType, expected roverv1.GrantType) {
 				input := api.ApiSubscription{BasePath: "/test"}
-				input.Security = api.Security{}
+				input.Security = api.ApiSubscriptionSecurity{}
 				Expect(input.Security.FromOauth2(api.Oauth2{
-					Username: "testuser", Password: "testpass", Scopes: []string{"read"}, GrantType: grant,
+					Type: api.Oauth2TypeOauth2, Username: "testuser", Password: "testpass", Scopes: []string{"read"}, GrantType: grant,
 				})).To(Succeed())
 
 				output := &roverv1.ApiSubscription{}
@@ -36,17 +38,20 @@ var _ = Describe("Subscription Security Mapper", func() {
 
 		DescribeTable("maps the subscriber token request method without a default",
 			func(tokenRequest api.Oauth2TokenRequest, expected roverv1.TokenRequestMethod) {
+				oauth2 := api.Oauth2{
+					Type: api.Oauth2TypeOauth2, ClientId: "client-id", ClientSecret: "client-secret", TokenRequest: tokenRequest,
+				}
 				input := api.ApiSubscription{BasePath: "/test"}
-				input.Security = api.Security{}
-				Expect(input.Security.FromOauth2(api.Oauth2{
-					ClientId: "client-id", ClientSecret: "client-secret", TokenRequest: tokenRequest,
-				})).To(Succeed())
+				input.Security = api.ApiSubscriptionSecurity{}
+				Expect(input.Security.FromOauth2(oauth2)).To(Succeed())
 
 				output := &roverv1.ApiSubscription{}
 				mapSubscriptionSecurity(input, output)
 				Expect(output.Security.M2M.TokenRequest).To(Equal(expected))
 
-				aiInput := api.AiSubscription{BasePath: "/test", Security: input.Security}
+				aiSecurity := api.Security{}
+				Expect(aiSecurity.FromOauth2(oauth2)).To(Succeed())
+				aiInput := api.AiSubscription{BasePath: "/test", Security: aiSecurity}
 				aiOutput := &roverv1.AgenticSubscription{}
 				mapAiSubscriptionSecurity(aiInput, aiOutput)
 				Expect(aiOutput.Security.M2M.TokenRequest).To(Equal(expected))
@@ -64,10 +69,11 @@ var _ = Describe("Subscription Security Mapper", func() {
 				BasePath: "/test",
 			}
 			basicAuth := api.BasicAuth{
+				Type:     api.BasicAuthTypeBasicAuth,
 				Username: "testuser",
 				Password: "testpass",
 			}
-			input.Security = api.Security{}
+			input.Security = api.ApiSubscriptionSecurity{}
 			err := input.Security.FromBasicAuth(basicAuth)
 			Expect(err).To(BeNil())
 
@@ -91,12 +97,13 @@ var _ = Describe("Subscription Security Mapper", func() {
 				BasePath: "/test",
 			}
 			oauth2 := api.Oauth2{
+				Type:         api.Oauth2TypeOauth2,
 				ClientId:     "client-id",
 				ClientSecret: "client-secret",
 				ClientKey:    "client-key",
 				RefreshToken: "refreshToken",
 			}
-			input.Security = api.Security{}
+			input.Security = api.ApiSubscriptionSecurity{}
 			err := input.Security.FromOauth2(oauth2)
 			Expect(err).To(BeNil())
 
@@ -122,10 +129,11 @@ var _ = Describe("Subscription Security Mapper", func() {
 				BasePath: "/test",
 			}
 			oauth2 := api.Oauth2{
+				Type:     api.Oauth2TypeOauth2,
 				Username: "testuser",
 				Password: "testpass",
 			}
-			input.Security = api.Security{}
+			input.Security = api.ApiSubscriptionSecurity{}
 			err := input.Security.FromOauth2(oauth2)
 			Expect(err).To(BeNil())
 
@@ -149,9 +157,10 @@ var _ = Describe("Subscription Security Mapper", func() {
 				BasePath: "/test",
 			}
 			oauth2 := api.Oauth2{
+				Type:   api.Oauth2TypeOauth2,
 				Scopes: []string{"read", "write"},
 			}
-			input.Security = api.Security{}
+			input.Security = api.ApiSubscriptionSecurity{}
 			err := input.Security.FromOauth2(oauth2)
 			Expect(err).To(BeNil())
 
@@ -172,7 +181,9 @@ var _ = Describe("Subscription Security Mapper", func() {
 			input := api.ApiSubscription{
 				BasePath: "/test",
 			}
-			input.Security = api.Security{} // Invalid security without proper initialization
+			Expect(json.Unmarshal([]byte(`{"type":123}`), &input.Security)).To(Succeed())
+			_, err := input.Security.Discriminator()
+			Expect(err).To(HaveOccurred())
 
 			output := &roverv1.ApiSubscription{}
 
@@ -205,11 +216,12 @@ var _ = Describe("Subscription Security Mapper", func() {
 				BasePath: "/test",
 			}
 			oauth2 := api.Oauth2{
+				Type:         api.Oauth2TypeOauth2,
 				ClientId:     "client-id",
 				ClientSecret: "client-secret",
 				Scopes:       []string{"read", "write"},
 			}
-			input.Security = api.Security{}
+			input.Security = api.ApiSubscriptionSecurity{}
 			err := input.Security.FromOauth2(oauth2)
 			Expect(err).To(BeNil())
 
@@ -232,13 +244,14 @@ var _ = Describe("Subscription Security Mapper", func() {
 				BasePath: "/orders/v1",
 			}
 			oauth2 := api.Oauth2{
+				Type:         api.Oauth2TypeOauth2,
 				ClientId:     "test-client",
 				ClientSecret: "test-client-secret",
 				Username:     "test-user",
 				Password:     "test-user-password",
 				Scopes:       []string{"orders.read", "orders.write"},
 			}
-			input.Security = api.Security{}
+			input.Security = api.ApiSubscriptionSecurity{}
 			Expect(input.Security.FromOauth2(oauth2)).To(Succeed())
 
 			output := &roverv1.ApiSubscription{}

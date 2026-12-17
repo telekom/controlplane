@@ -24,20 +24,62 @@ const (
 	GrantTypeRefreshToken      GrantType = "refresh_token"
 )
 
-// Security defines the security configuration for the Rover
-// Security is optional, but if provided, exactly one of m2m or h2m must be set
+// Security defines the security configuration for an API exposure.
 type Security struct {
 	// M2M defines machine-to-machine authentication configuration
 	// +kubebuilder:validation:Optional
 	M2M *Machine2MachineAuthentication `json:"m2m,omitempty"`
+	// ExternalInboundIdentityProviders controls whether this API exposure accepts subscriptions
+	// that authenticate through an external inbound identity provider. When unset, the exposure
+	// inherits the exposure zone's allowedByDefault setting.
+	// Not yet enforced by controllers; takes effect once external inbound identity provider reconciliation is wired.
+	// +kubebuilder:validation:Optional
+	ExternalInboundIdentityProviders *ExposureExternalInboundIdentityProviders `json:"externalInboundIdentityProviders,omitempty"`
 }
 
-// SubscriberSecurity defines the security configuration for the Rover
-// SubscriberSecurity is optional, but if provided, exactly one of m2m or h2m must be set
+// ExposureExternalInboundIdentityProviders holds the exposure-level opt-in for external inbound
+// identity providers.
+type ExposureExternalInboundIdentityProviders struct {
+	// Allowed overrides the exposure zone's allowedByDefault setting. Setting true opts this
+	// exposure in; setting false opts it out; leaving it unset inherits the zone's default.
+	// +kubebuilder:validation:Optional
+	Allowed *bool `json:"allowed,omitempty"`
+}
+
+// ExternalInboundIdentityProvider identifies an external inbound identity provider and the client
+// ID that a subscriber presents in tokens issued by that provider.
+type ExternalInboundIdentityProvider struct {
+	// Name selects the ExternalIdentityProvider resource in the environment that issues tokens for
+	// this subscription entry.
+	// +kubebuilder:validation:Required
+	// +kubebuilder:validation:MinLength=1
+	// +kubebuilder:validation:MaxLength=63
+	// +kubebuilder:validation:Pattern=`^[a-z0-9]+(-[a-z0-9]+)*$`
+	Name string `json:"name"`
+
+	// ClientId is the value of the identity provider's clientIdClaim (for example azp or client_id)
+	// that identifies this subscriber on the gateway.
+	// +kubebuilder:validation:Required
+	// +kubebuilder:validation:MinLength=1
+	// +kubebuilder:validation:MaxLength=256
+	ClientId string `json:"clientId"`
+}
+
+// SubscriberSecurity defines the security configuration for an API subscription.
 type SubscriberSecurity struct {
 	// M2M defines machine-to-machine authentication configuration
 	// +kubebuilder:validation:Optional
 	M2M *SubscriberMachine2MachineAuthentication `json:"m2m,omitempty"`
+	// ExternalInboundIdentityProviders lists the external inbound identity providers and client IDs
+	// accepted for this API subscription in addition to the zone's identity provider. Each identity
+	// provider may appear at most once per subscription, and an application may use only one client
+	// ID per identity provider across its subscriptions.
+	// Not yet enforced by controllers; takes effect once external inbound identity provider reconciliation is wired.
+	// +kubebuilder:validation:Optional
+	// +kubebuilder:validation:MaxItems=20
+	// +listType=map
+	// +listMapKey=name
+	ExternalInboundIdentityProviders []ExternalInboundIdentityProvider `json:"externalInboundIdentityProviders,omitempty"`
 }
 
 // ClaimValueFrom is a predefined source that the Control Plane (or Jumper at runtime)

@@ -10,6 +10,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"slices"
 	"strconv"
 
 	"github.com/getkin/kin-openapi/openapi3"
@@ -90,6 +91,16 @@ func collectFieldErrors(err error, fields map[string]string) {
 		}
 	case *openapi3.SchemaError:
 		if errors.As(e.Origin, &multiErr) {
+			if e.SchemaField == "oneOf" && e.Schema != nil && e.Schema.Discriminator == nil && len(multiErr) == len(e.Schema.OneOf) {
+				if idx, ok := selectOneOfBranch(e.Schema.OneOf, e.Value); ok {
+					collectFieldErrors(multiErr[idx], fields)
+					return
+				}
+				if hasTypeDiscriminatedBranches(e.Schema.OneOf) {
+					addFieldError(fields, fieldName(e.JSONPointer()), e.Reason)
+					return
+				}
+			}
 			collectFieldErrors(multiErr, fields)
 			return
 		}
@@ -105,8 +116,120 @@ func collectFieldErrors(err error, fields map[string]string) {
 	}
 }
 
+// selectOneOfBranch picks the intended oneOf variant for schemas where the "type" tag is
+// optional (such as ApiExposureSecurity and ApiSubscriptionSecurity), so validation errors
+// are reported only for the branch the caller targeted rather than every unrelated variant.
+func selectOneOfBranch(branches openapi3.SchemaRefs, value any) (int, bool) {
+	obj, ok := value.(map[string]any)
+	if !ok {
+		return -1, false
+	}
+	if typeVal, hasType := obj["type"]; hasType {
+		matched := -1
+		for i, ref := range branches {
+			if ref == nil || ref.Value == nil {
+				continue
+			}
+			if enum, ok := branchTypeEnum(ref.Value); ok && slices.Contains(enum, typeVal) {
+				if matched != -1 {
+					return -1, false
+				}
+				matched = i
+			}
+		}
+		return matched, matched != -1
+	}
+
+	matched := -1
+	for i, ref := range branches {
+		if ref == nil || ref.Value == nil {
+			continue
+		}
+		if branchForbidsType(ref.Value) && branchMatchesAnyRequired(ref.Value, obj) {
+			if matched != -1 {
+				return -1, false
+			}
+			matched = i
+		}
+	}
+	return matched, matched != -1
+}
+
+func hasTypeDiscriminatedBranches(branches openapi3.SchemaRefs) bool {
+	hasTyped := false
+	for _, ref := range branches {
+		if ref == nil || ref.Value == nil {
+			return false
+		}
+		if _, ok := branchTypeEnum(ref.Value); ok {
+			hasTyped = true
+			continue
+		}
+		if branchForbidsType(ref.Value) {
+			continue
+		}
+		return false
+	}
+	return hasTyped
+}
+
+func branchTypeEnum(s *openapi3.Schema) ([]any, bool) {
+	if prop := s.Properties["type"]; prop != nil && prop.Value != nil && len(prop.Value.Enum) > 0 {
+		return prop.Value.Enum, true
+	}
+	for _, m := range s.AllOf {
+		if m != nil && m.Value != nil {
+			if enum, ok := branchTypeEnum(m.Value); ok {
+				return enum, true
+			}
+		}
+	}
+	return nil, false
+}
+
+func branchForbidsType(s *openapi3.Schema) bool {
+	if s.Not != nil && s.Not.Value != nil && schemaMatchesType(s.Not.Value) {
+		return true
+	}
+	for _, m := range s.AllOf {
+		if m != nil && m.Value != nil && branchForbidsType(m.Value) {
+			return true
+		}
+	}
+	return false
+}
+
+func schemaMatchesType(s *openapi3.Schema) bool {
+	if slices.Contains(s.Required, "type") {
+		return true
+	}
+	for _, m := range s.AnyOf {
+		if m != nil && m.Value != nil && slices.Contains(m.Value.Required, "type") {
+			return true
+		}
+	}
+	return false
+}
+
+func branchMatchesAnyRequired(s *openapi3.Schema, obj map[string]any) bool {
+	for _, req := range s.Required {
+		if _, exists := obj[req]; exists {
+			return true
+		}
+	}
+	for _, m := range s.AllOf {
+		if m != nil && m.Value != nil && branchMatchesAnyRequired(m.Value, obj) {
+			return true
+		}
+	}
+	return false
+}
+
 func addFieldError(fields map[string]string, field, detail string) {
 	if existing, ok := fields[field]; ok {
+		if existing == detail {
+			return
+		}
 		detail = existing + "; " + detail
 	}
 	fields[field] = detail

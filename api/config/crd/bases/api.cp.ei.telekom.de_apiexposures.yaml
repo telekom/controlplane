@@ -85,10 +85,22 @@ spec:
                 - strategy
                 type: object
               security:
-                description: |-
-                  Security defines the security configuration for the Rover
-                  Security is optional, but if provided, exactly one of m2m or h2m must be set
+                description: Security defines the security configuration for an API
+                  exposure.
                 properties:
+                  externalInboundIdentityProviders:
+                    description: |-
+                      ExternalInboundIdentityProviders controls whether this API exposure accepts subscriptions
+                      that authenticate through an external inbound identity provider. When unset, the exposure
+                      inherits the exposure zone's allowedByDefault setting.
+                      Not yet enforced by controllers; takes effect once external inbound identity provider reconciliation is wired.
+                    properties:
+                      allowed:
+                        description: |-
+                          Allowed overrides the exposure zone's allowedByDefault setting. Setting true opts this
+                          exposure in; setting false opts it out; leaving it unset inherits the zone's default.
+                        type: boolean
+                    type: object
                   m2m:
                     description: M2M defines machine-to-machine authentication configuration
                     properties:
@@ -477,6 +489,22 @@ spec:
             - visibility
             - zone
             type: object
+            x-kubernetes-validations:
+            - fieldPath: .visibility
+              message: an API that accepts external inbound identity providers must
+                have visibility "Zone"
+              rule: '!(has(self.security) && has(self.security.externalInboundIdentityProviders)
+                && has(self.security.externalInboundIdentityProviders.allowed) &&
+                self.security.externalInboundIdentityProviders.allowed) || self.visibility
+                == ''Zone'''
+            - fieldPath: .traffic.failover
+              message: an API that accepts external inbound identity providers must
+                not use provider failover
+              rule: '!(has(self.security) && has(self.security.externalInboundIdentityProviders)
+                && has(self.security.externalInboundIdentityProviders.allowed) &&
+                self.security.externalInboundIdentityProviders.allowed) || !has(self.traffic)
+                || !has(self.traffic.failover) || !has(self.traffic.failover.zones)
+                || size(self.traffic.failover.zones) == 0'
           status:
             description: ApiExposureStatus defines the observed state of ApiExposure
             properties:

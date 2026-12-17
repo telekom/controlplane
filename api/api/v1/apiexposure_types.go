@@ -19,6 +19,8 @@ const (
 )
 
 // ApiExposureSpec defines the desired state of ApiExposure
+// +kubebuilder:validation:XValidation:rule="!(has(self.security) && has(self.security.externalInboundIdentityProviders) && has(self.security.externalInboundIdentityProviders.allowed) && self.security.externalInboundIdentityProviders.allowed) || self.visibility == 'Zone'",fieldPath=".visibility",message="an API that accepts external inbound identity providers must have visibility \"Zone\""
+// +kubebuilder:validation:XValidation:rule="!(has(self.security) && has(self.security.externalInboundIdentityProviders) && has(self.security.externalInboundIdentityProviders.allowed) && self.security.externalInboundIdentityProviders.allowed) || !has(self.traffic) || !has(self.traffic.failover) || !has(self.traffic.failover.zones) || size(self.traffic.failover.zones) == 0",fieldPath=".traffic.failover",message="an API that accepts external inbound identity providers must not use provider failover"
 type ApiExposureSpec struct {
 	ApiBasePath string     `json:"apiBasePath"`
 	Upstreams   []Upstream `json:"upstreams"`

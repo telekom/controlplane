@@ -36,8 +36,9 @@ var _ = Describe("Subscription Mapper", func() {
 
 		It("must reject claims on api subscription security", func() {
 			apiSub := api.ApiSubscription{}
-			apiSub.Security = api.Security{}
+			apiSub.Security = api.ApiSubscriptionSecurity{}
 			Expect(apiSub.Security.FromOauth2(api.Oauth2{
+				Type:     api.Oauth2TypeOauth2,
 				ClientId: "some-client",
 				Claims:   api.Claims{Aud: api.Claim{Value: "eni--foo--api-provider-rover"}},
 			})).To(Succeed())

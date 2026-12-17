@@ -565,6 +565,92 @@ var _ = Describe("Rover Handler", func() {
 				// Should not panic
 				v0.PatchSecurity("not a map")
 			})
+
+			DescribeTable("should preserve standalone externalInboundIdentityProviders without adding type",
+				func(value any) {
+					security := map[string]any{
+						"externalInboundIdentityProviders": value,
+					}
+
+					v0.PatchSecurity(security)
+
+					Expect(security).NotTo(HaveKey("type"))
+					Expect(security).To(HaveKeyWithValue("externalInboundIdentityProviders", value))
+				},
+				Entry("on exposures", map[string]any{
+					"allowed": true,
+				}),
+				Entry("on subscriptions", []any{
+					map[string]any{
+						"name":     "partner-a",
+						"clientId": "partner-client-1",
+					},
+				}),
+			)
+
+			It("should preserve externalInboundIdentityProviders when flattening oauth2 shorthand", func() {
+				providers := []any{
+					map[string]any{
+						"name":     "partner-a",
+						"clientId": "partner-client-1",
+					},
+				}
+				security := map[string]any{
+					"oauth2": map[string]any{
+						"scopes": []any{"read"},
+					},
+					"externalInboundIdentityProviders": providers,
+				}
+
+				v0.PatchSecurity(security)
+
+				Expect(security).To(HaveKeyWithValue("type", "oauth2"))
+				Expect(security).To(HaveKeyWithValue("scopes", []any{"read"}))
+				Expect(security).To(HaveKeyWithValue("externalInboundIdentityProviders", providers))
+				Expect(security).NotTo(HaveKey("oauth2"))
+			})
+
+			It("should preserve externalInboundIdentityProviders when flattening basicAuth shorthand", func() {
+				security := map[string]any{
+					"basicAuth": map[string]any{
+						"username": "testuser",
+						"password": "testpassword",
+					},
+					"externalInboundIdentityProviders": map[string]any{
+						"allowed": true,
+					},
+				}
+
+				v0.PatchSecurity(security)
+
+				Expect(security).To(HaveKeyWithValue("type", "basicAuth"))
+				Expect(security).To(HaveKeyWithValue("username", "testuser"))
+				Expect(security).To(HaveKeyWithValue("password", "testpassword"))
+				Expect(security).To(HaveKeyWithValue("externalInboundIdentityProviders", map[string]any{
+					"allowed": true,
+				}))
+				Expect(security).NotTo(HaveKey("basicAuth"))
+			})
+
+			It("should keep explicit type and externalInboundIdentityProviders untouched", func() {
+				providers := []any{
+					map[string]any{
+						"name":     "partner-a",
+						"clientId": "partner-client-1",
+					},
+				}
+				security := map[string]any{
+					"type":                             "oauth2",
+					"scopes":                           []any{"read"},
+					"externalInboundIdentityProviders": providers,
+				}
+
+				v0.PatchSecurity(security)
+
+				Expect(security).To(HaveKeyWithValue("type", "oauth2"))
+				Expect(security).To(HaveKeyWithValue("scopes", []any{"read"}))
+				Expect(security).To(HaveKeyWithValue("externalInboundIdentityProviders", providers))
+			})
 		})
 	})
 

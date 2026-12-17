@@ -163,6 +163,14 @@ func mapSecurityToApiSecurity(roverSecurity *rover.Security) *apiapi.Security {
 		security.M2M.Claims = mapClaimsToApiClaims(roverSecurity.M2M.Claims)
 	}
 
+	if roverSecurity.ExternalInboundIdentityProviders != nil {
+		security.ExternalInboundIdentityProviders = &apiapi.ExposureExternalInboundIdentityProviders{}
+		if roverSecurity.ExternalInboundIdentityProviders.Allowed != nil {
+			allowed := *roverSecurity.ExternalInboundIdentityProviders.Allowed
+			security.ExternalInboundIdentityProviders.Allowed = &allowed
+		}
+	}
+
 	return security
 }
 

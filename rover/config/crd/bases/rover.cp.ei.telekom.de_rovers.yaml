@@ -142,6 +142,19 @@ spec:
                         security:
                           description: Security defines optional security configuration
                           properties:
+                            externalInboundIdentityProviders:
+                              description: |-
+                                ExternalInboundIdentityProviders controls whether an API exposure accepts subscriptions
+                                that authenticate through an external inbound identity provider. When unset, the exposure
+                                inherits the exposure zone's allowedByDefault setting.
+                                Not yet enforced by controllers; takes effect once external inbound identity provider reconciliation is wired.
+                              properties:
+                                allowed:
+                                  description: |-
+                                    Allowed overrides the exposure zone's allowedByDefault setting. Setting true opts this
+                                    exposure in; setting false opts it out; leaving it unset inherits the zone's default.
+                                  type: boolean
+                              type: object
                             m2m:
                               description: M2M defines machine-to-machine authentication
                                 configuration
@@ -545,6 +558,11 @@ spec:
                       - variant
                       - visibility
                       type: object
+                      x-kubernetes-validations:
+                      - fieldPath: .security.externalInboundIdentityProviders
+                        message: externalInboundIdentityProviders is only supported
+                          for API exposures
+                        rule: '!has(self.security) || !has(self.security.externalInboundIdentityProviders)'
                     api:
                       description: Api defines an API-based service exposure configuration
                       properties:
@@ -598,6 +616,19 @@ spec:
                           description: Security defines optional security configuration
                             for this API
                           properties:
+                            externalInboundIdentityProviders:
+                              description: |-
+                                ExternalInboundIdentityProviders controls whether an API exposure accepts subscriptions
+                                that authenticate through an external inbound identity provider. When unset, the exposure
+                                inherits the exposure zone's allowedByDefault setting.
+                                Not yet enforced by controllers; takes effect once external inbound identity provider reconciliation is wired.
+                              properties:
+                                allowed:
+                                  description: |-
+                                    Allowed overrides the exposure zone's allowedByDefault setting. Setting true opts this
+                                    exposure in; setting false opts it out; leaving it unset inherits the zone's default.
+                                  type: boolean
+                              type: object
                             m2m:
                               description: M2M defines machine-to-machine authentication
                                 configuration
@@ -993,6 +1024,23 @@ spec:
                       - upstreams
                       - visibility
                       type: object
+                      x-kubernetes-validations:
+                      - fieldPath: .visibility
+                        message: an API that accepts external inbound identity providers
+                          must have visibility "Zone"
+                        rule: '!(has(self.security) && has(self.security.externalInboundIdentityProviders)
+                          && has(self.security.externalInboundIdentityProviders.allowed)
+                          && self.security.externalInboundIdentityProviders.allowed)
+                          || self.visibility == ''Zone'''
+                      - fieldPath: .traffic.failover
+                        message: an API that accepts external inbound identity providers
+                          must not use provider failover
+                        rule: '!(has(self.security) && has(self.security.externalInboundIdentityProviders)
+                          && has(self.security.externalInboundIdentityProviders.allowed)
+                          && self.security.externalInboundIdentityProviders.allowed)
+                          || !has(self.traffic) || !has(self.traffic.failover) ||
+                          !has(self.traffic.failover.zones) || size(self.traffic.failover.zones)
+                          == 0'
                     event:
                       description: Event defines an Event-based service exposure configuration
                       properties:
@@ -1499,6 +1547,42 @@ spec:
                         security:
                           description: Security defines optional security configuration
                           properties:
+                            externalInboundIdentityProviders:
+                              description: |-
+                                ExternalInboundIdentityProviders lists the external inbound identity providers and client IDs
+                                accepted for this API subscription in addition to the zone's identity provider. Each identity
+                                provider may appear at most once per subscription, and an application may use only one client
+                                ID per identity provider across all its subscriptions.
+                                Not yet enforced by controllers; takes effect once external inbound identity provider reconciliation is wired.
+                              items:
+                                description: |-
+                                  ExternalInboundIdentityProvider identifies an external inbound identity provider and the client
+                                  ID that a subscriber presents in tokens issued by that provider.
+                                properties:
+                                  clientId:
+                                    description: |-
+                                      ClientId is the value of the identity provider's clientIdClaim (for example azp or client_id)
+                                      that identifies this subscriber on the gateway.
+                                    maxLength: 256
+                                    minLength: 1
+                                    type: string
+                                  name:
+                                    description: |-
+                                      Name selects the ExternalIdentityProvider resource in the environment that issues tokens for
+                                      this subscription entry.
+                                    maxLength: 63
+                                    minLength: 1
+                                    pattern: ^[a-z0-9]+(-[a-z0-9]+)*$
+                                    type: string
+                                required:
+                                - clientId
+                                - name
+                                type: object
+                              maxItems: 20
+                              type: array
+                              x-kubernetes-list-map-keys:
+                              - name
+                              x-kubernetes-list-type: map
                             m2m:
                               description: M2M defines machine-to-machine authentication
                                 configuration
@@ -1638,6 +1722,11 @@ spec:
                       required:
                       - basePath
                       type: object
+                      x-kubernetes-validations:
+                      - fieldPath: .security.externalInboundIdentityProviders
+                        message: externalInboundIdentityProviders is only supported
+                          for API subscriptions
+                        rule: '!has(self.security) || !has(self.security.externalInboundIdentityProviders)'
                     api:
                       description: Api defines an API-based service subscription configuration
                       properties:
@@ -1655,6 +1744,42 @@ spec:
                           description: Security defines optional security configuration
                             for this API
                           properties:
+                            externalInboundIdentityProviders:
+                              description: |-
+                                ExternalInboundIdentityProviders lists the external inbound identity providers and client IDs
+                                accepted for this API subscription in addition to the zone's identity provider. Each identity
+                                provider may appear at most once per subscription, and an application may use only one client
+                                ID per identity provider across all its subscriptions.
+                                Not yet enforced by controllers; takes effect once external inbound identity provider reconciliation is wired.
+                              items:
+                                description: |-
+                                  ExternalInboundIdentityProvider identifies an external inbound identity provider and the client
+                                  ID that a subscriber presents in tokens issued by that provider.
+                                properties:
+                                  clientId:
+                                    description: |-
+                                      ClientId is the value of the identity provider's clientIdClaim (for example azp or client_id)
+                                      that identifies this subscriber on the gateway.
+                                    maxLength: 256
+                                    minLength: 1
+                                    type: string
+                                  name:
+                                    description: |-
+                                      Name selects the ExternalIdentityProvider resource in the environment that issues tokens for
+                                      this subscription entry.
+                                    maxLength: 63
+                                    minLength: 1
+                                    pattern: ^[a-z0-9]+(-[a-z0-9]+)*$
+                                    type: string
+                                required:
+                                - clientId
+                                - name
+                                type: object
+                              maxItems: 20
+                              type: array
+                              x-kubernetes-list-map-keys:
+                              - name
+                              x-kubernetes-list-type: map
                             m2m:
                               description: M2M defines machine-to-machine authentication
                                 configuration
@@ -1794,6 +1919,25 @@ spec:
                       required:
                       - basePath
                       type: object
+                      x-kubernetes-validations:
+                      - fieldPath: .traffic.failover.enabled
+                        messageExpression: '''subscription "'' + (size(self.basePath)
+                          > 256 ? self.basePath.substring(0, 256) + ''...'' : self.basePath)
+                          + ''" uses external inbound identity provider'' + (size(self.security.externalInboundIdentityProviders)
+                          > 1 ? ''s "'' + self.security.externalInboundIdentityProviders[0].name
+                          + ''", "'' + self.security.externalInboundIdentityProviders[1].name
+                          + (size(self.security.externalInboundIdentityProviders)
+                          > 2 ? ''" (and others)'' : ''"'') : '' "'' + self.security.externalInboundIdentityProviders[0].name
+                          + ''"'') + ''. Failover is not supported for subscriptions
+                          with an external inbound identity provider. failoverEnabled
+                          enables failover on every API subscription, so it cannot
+                          be set while "'' + (size(self.basePath) > 256 ? self.basePath.substring(0,
+                          256) + ''...'' : self.basePath) + ''" uses an external inbound
+                          identity provider'''
+                        rule: '!(has(self.security) && has(self.security.externalInboundIdentityProviders)
+                          && size(self.security.externalInboundIdentityProviders)
+                          > 0) || !has(self.traffic) || !has(self.traffic.failover)
+                          || !has(self.traffic.failover.enabled) || !self.traffic.failover.enabled'
                     event:
                       description: Event defines an Event-based service subscription
                         configuration

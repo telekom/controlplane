@@ -451,6 +451,12 @@ var _ = Describe("Zone validation", func() {
 			z.Spec.Features = []adminv1.Feature{{Name: adminv1.FeatureBasicAuth, Enabled: false}}
 			z.Spec.Presets[0].Features = []adminv1.Feature{{Name: adminv1.FeatureBasicAuth, Enabled: true}}
 		}),
+		Entry("external inbound IdP on the zone", func(z *adminv1.Zone) {
+			z.Spec.Features = []adminv1.Feature{{Name: adminv1.FeatureExternalInboundIdp, Enabled: true}}
+		}),
+		Entry("external inbound IdP on the default preset", func(z *adminv1.Zone) {
+			z.Spec.Presets[0].Features = []adminv1.Feature{{Name: adminv1.FeatureExternalInboundIdp, Enabled: true}}
+		}),
 	)
 
 	// A preset with an empty Type is the shape of a Zone stored before Preset.Type existed.
