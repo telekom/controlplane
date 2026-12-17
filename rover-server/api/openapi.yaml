@@ -2990,7 +2990,7 @@ components:
           type: boolean
     ConsumerRateLimitDefault:
       type: object
-      description: Consumer limits. faultTolerant and hideClientHeaders are set on the provider rate limit and apply to all consumers.
+      description: Consumer limits. faultTolerant and hideClientHeaders are set on the provider rate limit. They take effect only if the provider rate limit sets second, minute or hour, and then also apply to consumers.
       properties:
         second:
           format: int32
