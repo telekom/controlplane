@@ -4,6 +4,8 @@
 package controller
 
 import (
+	"context"
+	"errors"
 	"fmt"
 	"strings"
 
@@ -16,7 +18,11 @@ import (
 
 	"github.com/telekom/controlplane/common/pkg/condition"
 	"github.com/telekom/controlplane/common/pkg/config"
+	"github.com/telekom/controlplane/common/pkg/errors/ctrlerrors"
+	"github.com/telekom/controlplane/common/pkg/util/contextutil"
 	identityv1 "github.com/telekom/controlplane/identity/api/v1"
+	"github.com/telekom/controlplane/identity/internal/handler/externalidentityprovider"
+	webhookv1 "github.com/telekom/controlplane/identity/internal/webhook/v1"
 
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
@@ -83,8 +89,9 @@ var _ = Describe("ExternalIdentityProvider", func() {
 		expectReady()
 		idp.Spec.Issuers[0], idp.Spec.Issuers[1] = idp.Spec.Issuers[1], idp.Spec.Issuers[0]
 		Expect(k8sClient.Update(ctx, idp)).To(Succeed())
+		beforeRemoval := idp.DeepCopy()
 		idp.Spec.Issuers = idp.Spec.Issuers[:1]
-		err := k8sClient.Update(ctx, idp)
+		err := k8sClient.Patch(ctx, idp, client.MergeFrom(beforeRemoval))
 		Expect(apierrors.IsInvalid(err)).To(BeTrue(), "expected issuer removal to fail, got %v", err)
 	})
 
@@ -105,8 +112,42 @@ var _ = Describe("ExternalIdentityProvider", func() {
 		idp.Spec.Issuers = append(idp.Spec.Issuers, "https://backup.example.org")
 		createProvider()
 		err := k8sClient.Create(ctx, other, client.DryRunAll)
+		Expect(apierrors.IsInvalid(err)).To(BeTrue(), "expected an invalid issuer, got %v", err)
 		Expect(err).To(MatchError(And(ContainSubstring("https://backup.example.org"), ContainSubstring(idp.Name))))
 		expectReady()
+	})
+
+	It("reports an issuer lookup failure as an internal admission error and retries reconciliation", func() {
+		lookupCtx, stop := context.WithCancel(contextutil.WithEnv(ctx, idp.Namespace))
+		stop()
+		validator := webhookv1.ExternalIdentityProviderValidator{Reader: k8sClient}
+		_, err := validator.ValidateCreate(lookupCtx, idp)
+		Expect(apierrors.IsInternalError(err)).To(BeTrue(), "expected an internal error, got %v", err)
+
+		handler := externalidentityprovider.HandlerExternalIdentityProvider{Reader: k8sClient}
+		err = handler.CreateOrUpdate(lookupCtx, idp)
+		var retryable ctrlerrors.RetryableError
+		Expect(errors.As(err, &retryable)).To(BeTrue())
+		Expect(retryable.IsRetryable()).To(BeTrue())
+		Expect(meta.IsStatusConditionTrue(idp.GetConditions(), condition.ConditionTypeReady)).To(BeFalse())
+	})
+
+	It("blocks an already persisted registration that overlaps a ready provider", func() {
+		other := idp.DeepCopy()
+		other.Name = "partner-b"
+		other.Labels[preAdmissionLabel] = "true"
+		createProvider()
+		expectReady()
+		Expect(k8sClient.Create(ctx, other)).To(Succeed())
+		cleanupProvider(other)
+		Eventually(func(g Gomega) {
+			g.Expect(k8sClient.Get(ctx, client.ObjectKeyFromObject(other), other)).To(Succeed())
+			ready := meta.FindStatusCondition(other.GetConditions(), condition.ConditionTypeReady)
+			g.Expect(ready).NotTo(BeNil())
+			g.Expect(ready.Status).To(Equal(metav1.ConditionFalse))
+			g.Expect(ready.Reason).To(Equal(condition.ReasonBlocked))
+			g.Expect(ready.Message).To(ContainSubstring(idp.Name))
+		}, timeout, interval).Should(Succeed())
 	})
 
 	It("reserves an issuer until the old registration has finished deleting", func() {
@@ -203,9 +244,16 @@ var _ = Describe("ExternalIdentityProvider", func() {
 		Expect(k8sClient.Create(ctx, other, client.DryRunAll)).To(MatchError(ContainSubstring(idp.Name)))
 	})
 
-	It("blocks a mismatched environment until the label is corrected", func() {
-		idp.Labels[config.EnvironmentLabelKey] = "other"
+	DescribeTable("blocks a provider until its environment label is corrected", func(remove bool) {
+		if !remove {
+			idp.Labels[config.EnvironmentLabelKey] = "other"
+		}
 		createProvider()
+		if remove {
+			expectReady()
+			delete(idp.Labels, config.EnvironmentLabelKey)
+			Expect(k8sClient.Update(ctx, idp)).To(Succeed())
+		}
 		Eventually(func(g Gomega) {
 			g.Expect(k8sClient.Get(ctx, client.ObjectKeyFromObject(idp), idp)).To(Succeed())
 			ready := meta.FindStatusCondition(idp.Status.Conditions, condition.ConditionTypeReady)
@@ -213,10 +261,13 @@ var _ = Describe("ExternalIdentityProvider", func() {
 			g.Expect(ready.Status).To(Equal(metav1.ConditionFalse))
 			g.Expect(ready.Reason).To(Equal(condition.ReasonBlocked))
 		}, timeout, interval).Should(Succeed())
-		idp.Labels[config.EnvironmentLabelKey] = testNamespace
+		idp.Labels = map[string]string{config.EnvironmentLabelKey: testNamespace}
 		Expect(k8sClient.Update(ctx, idp)).To(Succeed())
 		expectReady()
-	})
+	},
+		Entry("mismatched label at creation", false),
+		Entry("label removed from a ready provider", true),
+	)
 
 	DescribeTable("rejects invalid registrations", func(change func(*identityv1.ExternalIdentityProvider)) {
 		change(idp)

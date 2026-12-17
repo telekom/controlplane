@@ -81,6 +81,7 @@ This CRD registers an external inbound identity provider in the environment name
 
 - The [registration](./config/samples/identity_v1_externalidentityprovider.yaml) records issuer URLs and the claim that identifies the client.
 - The validating webhook rejects issuer URLs already registered in the environment. The default installation uses cert-manager and the `controlplane-issuer` Issuer for its serving certificate.
+- If your outer Kustomize overlay changes the namespace or adds a name prefix or suffix, copy [webhook-replacements.yaml](./config/default/webhook-replacements.yaml) into that overlay. Add `- path: webhook-replacements.yaml` under its `replacements` key. This updates the Identity certificate DNS names and CA injection annotation after Kustomize applies the final names.
 - For local development without a webhook certificate, run `ENABLE_WEBHOOKS=false make run` against a cluster with only the CRDs installed. The controller still checks for conflicts before reporting Ready.
 - Ready indicates that the operator processed the registration without contacting the external provider.
 

@@ -5,8 +5,9 @@ package v1
 
 import (
 	"context"
-	"errors"
 
+	apierrors "k8s.io/apimachinery/pkg/api/errors"
+	"k8s.io/apimachinery/pkg/util/validation/field"
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/webhook/admission"
@@ -32,10 +33,11 @@ func (v *ExternalIdentityProviderValidator) ValidateCreate(
 ) (admission.Warnings, error) {
 	conflict, err := issuer.Conflict(ctx, v.Reader, provider)
 	if err != nil {
-		return nil, err
+		return nil, apierrors.NewInternalError(err)
 	}
 	if conflict != "" {
-		return nil, errors.New(conflict)
+		return nil, apierrors.NewInvalid(identityv1.GroupVersion.WithKind("ExternalIdentityProvider").GroupKind(),
+			provider.Name, field.ErrorList{field.Invalid(field.NewPath("spec", "issuers"), provider.Spec.Issuers, conflict)})
 	}
 	return nil, nil
 }

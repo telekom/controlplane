@@ -59,25 +59,4 @@ patches:
 - path: webhookcainjection_patch.yaml
 
 replacements:
-- source: {kind: Service, name: webhook-service, fieldPath: metadata.name}
-  targets:
-  - select: {kind: Certificate, name: serving-cert}
-    fieldPaths: [spec.dnsNames.0, spec.dnsNames.1]
-    options: {delimiter: '.', index: 0}
-- source: {kind: Service, name: webhook-service, fieldPath: metadata.namespace}
-  targets:
-  - select: {kind: Certificate, name: serving-cert}
-    fieldPaths: [spec.dnsNames.0, spec.dnsNames.1]
-    options: {delimiter: '.', index: 1}
-- source: {kind: Certificate, name: serving-cert, fieldPath: metadata.namespace}
-  targets:
-  - select: {kind: ValidatingWebhookConfiguration}
-    fieldPaths:
-    - metadata.annotations.[cert-manager.io/inject-ca-from]
-    options: {delimiter: '/', index: 0}
-- source: {kind: Certificate, name: serving-cert, fieldPath: metadata.name}
-  targets:
-  - select: {kind: ValidatingWebhookConfiguration}
-    fieldPaths:
-    - metadata.annotations.[cert-manager.io/inject-ca-from]
-    options: {delimiter: '/', index: 1}
+- path: webhook-replacements.yaml

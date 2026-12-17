@@ -7,6 +7,7 @@ import (
 	"k8s.io/apimachinery/pkg/api/meta"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 
+	"github.com/telekom/controlplane/common/pkg/condition"
 	"github.com/telekom/controlplane/common/pkg/types"
 )
 
@@ -76,8 +77,17 @@ func (p *ExternalIdentityProvider) GetConditions() []metav1.Condition {
 	return p.Status.Conditions
 }
 
-func (p *ExternalIdentityProvider) SetCondition(condition metav1.Condition) bool {
-	return meta.SetStatusCondition(&p.Status.Conditions, condition)
+func (p *ExternalIdentityProvider) SetCondition(c metav1.Condition) bool {
+	c.ObservedGeneration = p.Generation
+	changed := meta.SetStatusCondition(&p.Status.Conditions, c)
+	// The shared controller blocks processing before calling the handler when
+	// the environment label is missing. A blocked registration cannot be ready.
+	if c.Type == condition.ConditionTypeProcessing && c.Status == metav1.ConditionFalse && c.Reason == condition.ReasonBlocked {
+		ready := condition.NewNotReadyCondition(condition.ReasonBlocked, c.Message)
+		ready.ObservedGeneration = p.Generation
+		return meta.SetStatusCondition(&p.Status.Conditions, ready) || changed
+	}
+	return changed
 }
 
 // +kubebuilder:object:root=true
