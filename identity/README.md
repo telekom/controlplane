@@ -9,7 +9,7 @@ SPDX-License-Identifier: CC0-1.0
 </p>
 
 <p align="center">
-  The Identity domain is responsible for configuring the Identity Providers on the data planes. It provides an API to manage IdentyProviders, Realms and Clients.
+  The Identity domain configures identity providers, realms and clients on the data planes. It also registers externally managed identity providers by environment.
 </p>
 
 <p align="center">
@@ -69,6 +69,20 @@ This CRD represents a connection to an identity provider instance (e.g., Keycloa
 - The IdentityProvider CR defines connection details to the underlying identity provider.
 - The IdentityProvider CR includes admin credentials for management operations.
 - The IdentityProvider status tracks URLs for admin access, token endpoints, and console.
+
+</details>
+<br />
+
+<details>
+<summary>
+<strong>ExternalIdentityProvider</strong>
+This CRD registers an external inbound identity provider in the environment namespace.
+</summary>
+
+- The [registration](./config/samples/identity_v1_externalidentityprovider.yaml) records issuer URLs and the claim that identifies the client.
+- The validating webhook rejects issuer URLs already registered in the environment. The default installation uses cert-manager and the `controlplane-issuer` Issuer for its serving certificate.
+- For local development without a webhook certificate, run `ENABLE_WEBHOOKS=false make run` against a cluster with only the CRDs installed. The controller still checks for conflicts before reporting Ready.
+- Ready indicates that the operator processed the registration without contacting the external provider.
 
 </details>
 <br />

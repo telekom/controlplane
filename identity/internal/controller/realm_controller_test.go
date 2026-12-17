@@ -23,8 +23,6 @@ import (
 
 var _ = Describe("Realm Controller", func() {
 	Context("When reconciling a resource", func() {
-		ctx := context.Background()
-
 		// IDP related
 		realmIdpName := "keycloak-test-realm"
 		realmIdpRef := client.ObjectKey{

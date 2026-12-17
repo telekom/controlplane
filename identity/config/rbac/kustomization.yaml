@@ -32,4 +32,6 @@ resources:
 - client_viewer_role.yaml
 - identityprovider_editor_role.yaml
 - identityprovider_viewer_role.yaml
+- externalidentityprovider_editor_role.yaml
+- externalidentityprovider_viewer_role.yaml
 

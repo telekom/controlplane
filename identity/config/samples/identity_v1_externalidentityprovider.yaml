@@ -1,0 +1,17 @@
+# SPDX-FileCopyrightText: 2026 Deutsche Telekom AG
+# SPDX-License-Identifier: Apache-2.0
+
+apiVersion: identity.cp.ei.telekom.de/v1
+kind: ExternalIdentityProvider
+metadata:
+  name: partner-a
+  namespace: dev
+  labels:
+    cp.ei.telekom.de/environment: dev
+spec:
+  type: inbound
+  displayName: Partner A
+  issuers:
+    - https://idp.example.org/realms/partner
+    - https://backup.example.org/realms/partner
+  clientIdClaim: azp

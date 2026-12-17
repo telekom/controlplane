@@ -10,6 +10,24 @@ The Identity domain manages identity and access management for the Control Plane
 
 <CRDReference domain="identity" />
 
+### External inbound identity providers
+
+An [ExternalIdentityProvider](../admin-journey/environments-and-zones.md#register-an-external-inbound-identity-provider)
+stores issuer URLs and the client ID claim for an externally managed provider.
+Unlike a zone's `IdentityProvider`, the registration belongs to the environment
+and contains no admin credentials. The operator reports `Ready=True` when it
+processes the definition in the matching environment namespace. It makes no
+calls to the external provider and does not check issuer availability.
+
+The Identity webhook checks exact issuer URLs on creation. A provider reserves
+its URLs in the environment namespace until deletion completes, even if its
+environment label changes. The operator checks again against the API server
+before reporting readiness because concurrent requests can both pass admission
+before either registration is stored. If both registrations
+are stored, they cannot both become ready. Remove the duplicate so the remaining
+registration can become ready on its next reconciliation. To trigger that
+check immediately, update an annotation on the remaining registration.
+
 ### Secret Rotation Support
 
 When a Realm is configured with a `secretRotation` policy, the Identity domain provisions a Keycloak client-policy that enables graceful secret rotation for opted-in clients. During rotation:

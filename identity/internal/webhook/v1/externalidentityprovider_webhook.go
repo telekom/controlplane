@@ -1,0 +1,54 @@
+// SPDX-FileCopyrightText: 2026 Deutsche Telekom AG
+// SPDX-License-Identifier: Apache-2.0
+
+package v1
+
+import (
+	"context"
+	"errors"
+
+	ctrl "sigs.k8s.io/controller-runtime"
+	"sigs.k8s.io/controller-runtime/pkg/client"
+	"sigs.k8s.io/controller-runtime/pkg/webhook/admission"
+
+	identityv1 "github.com/telekom/controlplane/identity/api/v1"
+	"github.com/telekom/controlplane/identity/internal/issuer"
+)
+
+func SetupExternalIdentityProviderWebhookWithManager(mgr ctrl.Manager) error {
+	return ctrl.NewWebhookManagedBy(mgr, &identityv1.ExternalIdentityProvider{}).
+		WithValidator(&ExternalIdentityProviderValidator{Reader: mgr.GetAPIReader()}).
+		Complete()
+}
+
+// +kubebuilder:webhook:path=/validate-identity-cp-ei-telekom-de-v1-externalidentityprovider,mutating=false,failurePolicy=fail,sideEffects=None,groups=identity.cp.ei.telekom.de,resources=externalidentityproviders,verbs=create,versions=v1,name=vexternalidentityprovider-v1.kb.io,admissionReviewVersions=v1
+
+type ExternalIdentityProviderValidator struct {
+	Reader client.Reader
+}
+
+func (v *ExternalIdentityProviderValidator) ValidateCreate(
+	ctx context.Context, provider *identityv1.ExternalIdentityProvider,
+) (admission.Warnings, error) {
+	conflict, err := issuer.Conflict(ctx, v.Reader, provider)
+	if err != nil {
+		return nil, err
+	}
+	if conflict != "" {
+		return nil, errors.New(conflict)
+	}
+	return nil, nil
+}
+
+// Neither the issuer set nor the namespace can change after creation.
+func (v *ExternalIdentityProviderValidator) ValidateUpdate(
+	context.Context, *identityv1.ExternalIdentityProvider, *identityv1.ExternalIdentityProvider,
+) (admission.Warnings, error) {
+	return nil, nil
+}
+
+func (v *ExternalIdentityProviderValidator) ValidateDelete(
+	context.Context, *identityv1.ExternalIdentityProvider,
+) (admission.Warnings, error) {
+	return nil, nil
+}

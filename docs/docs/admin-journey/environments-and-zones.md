@@ -40,6 +40,28 @@ If `realmName` differs from the environment name, set [`spec.overwriteEnvironmen
 Create the Kubernetes namespace before applying the Environment resource, or use a namespace provisioning tool that handles this automatically.
 :::
 
+### Register an external inbound identity provider
+
+Register each provider once per environment. Start with the
+[ExternalIdentityProvider example](https://github.com/telekom/controlplane/blob/main/identity/config/samples/identity_v1_externalidentityprovider.yaml).
+Replace both occurrences of `dev` with your environment name. If the environment
+label differs from the namespace, the provider stays blocked until you correct
+the label. Choose a provider name of at most 63 characters for subscriptions
+and a display name of 1 to 128 characters.
+
+List 1 to 8 issuer URLs exactly as they appear in the token's `iss` claim.
+Each must be an absolute HTTPS URL of at most 2,048 characters without
+credentials, a query string or a fragment. In each environment, only one
+provider can use a given issuer URL.
+List multiple URLs only when the same client ID identifies the same client at
+each issuer, for example on a failover instance. Set `clientIdClaim` to `azp`
+or `client_id` according to the provider's tokens.
+
+`Ready=True` confirms registration. Registration alone grants no access.
+You can edit `displayName`. To change `type`, the set of `issuers` or
+`clientIdClaim`, register a new provider under a new name. If you need to
+reuse an issuer URL, remove the old registration first.
+
 ## Zones
 
 A Zone represents a physical or logical deployment target within an environment. Each zone has its own gateway and identity provider configuration, and the Control Plane creates a dedicated namespace for the zone's resources.

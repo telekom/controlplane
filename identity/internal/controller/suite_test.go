@@ -24,8 +24,10 @@ import (
 	logf "sigs.k8s.io/controller-runtime/pkg/log"
 	"sigs.k8s.io/controller-runtime/pkg/log/zap"
 	"sigs.k8s.io/controller-runtime/pkg/metrics/server"
+	"sigs.k8s.io/controller-runtime/pkg/webhook"
 
 	identityv1 "github.com/telekom/controlplane/identity/api/v1"
+	webhookv1 "github.com/telekom/controlplane/identity/internal/webhook/v1"
 	"github.com/telekom/controlplane/identity/pkg/keycloak"
 	"github.com/telekom/controlplane/identity/test/utils"
 
@@ -89,6 +91,9 @@ var _ = BeforeSuite(func() {
 	testEnv = &envtest.Environment{
 		CRDDirectoryPaths:     []string{filepath.Join("..", "..", "config", "crd", "bases")},
 		ErrorIfCRDPathMissing: true,
+		WebhookInstallOptions: envtest.WebhookInstallOptions{
+			Paths: []string{filepath.Join("..", "..", "config", "webhook", "manifests.yaml")},
+		},
 
 		// The BinaryAssetsDirectory is only required if you want to run the tests directly
 		// without call the makefile target test. If not informed it will look for the
@@ -114,8 +119,14 @@ var _ = BeforeSuite(func() {
 	Expect(err).NotTo(HaveOccurred())
 	Expect(k8sClient).NotTo(BeNil())
 
+	serving := &testEnv.WebhookInstallOptions
 	k8sManager, err := ctrl.NewManager(cfg, ctrl.Options{
 		Scheme: scheme.Scheme,
+		WebhookServer: webhook.NewServer(webhook.Options{
+			Host:    serving.LocalServingHost,
+			Port:    serving.LocalServingPort,
+			CertDir: serving.LocalServingCertDir,
+		}),
 		Metrics: server.Options{
 			BindAddress: "0",
 		},
@@ -123,6 +134,7 @@ var _ = BeforeSuite(func() {
 	Expect(err).ToNot(HaveOccurred())
 
 	RegisterIndexesOrDie(ctx, k8sManager)
+	Expect(webhookv1.SetupExternalIdentityProviderWebhookWithManager(k8sManager)).To(Succeed())
 
 	By("Setting up the required mocks")
 	discoveryServer = newDiscoveryServer()
@@ -144,6 +156,9 @@ var _ = BeforeSuite(func() {
 	}).SetupWithManager(k8sManager)
 	Expect(err).ToNot(HaveOccurred())
 
+	err = (&ExternalIdentityProviderReconciler{}).SetupWithManager(k8sManager)
+	Expect(err).ToNot(HaveOccurred())
+
 	err = (&RealmReconciler{
 		Client:        k8sManager.GetClient(),
 		Scheme:        k8sManager.GetScheme(),
@@ -153,9 +168,10 @@ var _ = BeforeSuite(func() {
 
 	go func() {
 		defer GinkgoRecover()
-		err = k8sManager.Start(ctx)
-		Expect(err).ToNot(HaveOccurred(), "failed to run manager")
+		Expect(k8sManager.Start(ctx)).To(Succeed(), "failed to run manager")
 	}()
+	started := k8sManager.GetWebhookServer().StartedChecker()
+	Eventually(func() error { return started(nil) }, 10*time.Second, interval).Should(Succeed())
 })
 
 var _ = AfterSuite(func() {
