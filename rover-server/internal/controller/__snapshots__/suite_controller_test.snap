@@ -583,11 +583,17 @@
 
 [Rover Controller Create rover resource should fail to create a rover with invalid input - 1]
 {
- "detail": "multiple errors encountered: Error at \"/zone\": property \"zone\" is missing\nSchema:\n  {\n    \"properties\": {\n      \"authentication\": {\n        \"$ref\": \"#/components/schemas/Authentication\"\n      },\n      \"authorization\": {\n        \"items\": {\n          \"$ref\": \"#/components/schemas/AuthorizationInfo\"\n        },\n        \"type\": \"array\"\n      },\n      \"exposures\": {\n        \"items\": {\n          \"$ref\": \"#/components/schemas/Exposure\"\n        },\n        \"type\": \"array\"\n      },\n      \"failoverEnabled\": {\n        \"description\": \"Configures the DTC failover for consumers\",\n        \"type\": \"boolean\"\n      },\n      \"icto\": {\n        \"example\": \"icto-12345\",\n        \"pattern\": \"^icto-[0-9]+$\",\n        \"type\": \"string\"\n      },\n      \"id\": {\n        \"example\": \"hub42--team2--myapp\",\n        \"readOnly\": true,\n        \"type\": \"string\"\n      },\n      \"ipRestrictions\": {\n        \"$ref\": \"#/components/schemas/IpRestrictions\"\n      },\n      \"listenerSubscription\": {\n        \"$ref\": \"#/components/schemas/ListenerSubscription\"\n      },\n      \"listeners\": {\n        \"items\": {\n          \"$ref\": \"#/components/schemas/RoverListener\"\n        },\n        \"type\": \"array\"\n      },\n      \"psiid\": {\n        \"description\": \"PSI system number identifier attached to this application\",\n        \"example\": \"PSI-103596\",\n        \"pattern\": \"^PSI-[0-9]{6}$\",\n        \"type\": \"string\"\n      },\n      \"status\": {\n        \"$ref\": \"#/components/schemas/Status\"\n      },\n      \"subscriptions\": {\n        \"items\": {\n          \"$ref\": \"#/components/schemas/Subscription\"\n        },\n        \"type\": \"array\"\n      },\n      \"zone\": {\n        \"example\": \"aws\",\n        \"type\": \"string\"\n      }\n    },\n    \"required\": [\n      \"zone\"\n    ],\n    \"type\": \"object\"\n  }\n\nValue:\n  {\n    \"invalidField\": \"invalidValue\"\n  }\n",
+ "detail": "One or more fields failed validation",
+ "fields": [
+  {
+   "detail": "property \"zone\" is missing",
+   "field": "zone"
+  }
+ ],
  "instance": "",
  "status": 400,
- "title": "Bad Request",
- "type": "BadRequest"
+ "title": "Invalid Request",
+ "type": "ValidationError"
 }
 ---
 
@@ -626,11 +632,17 @@
 
 [Rover Controller Update rover resource should fail to update a rover with invalid input - 1]
 {
- "detail": "multiple errors encountered: readOnly property \"id\" in request",
+ "detail": "One or more fields failed validation",
+ "fields": [
+  {
+   "detail": "readOnly property \"id\" in request",
+   "field": ""
+  }
+ ],
  "instance": "",
  "status": 400,
- "title": "Bad Request",
- "type": "BadRequest"
+ "title": "Invalid Request",
+ "type": "ValidationError"
 }
 ---
 
@@ -889,11 +901,17 @@
 
 [ApiChangelog Controller Update ApiChangelog resource should reject empty items array - 1]
 {
- "detail": "multiple errors encountered: Error at \"/items\": minimum number of items is 1\nSchema:\n  {\n    \"description\": \"List of changelog version entries\",\n    \"items\": {\n      \"$ref\": \"#/components/schemas/ApiChangelogItem\"\n    },\n    \"minItems\": 1,\n    \"type\": \"array\"\n  }\n\nValue:\n  []\n",
+ "detail": "One or more fields failed validation",
+ "fields": [
+  {
+   "detail": "minimum number of items is 1",
+   "field": "items"
+  }
+ ],
  "instance": "",
  "status": 400,
- "title": "Bad Request",
- "type": "BadRequest"
+ "title": "Invalid Request",
+ "type": "ValidationError"
 }
 ---
 
@@ -1912,5 +1930,277 @@
  "status": 500,
  "title": "Internal Error",
  "type": "InternalError"
+}
+---
+
+[Unknown fields rejects an unknown agent specification field - 1]
+{
+ "detail": "One or more fields failed validation",
+ "fields": [
+  {
+   "detail": "property \"spec\" is unsupported",
+   "field": "spec"
+  }
+ ],
+ "instance": "",
+ "status": 400,
+ "title": "Invalid Request",
+ "type": "ValidationError"
+}
+---
+
+[Unknown fields rejects an unknown authentication field - 1]
+{
+ "detail": "One or more fields failed validation",
+ "fields": [
+  {
+   "detail": "property \"clientAuthMethd\" is unsupported",
+   "field": "authentication.clientAuthMethd"
+  }
+ ],
+ "instance": "",
+ "status": 400,
+ "title": "Invalid Request",
+ "type": "ValidationError"
+}
+---
+
+[Unknown fields rejects an unknown load balancing server field - 1]
+{
+ "detail": "One or more fields failed validation",
+ "fields": [
+  {
+   "detail": "property \"wieght\" is unsupported",
+   "field": "exposures[0].loadBalancing.servers[0].wieght"
+  }
+ ],
+ "instance": "",
+ "status": 400,
+ "title": "Invalid Request",
+ "type": "ValidationError"
+}
+---
+
+[Unknown fields rejects an unknown mcp specification field - 1]
+{
+ "detail": "One or more fields failed validation",
+ "fields": [
+  {
+   "detail": "property \"spec\" is unsupported",
+   "field": "spec"
+  }
+ ],
+ "instance": "",
+ "status": 400,
+ "title": "Invalid Request",
+ "type": "ValidationError"
+}
+---
+
+[Unknown fields rejects an unknown security claim - 1]
+{
+ "detail": "One or more fields failed validation",
+ "fields": [
+  {
+   "detail": "property \"sub\" is unsupported",
+   "field": "exposures[0].security.claims.sub"
+  }
+ ],
+ "instance": "",
+ "status": 400,
+ "title": "Invalid Request",
+ "type": "ValidationError"
+}
+---
+
+[Unknown fields rejects an unknown trusted team field - 1]
+{
+ "detail": "One or more fields failed validation",
+ "fields": [
+  {
+   "detail": "property \"group\" is unsupported",
+   "field": "exposures[0].trustedTeams[0].group"
+  }
+ ],
+ "instance": "",
+ "status": 400,
+ "title": "Invalid Request",
+ "type": "ValidationError"
+}
+---
+
+[Unknown fields rejects an unknown exposure field - 1]
+{
+ "detail": "One or more fields failed validation",
+ "fields": [
+  {
+   "detail": "property \"upstreem\" is unsupported",
+   "field": "exposures[0].upstreem"
+  }
+ ],
+ "instance": "",
+ "status": 400,
+ "title": "Invalid Request",
+ "type": "ValidationError"
+}
+---
+
+[Unknown fields rejects an unknown field in a rate limit that is also an allOf member - 1]
+{
+ "detail": "One or more fields failed validation",
+ "fields": [
+  {
+   "detail": "property \"minuet\" is unsupported",
+   "field": "exposures[0].rateLimit.provider.minuet"
+  }
+ ],
+ "instance": "",
+ "status": 400,
+ "title": "Invalid Request",
+ "type": "ValidationError"
+}
+---
+
+[Unknown fields rejects an unknown listener filter field - 1]
+{
+ "detail": "One or more fields failed validation",
+ "fields": [
+  {
+   "detail": "property \"payloads\" is unsupported",
+   "field": "listeners[0].requestFilter.payloads"
+  }
+ ],
+ "instance": "",
+ "status": 400,
+ "title": "Invalid Request",
+ "type": "ValidationError"
+}
+---
+
+[Unknown fields rejects an unknown oauth2 security field - 1]
+{
+ "detail": "One or more fields failed validation",
+ "fields": [
+  {
+   "detail": "property \"scope\" is unsupported",
+   "field": "exposures[0].security.scope"
+  }
+ ],
+ "instance": "",
+ "status": 400,
+ "title": "Invalid Request",
+ "type": "ValidationError"
+}
+---
+
+[Unknown fields rejects an unknown rate limit container field - 1]
+{
+ "detail": "One or more fields failed validation",
+ "fields": [
+  {
+   "detail": "property \"providr\" is unsupported",
+   "field": "exposures[0].rateLimit.providr"
+  }
+ ],
+ "instance": "",
+ "status": 400,
+ "title": "Invalid Request",
+ "type": "ValidationError"
+}
+---
+
+[Unknown fields rejects an unknown subscription field - 1]
+{
+ "detail": "One or more fields failed validation",
+ "fields": [
+  {
+   "detail": "property \"basepath\" is unsupported",
+   "field": "subscriptions[0].basepath"
+  }
+ ],
+ "instance": "",
+ "status": 400,
+ "title": "Invalid Request",
+ "type": "ValidationError"
+}
+---
+
+[Unknown fields rejects an unknown top-level api specification field - 1]
+{
+ "detail": "One or more fields failed validation",
+ "fields": [
+  {
+   "detail": "property \"spec\" is unsupported",
+   "field": "spec"
+  }
+ ],
+ "instance": "",
+ "status": 400,
+ "title": "Invalid Request",
+ "type": "ValidationError"
+}
+---
+
+[Unknown fields rejects an unknown top-level rover field - 1]
+{
+ "detail": "One or more fields failed validation",
+ "fields": [
+  {
+   "detail": "property \"zoen\" is unsupported",
+   "field": "zoen"
+  }
+ ],
+ "instance": "",
+ "status": 400,
+ "title": "Invalid Request",
+ "type": "ValidationError"
+}
+---
+
+[Unknown fields rejects an unknown top-level rover field on create - 1]
+{
+ "detail": "One or more fields failed validation",
+ "fields": [
+  {
+   "detail": "property \"zoen\" is unsupported",
+   "field": "zoen"
+  }
+ ],
+ "instance": "",
+ "status": 400,
+ "title": "Invalid Request",
+ "type": "ValidationError"
+}
+---
+
+[Unknown fields reports unknown fields in a composed part before those on the composite - 1]
+{
+ "detail": "One or more fields failed validation",
+ "fields": [
+  {
+   "detail": "property \"upstreem\" is unsupported",
+   "field": "exposures[0].upstreem"
+  }
+ ],
+ "instance": "",
+ "status": 400,
+ "title": "Invalid Request",
+ "type": "ValidationError"
+}
+---
+
+[Unknown fields maps other nested validation errors to fields without echoing values - 1]
+{
+ "detail": "One or more fields failed validation",
+ "fields": [
+  {
+   "detail": "value is not one of the allowed values [\"AUTO\",\"SIMPLE\",\"FOUREYES\",\"auto\",\"simple\",\"foureyes\"]",
+   "field": "exposures[0].approval"
+  }
+ ],
+ "instance": "",
+ "status": 400,
+ "title": "Invalid Request",
+ "type": "ValidationError"
 }
 ---

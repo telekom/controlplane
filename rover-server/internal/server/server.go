@@ -7,8 +7,6 @@ package server
 import (
 	"context"
 
-	"github.com/getkin/kin-openapi/openapi3filter"
-	requestValidator "github.com/oapi-codegen/fiber-middleware"
 	"github.com/pkg/errors"
 
 	"github.com/go-logr/logr"
@@ -141,19 +139,9 @@ func (s *Server) RegisterRoutes(router fiber.Router, guard []fiber.Handler) {
 		panic(errors.Wrap(err, "failed to get swagger"))
 	}
 	swagger.Servers = nil
+	configureUnknownFields(swagger, s.Config.RequestValidation.RejectUnknownFields)
 
-	NoopAuthenticator := func(ctx context.Context, ai *openapi3filter.AuthenticationInput) error {
-		return nil
-	}
-
-	openapiValidator := requestValidator.OapiRequestValidatorWithOptions(swagger, &requestValidator.Options{
-		Options: openapi3filter.Options{
-			SkipSettingDefaults: false,
-			AuthenticationFunc:  NoopAuthenticator,
-		},
-	})
-
-	router.Use(openapiValidator)
+	router.Use(newRequestValidator(swagger))
 
 	s.Log.Info("Registering apispecifications routes")
 
