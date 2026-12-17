@@ -22,7 +22,7 @@ Users interact with the Rover domain through three paths:
 
 ### Request Validation
 
-The Rover Server validates every request against its OpenAPI specification. A request that fails validation is rejected with `400 Bad Request` and a problem of type `ValidationError`. Each violation is listed in `fields`, with the path of the offending field and a reason, for example:
+The Rover Server validates every request against its OpenAPI specification. A request that fails validation is rejected with `400 Bad Request` and a problem of type `ValidationError`. Each violation is listed in `fields`, with the path of the offending field in `field` and the reason in `detail`, for example:
 
 ```json
 {
@@ -36,7 +36,7 @@ The Rover Server validates every request against its OpenAPI specification. A re
 }
 ```
 
-The reason never contains the submitted value. A few violations, such as setting a read-only property, are reported without a field path.
+The reason never contains the submitted value. An invalid query or path parameter is reported with its location and name as the field, for example `query.limit`. A few violations, such as setting a read-only property, are reported with an empty `field`.
 
 ### Unknown Fields
 

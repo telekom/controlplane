@@ -5,6 +5,7 @@
 package server
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -69,10 +70,18 @@ func collectFieldErrors(err error, fields map[string]string) {
 		}
 	case *openapi3filter.RequestError:
 		switch {
+		case e.Parameter != nil:
+			// Use only the Reason: a ParseError's message contains the submitted value.
+			var parseErr *openapi3filter.ParseError
+			detail := cmp.Or(e.Reason, "invalid value")
+			if errors.As(e.Err, &schemaErr) {
+				detail = schemaErr.Reason
+			} else if errors.As(e.Err, &parseErr) && parseErr.Reason != "" {
+				detail = parseErr.Reason
+			}
+			addFieldError(fields, e.Parameter.In+"."+e.Parameter.Name, detail)
 		case errors.As(e.Err, &multiErr), errors.As(e.Err, &schemaErr):
 			collectFieldErrors(e.Err, fields)
-		case e.Parameter != nil:
-			addFieldError(fields, e.Parameter.In+"."+e.Parameter.Name, e.Reason)
 		default:
 			addFieldError(fields, "", e.Error())
 		}

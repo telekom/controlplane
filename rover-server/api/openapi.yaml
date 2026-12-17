@@ -2412,14 +2412,13 @@ components:
     FieldProblem:
       type: object
       required:
-        - title
+        - field
+        - detail
       additionalProperties: false
       properties:
-        title:
+        field:
           type: string
         detail:
-          type: string
-        path:
           type: string
     Links:
       description: HATEOAS links for pagination
