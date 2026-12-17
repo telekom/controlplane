@@ -61,10 +61,107 @@ spec:
                 type: string
               category:
                 type: string
+              changelog:
+                description: |-
+                  Changelog points to the changelog document of this API, so that consumers can show what changed
+                  between versions. It is set from the ApiChangelog that refers to the ApiSpecification and is
+                  absent if there is none.
+                properties:
+                  fileRef:
+                    description: FileRef is the file ID reference from the file manager
+                      for the document.
+                    type: string
+                  lastKnownGeneration:
+                    description: |-
+                      LastKnownGeneration is the metadata.generation of the object that Ref points to when the document was taken from it.
+                      The file ID stays the same when the content is updated, so this makes the Api change with it.
+                    format: int64
+                    type: integer
+                  ref:
+                    description: Ref points to the object the document was taken from.
+                    properties:
+                      apiVersion:
+                        description: |-
+                          APIVersion defines the versioned schema of this representation of an object.
+                          Servers should convert recognized schemas to the latest internal value, and
+                          may reject unrecognized values.
+                          More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources
+                        type: string
+                      kind:
+                        description: |-
+                          Kind is a string value representing the REST resource this object represents.
+                          Servers may infer this from the endpoint the client submits requests to.
+                          Cannot be updated.
+                          In CamelCase.
+                          More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds
+                        type: string
+                      name:
+                        type: string
+                      namespace:
+                        type: string
+                      uid:
+                        description: |-
+                          UID is a type that holds unique ID values, including UUIDs.  Because we
+                          don't ONLY use UUIDs, this is an alias to string.  Being a type captures
+                          intent and helps make sure that UIDs and names do not get conflated.
+                        type: string
+                    required:
+                    - name
+                    - namespace
+                    type: object
+                type: object
               oauth2Scopes:
                 items:
                   type: string
                 type: array
+              roadmap:
+                description: |-
+                  Roadmap points to the roadmap document of this API, so that consumers can show planned changes.
+                  It is set from the Roadmap that refers to the ApiSpecification and is absent if there is none.
+                properties:
+                  fileRef:
+                    description: FileRef is the file ID reference from the file manager
+                      for the document.
+                    type: string
+                  lastKnownGeneration:
+                    description: |-
+                      LastKnownGeneration is the metadata.generation of the object that Ref points to when the document was taken from it.
+                      The file ID stays the same when the content is updated, so this makes the Api change with it.
+                    format: int64
+                    type: integer
+                  ref:
+                    description: Ref points to the object the document was taken from.
+                    properties:
+                      apiVersion:
+                        description: |-
+                          APIVersion defines the versioned schema of this representation of an object.
+                          Servers should convert recognized schemas to the latest internal value, and
+                          may reject unrecognized values.
+                          More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources
+                        type: string
+                      kind:
+                        description: |-
+                          Kind is a string value representing the REST resource this object represents.
+                          Servers may infer this from the endpoint the client submits requests to.
+                          Cannot be updated.
+                          In CamelCase.
+                          More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds
+                        type: string
+                      name:
+                        type: string
+                      namespace:
+                        type: string
+                      uid:
+                        description: |-
+                          UID is a type that holds unique ID values, including UUIDs.  Because we
+                          don't ONLY use UUIDs, this is an alias to string.  Being a type captures
+                          intent and helps make sure that UIDs and names do not get conflated.
+                        type: string
+                    required:
+                    - name
+                    - namespace
+                    type: object
+                type: object
               specification:
                 description: |-
                   Specification contains the file ID reference from the file manager for

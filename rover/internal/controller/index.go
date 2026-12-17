@@ -6,6 +6,7 @@ package controller
 
 import (
 	"context"
+	"fmt"
 	"os"
 
 	ctrl "sigs.k8s.io/controller-runtime"
@@ -20,6 +21,7 @@ import (
 	filev1 "github.com/telekom/controlplane/file/api/v1"
 	permissionv1 "github.com/telekom/controlplane/permission/api/v1"
 	roverv1 "github.com/telekom/controlplane/rover/api/v1"
+	roverindex "github.com/telekom/controlplane/rover/internal/index"
 	application_handler "github.com/telekom/controlplane/rover/internal/handler/rover/application"
 	spectre_handler "github.com/telekom/controlplane/rover/internal/handler/rover/spectre"
 	spectrev1 "github.com/telekom/controlplane/spectre/api/v1"
@@ -62,6 +64,14 @@ func RegisterIndicesOrDie(ctx context.Context, mgr ctrl.Manager) {
 	if err != nil {
 		ctrl.Log.Error(err, "unable to create ownerIndex for Application")
 		os.Exit(1)
+	}
+
+	for _, doc := range []client.Object{&roverv1.ApiChangelog{}, &roverv1.Roadmap{}} {
+		err = mgr.GetFieldIndexer().IndexField(ctx, doc, roverindex.FieldSpecificationRef, roverindex.IndexSpecificationRef)
+		if err != nil {
+			ctrl.Log.Error(err, "unable to create specification index", "kind", fmt.Sprintf("%T", doc))
+			os.Exit(1)
+		}
 	}
 
 	if cconfig.FeaturePubSub.IsEnabled() {

@@ -1914,3 +1914,133 @@
  "type": "InternalError"
 }
 ---
+
+[ApiChangelog Controller Update ApiChangelog resource should reject an invalid date, version and empty description - 1]
+{
+ "detail": "multiple errors encountered: Error at \"/items/0/date\": string doesn't match the regular expression \"^\\d{4}-\\d{2}-\\d{2}$\"\nSchema:\n  {\n    \"description\": \"Release date in the format yyyy-MM-dd\",\n    \"example\": \"2024-03-15\",\n    \"pattern\": \"^\\\\d{4}-\\\\d{2}-\\\\d{2}$\",\n    \"type\": \"string\"\n  }\n\nValue:\n  \"20.06.2022\"\n",
+ "instance": "",
+ "status": 400,
+ "title": "Bad Request",
+ "type": "BadRequest"
+}
+---
+
+[ApiChangelog Controller Update ApiChangelog resource should reject a changelog for an API that has no ApiSpecification - 1]
+{
+ "detail": "no ApiSpecification exists for basePath /eni/unknown-api/v1, apply it first",
+ "instance": "",
+ "status": 400,
+ "title": "Bad Request",
+ "type": "BadRequest"
+}
+---
+
+[Roadmap Controller Update ApiRoadmap resource should reject a roadmap for an API that has no ApiSpecification - 1]
+{
+ "detail": "no ApiSpecification exists for basePath /eni/unknown-api/v1, apply it first",
+ "instance": "",
+ "status": 400,
+ "title": "Bad Request",
+ "type": "BadRequest"
+}
+---
+
+[ApiChangelog Controller Update ApiChangelog resource should reject a changelog whose basePath only matches the ApiSpecification after normalization - 1]
+{
+ "detail": "ApiSpecification eni-test-api-v1 has basePath /eni/test-api/v1, not /eni/Test-Api/v1",
+ "instance": "",
+ "status": 400,
+ "title": "Bad Request",
+ "type": "BadRequest"
+}
+---
+
+[Roadmap Controller Update ApiRoadmap resource should reject a roadmap whose basePath only matches the ApiSpecification after normalization - 1]
+{
+ "detail": "ApiSpecification eni-test-api-v1 has basePath /eni/test-api/v1, not /eni/Test-Api/v1",
+ "instance": "",
+ "status": 400,
+ "title": "Bad Request",
+ "type": "BadRequest"
+}
+---
+
+[ApiChangelog Controller Update ApiChangelog resource should record the basePath of the ApiSpecification when the request differs only in case - 1]
+{
+ "basePath": "/eni/test-api/v1",
+ "id": "eni--hyperion--eni-test-api",
+ "items": [
+  {
+   "date": "2024-03-15",
+   "description": "Security fixes and performance improvements",
+   "version": "1.2.3"
+  },
+  {
+   "date": "2024-01-10",
+   "description": "Initial release",
+   "version": "1.0.0",
+   "versionUrl": "https://example.com/releases/v1.0.0"
+  }
+ ],
+ "name": "eni-test-api",
+ "status": {
+  "processingState": "pending",
+  "state": "none",
+  "warnings": [
+   {
+    "message": "No conditions found"
+   }
+  ]
+ }
+}
+---
+
+[Roadmap Controller Update ApiRoadmap resource should record the basePath of the ApiSpecification when the request differs only in case - 1]
+{
+ "basePath": "/eni/test-api/v1",
+ "id": "eni--hyperion--eni-test-api",
+ "items": [
+  {
+   "date": "Q1 2024",
+   "description": "Initial release with core features",
+   "title": "MVP Release",
+   "titleUrl": "https://example.com/mvp"
+  },
+  {
+   "date": "Q2 2024",
+   "description": "Optimize response times",
+   "title": "Performance Improvements"
+  }
+ ],
+ "name": "eni-test-api",
+ "status": {
+  "processingState": "pending",
+  "state": "none",
+  "warnings": [
+   {
+    "message": "No conditions found"
+   }
+  ]
+ }
+}
+---
+
+[ApiChangelog Controller Update ApiChangelog resource should reject a basePath that only matches the ApiSpecification after normalization - 1]
+{
+ "detail": "basePath \"/eni/Test-Api/v1\" does not match basePath \"/eni/test-api/v1\" of the ApiSpecification",
+ "instance": "",
+ "status": 400,
+ "title": "Bad Request",
+ "type": "BadRequest"
+}
+---
+
+[Roadmap Controller Update ApiRoadmap resource should reject a basePath that only matches the ApiSpecification after normalization - 1]
+{
+ "detail": "basePath \"/eni/Test-Api/v1\" does not match basePath \"/eni/test-api/v1\" of the ApiSpecification",
+ "instance": "",
+ "status": 400,
+ "title": "Bad Request",
+ "type": "BadRequest"
+}
+---

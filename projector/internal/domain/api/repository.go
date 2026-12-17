@@ -83,10 +83,26 @@ func (r *Repository) Upsert(ctx context.Context, data *ApiData) error {
 		create.SetSpecification(data.Specification)
 	}
 
-	apiID, upsertErr := create.
+	if data.Changelog != "" {
+		create.SetChangelog(data.Changelog)
+	}
+
+	if data.Roadmap != "" {
+		create.SetRoadmap(data.Roadmap)
+	}
+
+	upsert := create.
 		OnConflictColumns(entapi.FieldBasePath, entapi.OwnerColumn).
-		UpdateNewValues().
-		ID(ctx)
+		UpdateNewValues()
+	// UpdateNewValues only writes the fields that are set, so removed documents are cleared explicitly.
+	if data.Changelog == "" {
+		upsert = upsert.ClearChangelog()
+	}
+	if data.Roadmap == "" {
+		upsert = upsert.ClearRoadmap()
+	}
+
+	apiID, upsertErr := upsert.ID(ctx)
 	if upsertErr != nil {
 		return fmt.Errorf("upsert api %q (team %q): %w",
 			data.BasePath, data.TeamName, upsertErr)
@@ -108,6 +124,7 @@ func (r *Repository) Upsert(ctx context.Context, data *ApiData) error {
 
 		if _, err := r.client.ApiExposure.Update().
 			Where(
+				// audit:ignore 13-environment-isolation/unlabelled-write ApiExposures target the active Api by base path alone, cluster-wide by design (see comment above)
 				apiexposure.BasePathEQ(data.BasePath),
 				apiexposure.ActiveEQ(true),
 				apiexposure.Not(apiexposure.HasAPI()),
@@ -137,6 +154,7 @@ func (r *Repository) Delete(ctx context.Context, key ApiKey) error {
 	count, err := r.client.Api.Delete().
 		Where(
 			entapi.BasePathEQ(key.BasePath),
+			// audit:ignore 13-environment-isolation/unscoped-delete Api identity is base path plus owner team (ApiKey), not an environment; same scope as the Upsert
 			entapi.HasOwnerWith(team.NameEQ(key.TeamName)),
 		).
 		Exec(ctx)
