@@ -72,12 +72,15 @@ func collectFieldErrors(err error, fields map[string]string) {
 		switch {
 		case e.Parameter != nil:
 			// Use only the Reason: a ParseError's message contains the submitted value.
-			var parseErr *openapi3filter.ParseError
-			detail := cmp.Or(e.Reason, "invalid value")
-			if errors.As(e.Err, &schemaErr) {
-				detail = schemaErr.Reason
-			} else if errors.As(e.Err, &parseErr) && parseErr.Reason != "" {
-				detail = parseErr.Reason
+			var inner string
+			if se, ok := errors.AsType[*openapi3.SchemaError](e.Err); ok {
+				inner = se.Reason
+			} else if pe, ok := errors.AsType[*openapi3filter.ParseError](e.Err); ok {
+				inner = pe.Reason
+			}
+			detail := cmp.Or(e.Reason, inner, "invalid value")
+			if e.Reason != "" && inner != "" {
+				detail = e.Reason + ": " + inner
 			}
 			addFieldError(fields, e.Parameter.In+"."+e.Parameter.Name, detail)
 		case errors.As(e.Err, &multiErr), errors.As(e.Err, &schemaErr):
