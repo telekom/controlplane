@@ -76,6 +76,29 @@ type planKey struct{}
 
 type applyKey struct{}
 
+type classifierKey struct{}
+
+// DiffClassification determines how the gate handles a planned difference.
+type DiffClassification string
+
+const (
+	// DiffDefault applies the configured ignore rules.
+	DiffDefault DiffClassification = ""
+	// DiffExpected allows the difference in mode on.
+	DiffExpected DiffClassification = "expected"
+	// DiffRequiresApproval requires review in mode on, even if an ignore rule matches.
+	DiffRequiresApproval DiffClassification = "requires-approval"
+)
+
+// DiffClassifier classifies a masked difference while a plan is being built.
+type DiffClassifier func(ref Ref, operation string, diff Diff) DiffClassification
+
+// WithDiffClassifier sets a classifier for planned differences. It must not be used
+// outside a plan. The caller must validate the plan's prerequisites separately.
+func WithDiffClassifier(ctx context.Context, classifier DiffClassifier) context.Context {
+	return context.WithValue(ctx, classifierKey{}, classifier)
+}
+
 // WithPlan returns a ctx in which backend writes and deletes are recorded in plan instead
 // of being executed.
 func WithPlan(ctx context.Context, plan *Plan) context.Context {
@@ -160,7 +183,7 @@ func (p *Plan) Hash() string {
 	return hex.EncodeToString(sum[:])[:hashLength]
 }
 
-// unexpected returns the number of diffs that are not on the ignore list.
+// unexpected returns the number of diffs that are not ignored or classified as expected.
 func (p *Plan) unexpected() int {
 	count := 0
 	for _, change := range p.Changes() {

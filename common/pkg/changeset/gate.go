@@ -207,14 +207,37 @@ func (g *Gate) CheckDelete(ctx context.Context, ref Ref, current any, maskers ..
 
 func (g *Gate) check(ctx context.Context, change *Change) (bool, error) {
 	change.Parents = maps.Clone(change.Parents)
+	plan := planFrom(ctx)
+	classifier, hasClassifier := ctx.Value(classifierKey{}).(DiffClassifier)
+	if !hasClassifier && ctx.Value(classifierKey{}) != nil {
+		return false, fmt.Errorf("classifying %s %q: invalid classifier", change.Kind, change.Name)
+	}
+	if classifier != nil && plan == nil {
+		return false, fmt.Errorf("classifying %s %q: a plan is required", change.Kind, change.Name)
+	}
 	unexpected := 0
 	for i := range change.Diffs {
-		change.Diffs[i].Ignored = g.ignores(change.Kind, change.Name, change.Diffs[i].Path)
-		if !change.Diffs[i].Ignored {
+		diff := &change.Diffs[i]
+		classification := DiffDefault
+		if classifier != nil {
+			classification = classifier(change.Ref, change.Operation, *diff)
+		}
+		switch classification {
+		case DiffDefault:
+			diff.Ignored = g.ignores(change.Kind, change.Name, diff.Path)
+		case DiffExpected:
+			diff.Ignored = true
+		case DiffRequiresApproval:
+			diff.Ignored = false
+		default:
+			return false, fmt.Errorf("classifying %s %q at %s: invalid classification %q",
+				change.Kind, change.Name, diff.Path, classification)
+		}
+		if !diff.Ignored {
 			unexpected++
 		}
 	}
-	if plan := planFrom(ctx); plan != nil {
+	if plan != nil {
 		plan.add(change)
 		return false, nil
 	}
