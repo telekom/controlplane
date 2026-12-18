@@ -28,12 +28,16 @@ it blocks a registration and `EnvironmentLabelRestored` when it repairs the labe
 
 The webhook checks exact issuer URLs on creation. A provider reserves its URLs
 in the environment namespace until deletion completes, regardless of its label.
-The operator checks again against the API server
-before reporting readiness because concurrent requests can both pass admission
-before either registration is stored. If both registrations
-are stored, they cannot both become ready. Remove the duplicate so the remaining
-registration can become ready on its next reconciliation. To trigger that
-check immediately, update an annotation on the remaining registration.
+Concurrent requests can both pass admission before either registration is
+stored. The operator checks the API server before marking a provider ready.
+If registrations overlap, it blocks all of them, including a provider that
+was already ready.
+
+The operator indexes registrations by issuer URL within each namespace.
+When a registration appears or finishes deleting, the operator rechecks
+other registrations that share any of its issuers. For a provider already
+ready at its current generation, the operator skips the live lookup when
+the index shows no overlap. Periodic reconciliation also checks the index.
 
 ### Secret Rotation Support
 

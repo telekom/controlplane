@@ -18,6 +18,7 @@ import (
 
 type HandlerExternalIdentityProvider struct {
 	Reader client.Reader
+	Cache  client.Reader
 }
 
 var _ handler.Handler[*identityv1.ExternalIdentityProvider] = &HandlerExternalIdentityProvider{}
@@ -29,9 +30,20 @@ func (h *HandlerExternalIdentityProvider) CreateOrUpdate(ctx context.Context, id
 		return ctrlerrors.BlockedErrorf("the environment label must match the provider's namespace")
 	}
 
-	// Concurrent admissions can both succeed before either write is visible.
-	// After persistence, the later writer must see the earlier one. If both
-	// see a conflict, neither becomes ready until the operator removes one.
+	// A current registration already passed the live check. Its issuers are
+	// immutable, so only a new peer can introduce a conflict.
+	if condition.IsReady(idp) {
+		peers, err := issuer.Peers(ctx, h.Cache, idp)
+		if err != nil {
+			return ctrlerrors.RetryableErrorf("checking indexed issuers: %v", err)
+		}
+		if len(peers) == 0 {
+			return nil
+		}
+	}
+
+	// Concurrent admissions can both succeed. Confirm conflicts and every
+	// transition to Ready against the API server, even if the cache lags.
 	conflict, err := issuer.Conflict(ctx, h.Reader, idp)
 	if err != nil {
 		return ctrlerrors.RetryableErrorf("checking issuer uniqueness: %v", err)

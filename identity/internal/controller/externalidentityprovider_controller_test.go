@@ -154,6 +154,16 @@ var _ = Describe("ExternalIdentityProvider", func() {
 		Expect(meta.IsStatusConditionTrue(idp.GetConditions(), condition.ConditionTypeReady)).To(BeFalse())
 	})
 
+	checkConflict := func(g Gomega, p, peer *identityv1.ExternalIdentityProvider) {
+		g.Expect(k8sClient.Get(ctx, client.ObjectKeyFromObject(p), p)).To(Succeed())
+		ready := meta.FindStatusCondition(p.GetConditions(), condition.ConditionTypeReady)
+		g.Expect(ready).NotTo(BeNil())
+		g.Expect(ready.Status).To(Equal(metav1.ConditionFalse))
+		g.Expect(ready.ObservedGeneration).To(Equal(p.Generation))
+		g.Expect(ready.Reason).To(Equal(condition.ReasonBlocked))
+		g.Expect(ready.Message).To(ContainSubstring(peer.Name))
+	}
+
 	It("blocks both overlapping providers when both are stored before registration", func() {
 		idp.Labels = map[string]string{preAdmissionLabel: "true"}
 		other := idp.DeepCopy()
@@ -166,40 +176,92 @@ var _ = Describe("ExternalIdentityProvider", func() {
 			p.Labels = map[string]string{config.EnvironmentLabelKey: testNamespace}
 			Expect(k8sClient.Patch(ctx, p, client.MergeFrom(before))).To(Succeed())
 		}
-		for p, owner := range map[*identityv1.ExternalIdentityProvider]string{idp: other.Name, other: idp.Name} {
-			Eventually(func(g Gomega) {
-				g.Expect(k8sClient.Get(ctx, client.ObjectKeyFromObject(p), p)).To(Succeed())
-				ready := meta.FindStatusCondition(p.GetConditions(), condition.ConditionTypeReady)
-				g.Expect(ready).NotTo(BeNil())
-				g.Expect(ready.Status).To(Equal(metav1.ConditionFalse))
-				g.Expect(ready.Reason).To(Equal(condition.ReasonBlocked))
-				g.Expect(ready.Message).To(ContainSubstring(owner))
-			}, timeout, interval).Should(Succeed())
+		Eventually(func(g Gomega) {
+			checkConflict(g, idp, other)
+			checkConflict(g, other, idp)
+		}, timeout, interval).Should(Succeed())
+	})
+
+	const hold = "example.org/hold-deletion"
+	release := func(p *identityv1.ExternalIdentityProvider) {
+		Eventually(func() error {
+			if err := k8sClient.Get(ctx, client.ObjectKeyFromObject(p), p); err != nil {
+				return client.IgnoreNotFound(err)
+			}
+			if !controllerutil.RemoveFinalizer(p, hold) {
+				return nil
+			}
+			return k8sClient.Update(ctx, p)
+		}, timeout, interval).Should(Succeed())
+	}
+
+	It("blocks a ready provider on a late overlap and recovers only after deletion completes", func() {
+		const shared = "https://backup.example.org/realm"
+		idp.Spec.Issuers = append(idp.Spec.Issuers, shared)
+		other := idp.DeepCopy()
+		other.Name = "partner-b"
+		other.Spec.Issuers = []string{"https://other.example.org", shared}
+		other.Labels[preAdmissionLabel] = "true"
+		other.Finalizers = []string{hold}
+		createProvider()
+		expectReady()
+		uid := idp.UID
+
+		// Model a concurrent admission that reaches storage after the first registration is ready.
+		Expect(k8sClient.Create(ctx, other)).To(Succeed())
+		cleanupProvider(other)
+		DeferCleanup(release, other)
+		Eventually(func(g Gomega) {
+			checkConflict(g, idp, other)
+			checkConflict(g, other, idp)
+		}, timeout, interval).Should(Succeed())
+
+		Expect(k8sClient.Delete(ctx, other)).To(Succeed())
+		Consistently(func(g Gomega) {
+			checkConflict(g, idp, other)
+		}, 3*interval, interval).Should(Succeed())
+		release(other)
+		expectReady()
+		Expect(idp.UID).To(Equal(uid))
+	})
+
+	It("stays blocked until the last overlapping registration is gone", func() {
+		idp.Labels[preAdmissionLabel] = "true"
+		first := idp.DeepCopy()
+		first.Name = "partner-b"
+		second := idp.DeepCopy()
+		second.Name = "partner-c"
+		second.Spec.Issuers = []string{"https://backup.example.org"}
+		idp.Spec.Issuers = append(idp.Spec.Issuers, second.Spec.Issuers...)
+		for _, peer := range []*identityv1.ExternalIdentityProvider{first, second} {
+			Expect(k8sClient.Create(ctx, peer)).To(Succeed())
+			cleanupProvider(peer)
 		}
+		createProvider()
+		Eventually(func(g Gomega) {
+			checkConflict(g, idp, first)
+			checkConflict(g, first, idp)
+			checkConflict(g, second, idp)
+		}, timeout, interval).Should(Succeed())
+
+		Expect(k8sClient.Delete(ctx, first)).To(Succeed())
+		Eventually(func(g Gomega) {
+			checkConflict(g, idp, second)
+		}, timeout, interval).Should(Succeed())
+		Expect(k8sClient.Delete(ctx, second)).To(Succeed())
+		expectReady()
 	})
 
 	It("reserves an issuer until the old registration has finished deleting", func() {
-		const hold = "example.org/hold-deletion"
 		other := idp.DeepCopy()
 		other.Name = "partner-b"
 		idp.Finalizers = []string{hold}
 		createProvider()
-		release := func() {
-			Eventually(func() error {
-				if err := k8sClient.Get(ctx, client.ObjectKeyFromObject(idp), idp); err != nil {
-					return client.IgnoreNotFound(err)
-				}
-				if !controllerutil.RemoveFinalizer(idp, hold) {
-					return nil
-				}
-				return k8sClient.Update(ctx, idp)
-			}, timeout, interval).Should(Succeed())
-		}
-		DeferCleanup(release)
+		DeferCleanup(release, idp)
 		expectReady()
 		Expect(k8sClient.Delete(ctx, idp)).To(Succeed())
 		Expect(k8sClient.Create(ctx, other, client.DryRunAll)).To(MatchError(ContainSubstring(idp.Name)))
-		release()
+		release(idp)
 		Eventually(func() error {
 			return k8sClient.Create(ctx, other.DeepCopy(), client.DryRunAll)
 		}, timeout, interval).Should(Succeed())
@@ -242,24 +304,18 @@ var _ = Describe("ExternalIdentityProvider", func() {
 				Expect(err).To(MatchError(ContainSubstring("already registered")))
 			}
 		}
-		Eventually(func(g Gomega) {
-			ready := 0
-			for _, p := range created {
-				g.Expect(k8sClient.Get(ctx, client.ObjectKeyFromObject(p), p)).To(Succeed())
-				if condition.IsReady(p) {
-					ready++
-					continue
-				}
-				c := meta.FindStatusCondition(p.Status.Conditions, condition.ConditionTypeReady)
-				g.Expect(c).NotTo(BeNil())
-				g.Expect(c.Reason).To(Equal(condition.ReasonBlocked))
-				g.Expect(c.Message).To(ContainSubstring("already registered"))
-			}
-			g.Expect(ready).To(BeNumerically("<=", 1))
+		checkRegistrations := func(g Gomega) {
 			if len(created) == 1 {
-				g.Expect(ready).To(Equal(1))
+				p := created[0]
+				g.Expect(k8sClient.Get(ctx, client.ObjectKeyFromObject(p), p)).To(Succeed())
+				g.Expect(condition.IsReady(p)).To(BeTrue())
+				return
 			}
-		}, timeout, interval).Should(Succeed())
+			checkConflict(g, idp, other)
+			checkConflict(g, other, idp)
+		}
+		Eventually(checkRegistrations, timeout, interval).Should(Succeed())
+		Consistently(checkRegistrations, 3*interval, interval).Should(Succeed())
 	})
 
 	DescribeTable("rejects an invalid environment label at creation and update", func(env string) {

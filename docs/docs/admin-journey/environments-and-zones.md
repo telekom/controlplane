@@ -65,6 +65,10 @@ You can edit `displayName`. To change `type`, the set of `issuers` or
 `clientIdClaim`, register a new provider under a new name. If you need to
 reuse an issuer URL, remove the old registration first.
 
+The Control Plane blocks concurrent registrations that share an issuer URL.
+Delete the duplicates. When deletion finishes, the Control Plane automatically
+rechecks the remaining registration. Wait for `Ready=True` before using it.
+
 ## Zones
 
 A Zone represents a physical or logical deployment target within an environment. Each zone has its own gateway and identity provider configuration, and the Control Plane creates a dedicated namespace for the zone's resources.
