@@ -1,0 +1,34 @@
+admin/internal/controller/zone_controller_test.go
+  s_a4448cc410611d::t_15b7300f630435 79,89,98,149-155
+  s_a4448cc410611d::t_01bab7f3664808 8-9,14-15,77-78,80-88,90-97,99-108,110-111,125-148,156-168
+admin/internal/webhook/v1/zone_validator_test.go
+  s_a4448cc410611d::t_cc73e1b107b341 423-437
+admin/api/v1/zone_types_test.go
+  s_a4448cc410611d::t_cc73e1b107b341 20-39
+admin/config/crd/bases/admin.cp.ei.telekom.de_zones.yaml
+  s_a4448cc410611d::t_d4e104c7e90946 106-128
+admin/api/v1/zz_generated.deepcopy.go
+  s_a4448cc410611d::t_d4e104c7e90946 130-143,150,167-171
+  s_a4448cc410611d::t_782f844e46cc42 129
+admin/api/v1/zone_types.go
+  s_a4448cc410611d::t_5d931e5306141f 447,456
+  s_a4448cc410611d::t_066459a466eed8 446,448-455,457-476
+docs/docs/reference/api.md
+  s_a4448cc410611d::t_cc73e1b107b341 55-59
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.9",
+  "base_commit_sha": "c93412928b2feed73081f09af2c04a47f426dde3",
+  "prompts": {},
+  "sessions": {
+    "s_a4448cc410611d": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d775d6bd7ffewcxIFqksaPlF2E",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Miká Juznik <mika.juznik@telekom.de>"
+    }
+  }
+}
