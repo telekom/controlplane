@@ -116,14 +116,18 @@ var _ = BeforeSuite(func() {
 	}
 	InitOrDie(ctx, cfg)
 
+	app = newTestApp(config.DefaultConfig())
+})
+
+// newTestApp builds the rover-server Fiber app on top of the shared mocked stores.
+func newTestApp(cfg *config.ServerConfig) *fiber.App {
 	// TODO Add more tests with teamToken in apispecification, eventspecification, rover
 	// Can be done once the issue with the team token is fixed in common-server
-	// Create a new Fiber app
-	app = cserver.NewApp()
+	app := cserver.NewApp()
 
 	// Create a new server
 	s := server.Server{
-		Config:              &config.ServerConfig{},
+		Config:              cfg,
 		Log:                 log.Log,
 		ApiSpecifications:   NewApiSpecificationController(stores, oaslint.NewLinter(config.OasLintingConfig{})),
 		Rovers:              NewRoverController(stores),
@@ -153,8 +157,8 @@ var _ = BeforeSuite(func() {
 	guard := fam(app)
 
 	s.RegisterRoutes(app, guard)
-
-})
+	return app
+}
 
 var _ = AfterSuite(func() {
 	By("tearing down the test environment")
@@ -166,6 +170,10 @@ func ExecuteRequest(request *http.Request, bearerToken string) (*http.Response, 
 }
 
 func ExecuteRequestWithToken(request *http.Request, bearerToken string) (*http.Response, error) {
+	return executeRequestOn(app, request, bearerToken)
+}
+
+func executeRequestOn(app *fiber.App, request *http.Request, bearerToken string) (*http.Response, error) {
 	request.Header.Set("Authorization", "Bearer "+bearerToken)
 	request.Header.Set("Content-Type", "application/json")
 	return app.Test(request, -1)

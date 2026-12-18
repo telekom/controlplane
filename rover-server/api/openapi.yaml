@@ -2391,6 +2391,7 @@ components:
       required:
         - type
         - title
+      additionalProperties: false
       properties:
         type:
           type: string
@@ -2411,13 +2412,13 @@ components:
     FieldProblem:
       type: object
       required:
-        - title
+        - field
+        - detail
+      additionalProperties: false
       properties:
-        title:
+        field:
           type: string
         detail:
-          type: string
-        path:
           type: string
     Links:
       description: HATEOAS links for pagination
@@ -2425,6 +2426,7 @@ components:
       required:
         - self
         - next
+      additionalProperties: false
       properties:
         self:
           type: string
@@ -2586,6 +2588,7 @@ components:
       required:
         - label
         - key
+      additionalProperties: false
       properties:
         label:
           type: string
@@ -2684,6 +2687,7 @@ components:
         - errors
         - warnings
         - infos
+      additionalProperties: false
       properties:
         name:
           type: string
@@ -2771,6 +2775,7 @@ components:
           description: Indicates if failover is enabled for this application
     SecretInfo:
       type: object
+      additionalProperties: false
       properties:
         clientSecret:
           type: string
@@ -2788,6 +2793,7 @@ components:
           description: When the rotated (old) secret stops being accepted
     Data:
       type: object
+      additionalProperties: false
       properties:
         name:
           type: string
@@ -2805,6 +2811,7 @@ components:
       default: SIMPLE
     Authentication:
       type: object
+      additionalProperties: false
       properties:
         publicClient:
           type: boolean
@@ -2836,6 +2843,7 @@ components:
           type: string
     IpRestrictions:
       type: object
+      additionalProperties: false
       properties:
         allow:
           type: array
@@ -2893,12 +2901,14 @@ components:
     Claims:
       type: object
       description: "Token claims written into the platform-managed LMS token. Provider-side only: honored on an API exposure's security and ignored on a subscription's security. Only valid on the LMS token (not with an external IDP tokenEndpoint or basic auth)."
+      additionalProperties: false
       properties:
         aud:
           $ref: '#/components/schemas/Claim'
     Claim:
       type: object
       description: "A single claim value. Exactly one of value or valueFrom must be set."
+      additionalProperties: false
       properties:
         value:
           type: string
@@ -2915,6 +2925,7 @@ components:
       required:
         - message
         - cause
+      additionalProperties: false
       properties:
         resource:
           $ref: '#/components/schemas/ResourceRef'
@@ -3021,6 +3032,7 @@ components:
         - kind
         - name
         - namespace
+      additionalProperties: false
       properties:
         apiVersion:
           type: string
@@ -3041,6 +3053,7 @@ components:
         - processingState
         - overallStatus
       type: object
+      additionalProperties: false
       properties:
         createdAt:
           type: string
@@ -3154,6 +3167,7 @@ components:
         - hub
         - team
         - applications
+      additionalProperties: false
       properties:
         _links:
           $ref: '#/components/schemas/Links'
@@ -3172,6 +3186,7 @@ components:
       required:
         - _links
         - items
+      additionalProperties: false
       properties:
         _links:
           $ref: '#/components/schemas/Links'
@@ -3184,6 +3199,7 @@ components:
       required:
         - _links
         - items
+      additionalProperties: false
       properties:
         _links:
           $ref: '#/components/schemas/Links'
@@ -3205,6 +3221,7 @@ components:
         - clientId
         - message
         - _links
+      additionalProperties: false
       properties:
         clientId:
           type: string
@@ -3216,6 +3233,7 @@ components:
           type: object
           required:
             - status
+          additionalProperties: false
           properties:
             status:
               type: string
@@ -3228,6 +3246,7 @@ components:
         - clientId
         - processingState
         - overallStatus
+      additionalProperties: false
       properties:
         clientId:
           type: string
@@ -3252,6 +3271,7 @@ components:
           description: The previous (rotated) client secret value, valid until rotatedExpiresAt
     EventScope:
       type: object
+      additionalProperties: false
       properties:
         name:
           type: string
@@ -3295,6 +3315,7 @@ components:
       readOnly: true
       required:
         - message
+      additionalProperties: false
       properties:
         message:
           type: string
@@ -3307,6 +3328,7 @@ components:
         - processingState
         - state
         - time
+      additionalProperties: false
       properties:
         processingState:
           $ref: '#/components/schemas/ProcessingState'
@@ -3509,6 +3531,7 @@ components:
 
     EventTrigger:
       type: object
+      additionalProperties: false
       properties:
         responseFilter:
           type: array
@@ -3533,6 +3556,7 @@ components:
         A trusted team is a team that is allowed to access the resource without
         explicit approval
       type: object
+      additionalProperties: false
       properties:
         team:
           type: string
@@ -3563,6 +3587,7 @@ components:
       type: object
       required:
         - items
+      additionalProperties: false
       properties:
         _links:
           $ref: '#/components/schemas/Links'
@@ -3579,6 +3604,7 @@ components:
         - vendorApi
         - specification
         - status
+      additionalProperties: false
       properties:
         status:
           $ref: '#/components/schemas/Status'
@@ -3624,6 +3650,7 @@ components:
       type: object
       required:
         - specification
+      additionalProperties: false
       properties:
         specification:
           type: object
@@ -3639,6 +3666,7 @@ components:
         - name
         - specification
         - status
+      additionalProperties: false
       properties:
         id:
           type: string
@@ -3656,6 +3684,7 @@ components:
       required:
         - items
         - _links
+      additionalProperties: false
       properties:
         items:
           type: array
@@ -3667,6 +3696,7 @@ components:
       type: object
       required:
         - specification
+      additionalProperties: false
       properties:
         specification:
           type: object
@@ -3682,6 +3712,7 @@ components:
         - name
         - specification
         - status
+      additionalProperties: false
       properties:
         id:
           type: string
@@ -3699,6 +3730,7 @@ components:
       required:
         - items
         - _links
+      additionalProperties: false
       properties:
         items:
           type: array
@@ -3737,6 +3769,7 @@ components:
           additionalProperties: true
     EventSpecificationListResponse:
       type: object
+      additionalProperties: false
       properties:
         _links:
           $ref: '#/components/schemas/Links'
@@ -3801,6 +3834,7 @@ components:
           additionalProperties: true
     FileSpecificationListResponse:
       type: object
+      additionalProperties: false
       properties:
         _links:
           $ref: '#/components/schemas/Links'
@@ -3862,6 +3896,7 @@ components:
         - date
         - title
         - description
+      additionalProperties: false
       properties:
         date:
           description: Timeline date or period
@@ -3916,6 +3951,7 @@ components:
       type: object
       required:
         - items
+      additionalProperties: false
       properties:
         _links:
           $ref: '#/components/schemas/Links'
@@ -3945,6 +3981,7 @@ components:
         - date
         - version
         - description
+      additionalProperties: false
       properties:
         date:
           description: Release date or period
@@ -4000,6 +4037,7 @@ components:
               $ref: '#/components/schemas/Status'
     ApiChangelogListResponse:
       type: object
+      additionalProperties: false
       properties:
         _links:
           $ref: '#/components/schemas/Links'
@@ -4011,6 +4049,7 @@ components:
       type: object
       required:
         - zones
+      additionalProperties: false
       properties:
         zones:
           description: Provide a list of zones which you are able to use for failover
@@ -4022,6 +4061,7 @@ components:
     FailoverInfo:
       type: object
       readOnly: true
+      additionalProperties: false
       properties:
         zone:
           type: string
@@ -4036,6 +4076,7 @@ components:
       type: object
       required:
         - servers
+      additionalProperties: false
       properties:
         servers:
           description: Provide a list of servers to use for loadBalancing
@@ -4048,6 +4089,7 @@ components:
       type: object
       required:
         - upstream
+      additionalProperties: false
       properties:
         upstream:
           type: string
@@ -4055,11 +4097,13 @@ components:
           type: integer
     Health:
       type: object
+      additionalProperties: false
       properties:
         httpPath:
           type: string
     AuthorizationInfo:
       type: object
+      additionalProperties: false
       properties:
         resource:
           type: string
@@ -4075,6 +4119,7 @@ components:
             $ref: '#/components/schemas/AuthorizationPermissionInfo'
     AuthorizationPermissionInfo:
       type: object
+      additionalProperties: false
       properties:
         resource:
           type: string
@@ -4089,6 +4134,7 @@ components:
       required:
         - consumer
         - provider
+      additionalProperties: false
       properties:
         consumer:
           type: string

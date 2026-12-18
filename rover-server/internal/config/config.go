@@ -15,11 +15,18 @@ import (
 
 type ServerConfig struct {
 	commonconfig.BaseConfig `mapstructure:",squash"`
-	FileManager             FileManagerConfig `mapstructure:"fileManager"`
-	OasLinting              OasLintingConfig  `mapstructure:"oasLinting"`
-	Database                DatabaseConfig    `mapstructure:"database"`
-	Informer                InformerConfig    `mapstructure:"informer"`
-	Migration               MigrationConfig   `mapstructure:"migration"`
+	FileManager             FileManagerConfig       `mapstructure:"fileManager"`
+	OasLinting              OasLintingConfig        `mapstructure:"oasLinting"`
+	Database                DatabaseConfig          `mapstructure:"database"`
+	Informer                InformerConfig          `mapstructure:"informer"`
+	Migration               MigrationConfig         `mapstructure:"migration"`
+	RequestValidation       RequestValidationConfig `mapstructure:"requestValidation"`
+}
+
+type RequestValidationConfig struct {
+	// RejectUnknownFields rejects request bodies with properties that are not defined in the API spec.
+	// When disabled, unknown properties are accepted and ignored.
+	RejectUnknownFields bool `mapstructure:"rejectUnknownFields"`
 }
 
 type DatabaseConfig struct {
@@ -111,6 +118,9 @@ func DefaultConfig() *ServerConfig {
 		},
 		Informer: InformerConfig{
 			DisableCache: true, // see common-server docs
+		},
+		RequestValidation: RequestValidationConfig{
+			RejectUnknownFields: true,
 		},
 	}
 }

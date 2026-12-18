@@ -1,0 +1,339 @@
+# Copyright 2026 Deutsche Telekom IT GmbH
+#
+# SPDX-License-Identifier: Apache-2.0
+
+# Request cases for unknown-field handling at the HTTP boundary (see unknown_fields_test.go).
+# Every case runs through the full rover-server stack (OpenAPI request validator, security,
+# controller with mocked stores). Rejected cases are snapshot-tested, so the validator's
+# error message is part of the assertion.
+#
+# Plain object schemas set `additionalProperties: false` in api/openapi.yaml. Compositions
+# (allOf, oneOf variants) are closed when the routes are registered, see
+# internal/server/strict.go. Cases with statusWhenDisabled also run with
+# requestValidation.rejectUnknownFields disabled, which reopens both.
+
+- name: accepts known authentication fields
+  method: PUT
+  path: /rovers/eni--hyperion--rover-local-sub
+  status: 202
+  body:
+    zone: dataplane1
+    authentication:
+      clientAuthMethod: basic
+
+- name: rejects an unknown authentication field
+  method: PUT
+  path: /rovers/eni--hyperion--rover-local-sub
+  status: 400
+  statusWhenDisabled: 202
+  body:
+    zone: dataplane1
+    authentication:
+      clientAuthMethod: basic
+      clientAuthMethd: post
+
+- name: accepts known trusted team fields
+  method: PUT
+  path: /rovers/eni--hyperion--rover-local-sub
+  status: 202
+  body:
+    zone: dataplane1
+    exposures:
+      - type: api
+        basePath: /test
+        upstream: https://example.com
+        approval: AUTO
+        visibility: WORLD
+        trustedTeams:
+          - team: eni--other
+
+- name: rejects an unknown trusted team field
+  method: PUT
+  path: /rovers/eni--hyperion--rover-local-sub
+  status: 400
+  statusWhenDisabled: 202
+  body:
+    zone: dataplane1
+    exposures:
+      - type: api
+        basePath: /test
+        upstream: https://example.com
+        approval: AUTO
+        visibility: WORLD
+        trustedTeams:
+          - team: eni--other
+            group: eni
+
+- name: accepts known load balancing server fields
+  method: PUT
+  path: /rovers/eni--hyperion--rover-local-sub
+  status: 202
+  body:
+    zone: dataplane1
+    exposures:
+      - type: api
+        basePath: /test
+        approval: AUTO
+        visibility: WORLD
+        loadBalancing:
+          servers:
+            - upstream: https://a.example.com
+              weight: 1
+            - upstream: https://b.example.com
+              weight: 2
+
+- name: rejects an unknown load balancing server field
+  method: PUT
+  path: /rovers/eni--hyperion--rover-local-sub
+  status: 400
+  body:
+    zone: dataplane1
+    exposures:
+      - type: api
+        basePath: /test
+        approval: AUTO
+        visibility: WORLD
+        loadBalancing:
+          servers:
+            - upstream: https://a.example.com
+              wieght: 1
+
+- name: accepts known security claims
+  method: PUT
+  path: /rovers/eni--hyperion--rover-local-sub
+  status: 202
+  body:
+    zone: dataplane1
+    exposures:
+      - type: api
+        basePath: /test
+        upstream: https://example.com
+        approval: AUTO
+        visibility: WORLD
+        security:
+          type: oauth2
+          claims:
+            aud:
+              valueFrom: BASE_PATH
+
+- name: rejects an unknown security claim
+  method: PUT
+  path: /rovers/eni--hyperion--rover-local-sub
+  status: 400
+  statusWhenDisabled: 202
+  body:
+    zone: dataplane1
+    exposures:
+      - type: api
+        basePath: /test
+        upstream: https://example.com
+        approval: AUTO
+        visibility: WORLD
+        security:
+          type: oauth2
+          claims:
+            aud:
+              valueFrom: BASE_PATH
+            sub:
+              value: someone
+
+- name: rejects an unknown mcp specification field
+  method: PUT
+  path: /mcpspecifications/eni--hyperion--my-mcp
+  status: 400
+  body:
+    specification: {}
+    spec: {}
+
+- name: rejects an unknown agent specification field
+  method: PUT
+  path: /agentspecifications/eni--hyperion--my-agent
+  status: 400
+  body:
+    specification: {}
+    spec: {}
+
+- name: rejects an unknown top-level rover field
+  method: PUT
+  path: /rovers/eni--hyperion--rover-local-sub
+  status: 400
+  statusWhenDisabled: 202
+  body:
+    zone: dataplane1
+    zoen: dataplane2
+
+- name: accepts a field inherited from a second allOf member
+  method: PUT
+  path: /rovers/eni--hyperion--rover-local-sub
+  status: 202
+  body:
+    zone: dataplane1
+    clientSecret: topsecret
+
+- name: rejects an unknown top-level rover field on create
+  method: POST
+  path: /rovers
+  status: 400
+  body:
+    name: rover-demo
+    zone: dataplane1
+    zoen: dataplane2
+
+- name: rejects an unknown top-level api specification field
+  method: PUT
+  path: /apispecifications/eni--hyperion--eni-distr-v1
+  status: 400
+  body:
+    specification: {}
+    spec: {}
+
+- name: rejects an unknown exposure field
+  method: PUT
+  path: /rovers/eni--hyperion--rover-local-sub
+  status: 400
+  statusWhenDisabled: 202
+  body:
+    zone: dataplane1
+    exposures:
+      - type: api
+        basePath: /test
+        upstream: https://example.com
+        approval: AUTO
+        visibility: WORLD
+        upstreem: https://example.com
+
+- name: accepts known subscription fields
+  method: PUT
+  path: /rovers/eni--hyperion--rover-local-sub
+  status: 202
+  body:
+    zone: dataplane1
+    subscriptions:
+      - type: api
+        basePath: /eni/distr/v1
+
+- name: rejects an unknown subscription field
+  method: PUT
+  path: /rovers/eni--hyperion--rover-local-sub
+  status: 400
+  statusWhenDisabled: 202
+  body:
+    zone: dataplane1
+    subscriptions:
+      - type: api
+        basePath: /eni/distr/v1
+        basepath: /eni/distr/v2
+
+- name: rejects an unknown oauth2 security field
+  method: PUT
+  path: /rovers/eni--hyperion--rover-local-sub
+  status: 400
+  body:
+    zone: dataplane1
+    exposures:
+      - type: api
+        basePath: /test
+        upstream: https://example.com
+        approval: AUTO
+        visibility: WORLD
+        security:
+          type: oauth2
+          scopes: [read]
+          scope: read
+
+- name: accepts known rate limit fields
+  method: PUT
+  path: /rovers/eni--hyperion--rover-local-sub
+  status: 202
+  body:
+    zone: dataplane1
+    exposures:
+      - type: api
+        basePath: /test
+        upstream: https://example.com
+        approval: AUTO
+        visibility: WORLD
+        rateLimit:
+          provider:
+            minute: 10
+          consumerDefault:
+            second: 1
+
+- name: rejects an unknown rate limit container field
+  method: PUT
+  path: /rovers/eni--hyperion--rover-local-sub
+  status: 400
+  body:
+    zone: dataplane1
+    exposures:
+      - type: api
+        basePath: /test
+        upstream: https://example.com
+        approval: AUTO
+        visibility: WORLD
+        rateLimit:
+          providr:
+            minute: 10
+
+- name: rejects an unknown field in a rate limit that is also an allOf member
+  method: PUT
+  path: /rovers/eni--hyperion--rover-local-sub
+  status: 400
+  statusWhenDisabled: 202
+  body:
+    zone: dataplane1
+    exposures:
+      - type: api
+        basePath: /test
+        upstream: https://example.com
+        approval: AUTO
+        visibility: WORLD
+        rateLimit:
+          provider:
+            minute: 10
+            minuet: 5
+
+- name: rejects an unknown listener filter field
+  method: PUT
+  path: /rovers/eni--hyperion--rover-local-sub
+  status: 400
+  body:
+    zone: dataplane1
+    listeners:
+      - consumer: consumer-app
+        provider: provider-app
+        requestFilter:
+          payloads: []
+
+- name: reports unknown fields in a composed part before those on the composite
+  method: PUT
+  path: /rovers/eni--hyperion--rover-local-sub
+  status: 400
+  body:
+    zone: dataplane1
+    zoen: dataplane2
+    exposures:
+      - type: api
+        basePath: /test
+        upstream: https://example.com
+        approval: AUTO
+        visibility: WORLD
+        upstreem: https://example.com
+
+- name: maps other nested validation errors to fields without echoing values
+  method: PUT
+  path: /rovers/eni--hyperion--rover-local-sub
+  status: 400
+  body:
+    zone: dataplane1
+    exposures:
+      - type: api
+        basePath: /test
+        upstream: https://example.com
+        approval: manual
+        visibility: WORLD
+        security:
+          type: oauth2
+          tokenEndpoint: https://example.com/token
+          clientId: my-client
+          clientSecret: do-not-echo-me
