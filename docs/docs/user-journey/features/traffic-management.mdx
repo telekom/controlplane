@@ -66,8 +66,17 @@ exposures:
 | `consumers[].minute` | Overridden maximum requests per minute for this consumer. |
 | `consumers[].hour` | Overridden maximum requests per hour for this consumer. |
 
+Each limit (`provider`, `consumerDefault`, every `consumers[]` entry) must follow these rules:
+
+- Set at least one of `second`, `minute` or `hour`.
+- Values must increase: `second` < `minute` < `hour`.
+- You can override up to 10 consumers.
+
 :::tip
-You can also configure `faultTolerant` (default: `true`) and `hideClientHeaders` (default: `false`) on any rate limit level. When `faultTolerant` is enabled, the gateway continues to allow requests even if it cannot reach the configuration store. When `hideClientHeaders` is enabled, the rate limit response headers are hidden from consumers.
+You can set two more options on the `provider` rate limit. They only take effect if the provider rate limit also sets `second`, `minute` or `hour`. Then they apply to all consumers too.
+
+- `faultTolerant` (default `true`): the gateway keeps allowing requests if it cannot check the rate limit.
+- `hideClientHeaders` (default `false`): consumers don't see the rate limit response headers.
 :::
 
 ### Combining Provider and Consumer Limits

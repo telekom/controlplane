@@ -87,7 +87,6 @@ func mapRateLimit(in api.ApiExposure, out *roverv1.ApiExposure) {
 					Minute: int(in.RateLimit.ConsumerDefault.Minute),
 					Hour:   int(in.RateLimit.ConsumerDefault.Hour),
 				},
-				// ConsumerRateLimitDefaults doesn't have FaultTolerant and HideClientHeaders fields in the API
 			}
 		}
 
@@ -103,7 +102,6 @@ func mapRateLimit(in api.ApiExposure, out *roverv1.ApiExposure) {
 						Minute: int(consumer.Minute),
 						Hour:   int(consumer.Hour),
 					},
-					// ConsumerRateLimitOverrides doesn't have FaultTolerant and HideClientHeaders fields in the API
 				}
 			}
 			out.Traffic.RateLimit.Consumers.Overrides = overrides
