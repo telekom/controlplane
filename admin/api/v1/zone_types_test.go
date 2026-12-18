@@ -17,6 +17,26 @@ func TestZoneTypes(t *testing.T) {
 	RunSpecs(t, "Zone Types Suite")
 }
 
+var _ = Describe("Zone external inbound identity providers", func() {
+	It("trusts no providers when the allowlist or its parents are omitted", func() {
+		spec := ZoneSpec{}
+		Expect(spec.AllowedExternalInboundIdentityProviderNames()).To(BeEmpty())
+		spec.ExternalIdentityProviders = &ExternalIdentityProvidersConfig{}
+		Expect(spec.AllowedExternalInboundIdentityProviderNames()).To(BeEmpty())
+		spec.ExternalIdentityProviders.Inbound = &ExternalInboundIdentityProvidersConfig{AllowedByDefault: true}
+		Expect(spec.AllowedExternalInboundIdentityProviderNames()).To(BeEmpty())
+	})
+
+	It("returns configured names even when the feature is disabled", func() {
+		spec := ZoneSpec{ExternalIdentityProviders: &ExternalIdentityProvidersConfig{
+			Inbound: &ExternalInboundIdentityProvidersConfig{
+				Allowed: []ExternalIdentityProviderRef{{Name: "partner-b"}, {Name: "partner-a"}},
+			},
+		}}
+		Expect(spec.AllowedExternalInboundIdentityProviderNames()).To(Equal([]string{"partner-b", "partner-a"}))
+	})
+})
+
 var _ = Describe("Zone preset resolution", func() {
 	zoneSpec := func() *ZoneSpec {
 		return &ZoneSpec{

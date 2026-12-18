@@ -420,6 +420,21 @@ var _ = Describe("Zone validation", func() {
 		}, "is not referenced by any preset"),
 	)
 
+	It("allows external inbound providers to be listed before registration", func() {
+		zone := validZone()
+		zone.Spec.Features = []adminv1.Feature{{Name: adminv1.FeatureExternalInboundIdp, Enabled: true}}
+		updated := zone.DeepCopy()
+		updated.Spec.ExternalIdentityProviders = &adminv1.ExternalIdentityProvidersConfig{
+			Inbound: &adminv1.ExternalInboundIdentityProvidersConfig{
+				Allowed: []adminv1.ExternalIdentityProviderRef{{Name: "partner-a"}},
+			},
+		}
+		_, err := validator.ValidateCreate(ctx, updated)
+		Expect(err).NotTo(HaveOccurred())
+		_, err = validator.ValidateUpdate(ctx, zone, updated)
+		Expect(err).NotTo(HaveOccurred())
+	})
+
 	DescribeTable("accepts flexible defaults and feature placement",
 		func(mutate func(*adminv1.Zone)) {
 			zone := validZone()

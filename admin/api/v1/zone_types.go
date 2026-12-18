@@ -443,6 +443,37 @@ type ExternalInboundIdentityProvidersConfig struct {
 	// +kubebuilder:validation:Optional
 	// +kubebuilder:default=false
 	AllowedByDefault bool `json:"allowedByDefault,omitempty"`
+
+	// Allowed lists the external identity providers this zone trusts for inbound API subscriptions.
+	// An omitted or empty list trusts none. Names may be listed before registration.
+	// Not yet enforced by controllers; takes effect once external inbound identity provider reconciliation is wired.
+	// +optional
+	// +listType=map
+	// +listMapKey=name
+	Allowed []ExternalIdentityProviderRef `json:"allowed,omitempty"`
+}
+
+// ExternalIdentityProviderRef selects an external identity provider by name.
+type ExternalIdentityProviderRef struct {
+	// Name references an ExternalIdentityProvider in the zone's environment namespace.
+	// +kubebuilder:validation:Required
+	// +kubebuilder:validation:MinLength=1
+	// +kubebuilder:validation:MaxLength=63
+	// +kubebuilder:validation:Pattern=`^[a-z0-9]+(-[a-z0-9]+)*$`
+	Name string `json:"name"`
+}
+
+// AllowedExternalInboundIdentityProviderNames returns configured names without checking registration or feature availability.
+func (s *ZoneSpec) AllowedExternalInboundIdentityProviderNames() []string {
+	providers := s.ExternalIdentityProviders
+	if providers == nil || providers.Inbound == nil {
+		return nil
+	}
+	var names []string
+	for _, ref := range providers.Inbound.Allowed {
+		names = append(names, ref.Name)
+	}
+	return names
 }
 
 func (s *ZoneSpec) GetGateway(name string) (*GatewayConfig, error) {

@@ -52,6 +52,11 @@ Platform-wide settings such as environments, zones, and federation.
 | **Zone** | Configures a deployment zone with identity provider, gateway, and connection settings. Controls visibility (World/Enterprise) and circuit breaker settings. |
 | **RemoteOrganization** | Represents a federated remote organization for cross-organization API subscription flows. *(Planned feature — not yet fully supported.)* |
 
+`Zone.spec.externalIdentityProviders.inbound.allowed` lists external identity
+providers by `name` in the Zone's environment. Names must be unique and can be
+listed before registration. An omitted or empty list trusts no external providers.
+The Zone stores this setting, but API controllers do not yet enforce it.
+
 ---
 
 ### Agentic

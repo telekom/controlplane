@@ -5,10 +5,14 @@
 package controller
 
 import (
+	"strings"
+
 	corev1 "k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/api/meta"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
+	"k8s.io/apimachinery/pkg/runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/event"
 	"sigs.k8s.io/controller-runtime/pkg/reconcile"
@@ -70,18 +74,41 @@ func newZone(name string) *adminv1.Zone {
 }
 
 var _ = Describe("Zone Controller", func() {
-	Context("When reconciling a zone", func() {
-		It("should reach Ready and populate status", func() {
-			zone := newZone("smoke-zone")
-			zone.Spec.ManagedRoutes = &adminv1.ManagedRoutesConfig{
-				Routes: []adminv1.ManagedRouteConfig{{
-					Name: "team-api",
-					Path: "/team/v1",
-					Url:  "https://team.de/v1",
-					Type: adminv1.ManagedRouteTypeTeamAPI,
-				}},
-			}
+	Context("External inbound identity provider schema", func() {
+		// Preserve explicit empty arrays and missing names that typed Go fields cannot express.
+		withAllowed := func(allowed []any) *unstructured.Unstructured {
+			raw, err := runtime.DefaultUnstructuredConverter.ToUnstructured(newZone("allowlist"))
+			Expect(err).NotTo(HaveOccurred())
+			zone := &unstructured.Unstructured{Object: raw}
+			zone.SetGroupVersionKind(adminv1.GroupVersion.WithKind("Zone"))
+			Expect(unstructured.SetNestedField(raw, allowed, "spec", "externalIdentityProviders", "inbound", "allowed")).To(Succeed())
+			return zone
+		}
 
+		It("accepts an empty allowlist and defaults exposure acceptance to false", func() {
+			zone := withAllowed([]any{})
+			Expect(k8sClient.Create(ctx, zone, client.DryRunAll)).To(Succeed())
+			value, found, err := unstructured.NestedBool(zone.Object, "spec", "externalIdentityProviders", "inbound", "allowedByDefault")
+			Expect(err).NotTo(HaveOccurred())
+			Expect(found).To(BeTrue())
+			Expect(value).To(BeFalse())
+		})
+
+		DescribeTable("rejects invalid provider references", func(allowed ...any) {
+			err := k8sClient.Create(ctx, withAllowed(allowed), client.DryRunAll)
+			Expect(errors.IsInvalid(err)).To(BeTrue())
+			Expect(err.Error()).To(ContainSubstring("spec.externalIdentityProviders.inbound.allowed"))
+		},
+			Entry("missing name", map[string]any{}),
+			Entry("empty name", map[string]any{"name": ""}),
+			Entry("malformed name", map[string]any{"name": "partner--a"}),
+			Entry("overlong name", map[string]any{"name": strings.Repeat("a", 64)}),
+			Entry("duplicate names", map[string]any{"name": "partner-a"}, map[string]any{"name": "partner-a"}),
+		)
+	})
+
+	Context("When reconciling a zone", func() {
+		BeforeEach(func() {
 			By("creating the Environment prerequisite")
 			env := &adminv1.Environment{}
 			err := k8sClient.Get(ctx, client.ObjectKey{Name: testEnvironment, Namespace: testEnvironment}, env)
@@ -95,6 +122,50 @@ var _ = Describe("Zone Controller", func() {
 					Spec: adminv1.EnvironmentSpec{RealmName: testEnvironment},
 				}
 				Expect(k8sClient.Create(ctx, env)).To(Succeed())
+			} else {
+				Expect(err).NotTo(HaveOccurred())
+			}
+		})
+
+		It("reaches Ready before allowlisted providers are registered", func() {
+			zone := newZone("external-providers")
+			zone.Spec.Features = []adminv1.Feature{{Name: adminv1.FeatureExternalInboundIdp, Enabled: true}}
+			zone.Spec.ExternalIdentityProviders = &adminv1.ExternalIdentityProvidersConfig{
+				Inbound: &adminv1.ExternalInboundIdentityProvidersConfig{
+					Allowed: []adminv1.ExternalIdentityProviderRef{{Name: "partner-a"}, {Name: "partner-b"}},
+				},
+			}
+			Expect(k8sClient.Create(ctx, zone)).To(Succeed())
+			DeferCleanup(func() {
+				Expect(client.IgnoreNotFound(k8sClient.Delete(ctx, zone))).To(Succeed())
+			})
+			Eventually(func(g Gomega) {
+				g.Expect(k8sClient.Get(ctx, client.ObjectKeyFromObject(zone), zone)).To(Succeed())
+				g.Expect(meta.IsStatusConditionTrue(zone.Status.Conditions, condition.ConditionTypeReady)).To(BeTrue())
+				g.Expect(zone.Spec.AllowedExternalInboundIdentityProviderNames()).To(ConsistOf("partner-a", "partner-b"))
+			}, timeout, interval).Should(Succeed())
+
+			By("replacing an unused entry and opting exposures in by default")
+			Eventually(func(g Gomega) {
+				g.Expect(k8sClient.Get(ctx, client.ObjectKeyFromObject(zone), zone)).To(Succeed())
+				inbound := zone.Spec.ExternalIdentityProviders.Inbound
+				inbound.Allowed = []adminv1.ExternalIdentityProviderRef{{Name: "partner-b"}, {Name: "partner-c"}}
+				inbound.AllowedByDefault = true
+				g.Expect(k8sClient.Update(ctx, zone)).To(Succeed())
+			}, timeout, interval).Should(Succeed())
+			Expect(zone.Spec.AllowedExternalInboundIdentityProviderNames()).To(ConsistOf("partner-b", "partner-c"))
+			Expect(zone.Spec.ExternalIdentityProviders.Inbound.AllowedByDefault).To(BeTrue())
+		})
+
+		It("should reach Ready and populate status", func() {
+			zone := newZone("smoke-zone")
+			zone.Spec.ManagedRoutes = &adminv1.ManagedRoutesConfig{
+				Routes: []adminv1.ManagedRouteConfig{{
+					Name: "team-api",
+					Path: "/team/v1",
+					Url:  "https://team.de/v1",
+					Type: adminv1.ManagedRouteTypeTeamAPI,
+				}},
 			}
 
 			By("creating the Zone resource")

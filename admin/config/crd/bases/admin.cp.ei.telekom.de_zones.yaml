@@ -103,6 +103,29 @@ spec:
                     description: Inbound configures identity providers whose tokens
                       consumers use to call APIs in this zone.
                     properties:
+                      allowed:
+                        description: |-
+                          Allowed lists the external identity providers this zone trusts for inbound API subscriptions.
+                          An omitted or empty list trusts none. Names may be listed before registration.
+                          Not yet enforced by controllers; takes effect once external inbound identity provider reconciliation is wired.
+                        items:
+                          description: ExternalIdentityProviderRef selects an external
+                            identity provider by name.
+                          properties:
+                            name:
+                              description: Name references an ExternalIdentityProvider
+                                in the zone's environment namespace.
+                              maxLength: 63
+                              minLength: 1
+                              pattern: ^[a-z0-9]+(-[a-z0-9]+)*$
+                              type: string
+                          required:
+                          - name
+                          type: object
+                        type: array
+                        x-kubernetes-list-map-keys:
+                        - name
+                        x-kubernetes-list-type: map
                       allowedByDefault:
                         default: false
                         description: |-
