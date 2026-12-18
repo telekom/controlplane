@@ -166,6 +166,7 @@ Identity providers, realms, and OAuth2 clients.
 | Kind | Description |
 | ---- | ----------- |
 | **IdentityProvider** | Manages an identity provider instance (e.g. Keycloak) with admin access configuration. |
+| **ExternalIdentityProvider** | Registers the issuer URLs and client ID claim of an external inbound identity provider in the environment namespace. |
 | **Realm** | Represents an identity realm within a provider, exposing issuer URLs and admin credentials. |
 | **Client** | Represents an OAuth2 client within an identity realm. |
 

@@ -21,8 +21,6 @@ import (
 
 var _ = Describe("IdentityProvider Controller", func() {
 	Context("When reconciling a resource", func() {
-		ctx := context.Background()
-
 		// IDP related
 		identityProviderName := "keycloak-idp"
 		idpRef := client.ObjectKey{

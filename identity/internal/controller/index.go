@@ -12,6 +12,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	identityv1 "github.com/telekom/controlplane/identity/api/v1"
+	"github.com/telekom/controlplane/identity/internal/index"
 )
 
 var (
@@ -20,6 +21,8 @@ var (
 )
 
 func RegisterIndexesOrDie(ctx context.Context, mgr ctrl.Manager) {
+	index.RegisterIssuerIndexOrDie(ctx, mgr)
+
 	// Index the Realm by the IdentityProvider it references.
 	// This allows efficient lookup of all Realms pointing to a specific IdentityProvider.
 	filterIdpOnRealm := func(obj client.Object) []string {

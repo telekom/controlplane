@@ -40,6 +40,7 @@ rules:
   - identity.cp.ei.telekom.de
   resources:
   - clients/finalizers
+  - externalidentityproviders/finalizers
   - identityproviders/finalizers
   - realms/finalizers
   verbs:
@@ -48,9 +49,19 @@ rules:
   - identity.cp.ei.telekom.de
   resources:
   - clients/status
+  - externalidentityproviders/status
   - identityproviders/status
   - realms/status
   verbs:
   - get
   - patch
   - update
+- apiGroups:
+  - identity.cp.ei.telekom.de
+  resources:
+  - externalidentityproviders
+  verbs:
+  - get
+  - list
+  - update
+  - watch

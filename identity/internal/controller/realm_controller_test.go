@@ -23,8 +23,6 @@ import (
 
 var _ = Describe("Realm Controller", func() {
 	Context("When reconciling a resource", func() {
-		ctx := context.Background()
-
 		// IDP related
 		realmIdpName := "keycloak-test-realm"
 		realmIdpRef := client.ObjectKey{
@@ -111,6 +109,14 @@ func GetRealm(ctx context.Context, namespacedName client.ObjectKey) error {
 }
 
 func NewRealm(ctx context.Context, namespacedName client.ObjectKey, realm *identityv1.Realm) {
+	// The Realm controller watches provider updates, which can trigger a
+	// second reconcile before the cache sees the Realm's new finalizer.
+	Eventually(func(g Gomega) {
+		provider := &identityv1.IdentityProvider{}
+		g.Expect(k8sClient.Get(ctx, realm.Spec.IdentityProvider.K8s(), provider)).To(Succeed())
+		g.Expect(condition.IsReady(provider)).To(BeTrue(), "waiting for provider %s", realm.Spec.IdentityProvider)
+	}, timeout, interval).Should(Succeed())
+
 	realmResource := &identityv1.Realm{}
 	err := k8sClient.Get(ctx, namespacedName, realmResource)
 	if err != nil && errors.IsNotFound(err) {

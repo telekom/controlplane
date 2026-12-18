@@ -1,0 +1,23 @@
+# SPDX-FileCopyrightText: 2026 Deutsche Telekom AG
+# SPDX-License-Identifier: Apache-2.0
+
+- source: {kind: Service, name: identity-webhook-service, fieldPath: metadata.name}
+  targets:
+  - select: {kind: Certificate, name: identity-serving-cert}
+    fieldPaths: [spec.dnsNames.0, spec.dnsNames.1]
+    options: {delimiter: '.', index: 0}
+- source: {kind: Service, name: identity-webhook-service, fieldPath: metadata.namespace}
+  targets:
+  - select: {kind: Certificate, name: identity-serving-cert}
+    fieldPaths: [spec.dnsNames.0, spec.dnsNames.1]
+    options: {delimiter: '.', index: 1}
+- source: {kind: Certificate, name: identity-serving-cert, fieldPath: metadata.namespace}
+  targets:
+  - select: {kind: ValidatingWebhookConfiguration, name: identity-validating-webhook-configuration}
+    fieldPaths: ['metadata.annotations.[cert-manager.io/inject-ca-from]']
+    options: {delimiter: '/', index: 0}
+- source: {kind: Certificate, name: identity-serving-cert, fieldPath: metadata.name}
+  targets:
+  - select: {kind: ValidatingWebhookConfiguration, name: identity-validating-webhook-configuration}
+    fieldPaths: ['metadata.annotations.[cert-manager.io/inject-ca-from]']
+    options: {delimiter: '/', index: 1}

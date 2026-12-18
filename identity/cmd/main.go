@@ -25,6 +25,7 @@ import (
 	cconfig "github.com/telekom/controlplane/common/pkg/config"
 	identityv1 "github.com/telekom/controlplane/identity/api/v1"
 	"github.com/telekom/controlplane/identity/internal/controller"
+	webhookv1 "github.com/telekom/controlplane/identity/internal/webhook/v1"
 	"github.com/telekom/controlplane/identity/pkg/keycloak"
 	secretmetrics "github.com/telekom/controlplane/secret-manager/api/metrics"
 
@@ -52,9 +53,11 @@ func main() {
 	var probeAddr string
 	var secureMetrics bool
 	var enableHTTP2 bool
+	var webhookCertPath string
 	var tlsOpts []func(*tls.Config)
 	var migration changeset.Flags
 	migration.Bind(flag.CommandLine)
+	flag.StringVar(&webhookCertPath, "webhook-cert-path", "", "The directory that contains the webhook certificate.")
 	flag.StringVar(&metricsAddr, "metrics-bind-address", "0", "The address the metrics endpoint binds to. "+
 		"Use :8443 for HTTPS or :8080 for HTTP, or leave as 0 to disable the metrics service.")
 	flag.StringVar(&probeAddr, "health-probe-bind-address", ":8081", "The address the probe endpoint binds to.")
@@ -96,6 +99,7 @@ func main() {
 	}
 
 	webhookServer := webhook.NewServer(webhook.Options{
+		CertDir: webhookCertPath,
 		TLSOpts: tlsOpts,
 	})
 
@@ -150,6 +154,16 @@ func main() {
 
 	ctx := ctrl.SetupSignalHandler()
 	controller.RegisterIndexesOrDie(ctx, mgr)
+	if os.Getenv("ENABLE_WEBHOOKS") != "false" {
+		if err = webhookv1.SetupExternalIdentityProviderWebhookWithManager(mgr); err != nil {
+			setupLog.Error(err, "unable to create webhook", "webhook", "ExternalIdentityProvider")
+			os.Exit(1)
+		}
+		if err = mgr.AddReadyzCheck("webhook", webhookServer.StartedChecker()); err != nil {
+			setupLog.Error(err, "unable to set up webhook ready check")
+			os.Exit(1)
+		}
+	}
 
 	keycloakServices, err := keycloak.NewServiceFactory(ctx, mgr.GetClient())
 	if err != nil {
@@ -169,6 +183,10 @@ func main() {
 		Scheme: mgr.GetScheme(),
 	}).SetupWithManager(mgr); err != nil {
 		setupLog.Error(err, "unable to create controller", "controller", "IdentityProvider")
+		os.Exit(1)
+	}
+	if err = (&controller.ExternalIdentityProviderReconciler{}).SetupWithManager(mgr); err != nil {
+		setupLog.Error(err, "unable to create controller", "controller", "ExternalIdentityProvider")
 		os.Exit(1)
 	}
 	if err = (&controller.ClientReconciler{
