@@ -1,0 +1,19 @@
+identity/internal/controller/externalidentityprovider_controller.go
+  s_6c4ac2b434024d::t_a461a85f857cae 124
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.9",
+  "base_commit_sha": "4f4bb3cb55ee192237f9035747e5780f5ad5e829",
+  "prompts": {},
+  "sessions": {
+    "s_6c4ac2b434024d": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d80af81eeffei2s6trPQ4G5Kdk",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Niklas Beilmann <niklas.beilmann@telekom.de>"
+    }
+  }
+}
