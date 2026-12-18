@@ -121,7 +121,7 @@ func (r *ExternalIdentityProviderReconciler) mapIssuerPeers(ctx context.Context,
 	}
 	peers, err := issuer.Peers(ctx, r.cache, provider)
 	if err != nil {
-		logr.FromContextOrDiscard(ctx).Error(err, "Failed to find registrations sharing an issuer",
+		ctrl.LoggerFrom(ctx).Error(err, "Failed to find registrations sharing an issuer",
 			"provider", client.ObjectKeyFromObject(provider))
 		return nil
 	}
