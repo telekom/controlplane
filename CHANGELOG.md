@@ -1,3 +1,16 @@
+# [0.59.0](https://github.com/telekom/controlplane/compare/v0.58.0...v0.59.0) (2026-12-21)
+
+
+### Bug Fixes
+
+* **approval:** ignore self-caused ApprovalExpiration events ([#947](https://github.com/telekom/controlplane/issues/947)) ([e1376d8](https://github.com/telekom/controlplane/commit/e1376d8795b50fdd384180992471e7a97c30a85e))
+* **rover-server:** drop provider-only options from consumer rate limits ([#948](https://github.com/telekom/controlplane/issues/948)) ([b044247](https://github.com/telekom/controlplane/commit/b0442476760d6ccda78df59ab318b4de0b77382e))
+
+
+### Features
+
+* **rover-server:** reject unknown fields and report errors per field ([#921](https://github.com/telekom/controlplane/issues/921)) ([98f75ec](https://github.com/telekom/controlplane/commit/98f75eca775680e57e9b2f5e83199d3439eac90e))
+
 # [0.58.0](https://github.com/telekom/controlplane/compare/v0.57.0...v0.58.0) (2026-12-16)
 
 
