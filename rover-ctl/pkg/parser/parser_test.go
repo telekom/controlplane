@@ -109,6 +109,14 @@ var _ = Describe("Parser", func() {
 			Expect(err.Error()).To(ContainSubstring("unsupported file extension"))
 		})
 
+		It("should name the file and the supported extensions when the extension is missing", func() {
+			filePath := filepath.Join(GinkgoT().TempDir(), "apispec")
+			Expect(os.WriteFile(filePath, []byte("kind: Rover\n"), 0o600)).To(Succeed())
+
+			err := objectParser.Parse(filePath)
+			Expect(err).To(MatchError(`unsupported file extension "" for ` + filePath + `: use .yaml, .yml or .json`))
+		})
+
 		It("should return an error when parsing an invalid JSON file", func() {
 			// Attempt to parse an invalid JSON file
 			err := objectParser.Parse(filepath.Join(testdataDir, "invalid-json.json"))
