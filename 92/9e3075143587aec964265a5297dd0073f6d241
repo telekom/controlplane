@@ -1,0 +1,31 @@
+docs/docs/decisions/0003-environments-share-a-kong-through-a-name-prefix-per-gateway.md
+  s_1413baf606f3fb::t_87936f4c92c6d7 3
+docs/docs/decisions/0004-legacy-kong-entities-are-adopted-in-place.md
+  s_1413baf606f3fb::t_87936f4c92c6d7 3
+docs/docs/decisions/0005-the-gateway-operator-checks-kong-changes-before-writing-them.md
+  s_1413baf606f3fb::t_87936f4c92c6d7 3
+docs/docs/decisions/0006-backend-operators-share-one-change-pipeline.md
+  s_1413baf606f3fb::t_87936f4c92c6d7 3
+docs/docs/decisions/0007-validation-runs-in-the-schema-first-then-the-webhook.md
+  s_1413baf606f3fb::t_689bb0b623d3f6 3
+docs/docs/decisions/0008-resources-are-listed-only-through-selectors.md
+  s_1413baf606f3fb::t_ee0178baa761f1 3
+docs/docs/developer-journey/validating-resources.md
+  s_1413baf606f3fb::t_6e24e683baefef 7
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.14",
+  "base_commit_sha": "929e3075143587aec964265a5297dd0073f6d241",
+  "prompts": {},
+  "sessions": {
+    "s_1413baf606f3fb": {
+      "agent_id": {
+        "tool": "github-copilot-cli",
+        "id": "377f7e3c-63d8-4d9c-a068-f67b5a5fc602",
+        "model": "unknown"
+      },
+      "human_author": "Ron Gummich <ron.gummich@telekom.de>"
+    }
+  }
+}

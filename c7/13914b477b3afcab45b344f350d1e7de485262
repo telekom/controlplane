@@ -1,0 +1,30 @@
+.agents/rules/18-field-index-keys-are-constants.md
+  s_07162274ee7671::t_db97c45a1e34bf 29-38,42-45,63-70
+  s_07162274ee7671::t_4529b7fe92c688 1-28,39-41,46-62,71-83
+docs/docs/decisions/0004-resources-are-listed-only-through-selectors.md
+  s_07162274ee7671::t_70381077aa27e4 14-16,85-89
+.agents/rules/19-field-indexes-live-in-internal-index.md
+  s_07162274ee7671::t_39cdd38f1e3a16 32-33
+  s_07162274ee7671::t_db97c45a1e34bf 31,42,59-62
+  s_07162274ee7671::t_b4aa6f3d5d5484 1-30,34-41,43-58,63-72
+.agents/tools/tests/test_field_index_keys.py
+  s_07162274ee7671::t_bc76832bfeb545 1-61
+.agents/tools/field_index_keys.py
+  s_07162274ee7671::t_6d910392a42cb1 1-132
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.14",
+  "base_commit_sha": "c713914b477b3afcab45b344f350d1e7de485262",
+  "prompts": {},
+  "sessions": {
+    "s_07162274ee7671": {
+      "agent_id": {
+        "tool": "github-copilot-cli",
+        "id": "4f703083-381b-44a6-99e5-92f831d8e7d2",
+        "model": "unknown"
+      },
+      "human_author": "Ron Gummich <ron.gummich@telekom.de>"
+    }
+  }
+}

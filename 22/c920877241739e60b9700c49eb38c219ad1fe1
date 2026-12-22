@@ -1,0 +1,89 @@
+docs/docs/architecture/identity.mdx
+  s_1d26d4188bc483::t_232db58a394d58 13-30
+identity/api/v1/zz_generated.deepcopy.go
+  s_6c4ac2b434024d::t_fb1a644eacdb35 152-252
+identity/config/crd/bases/identity.cp.ei.telekom.de_externalidentityproviders.yaml
+  s_6c4ac2b434024d::t_799db639239bee 1-175
+identity/config/rbac/role.yaml
+  s_6c4ac2b434024d::t_a1b111033bb073 43,52,59-67
+identity/config/webhook/manifests.yaml
+  s_6c4ac2b434024d::t_189e8c8a930c3b 1-28
+identity/internal/controller/externalidentityprovider_controller_test.go
+  s_1d26d4188bc483::t_646324fc5bb2a6 1-269
+identity/internal/issuer/conflict.go
+  s_d661ab4f284fa7::t_16cb149b4f91cb 1-38
+identity/internal/webhook/v1/externalidentityprovider_webhook.go
+  s_d661ab4f284fa7::t_dd09c6954b0576 1-54
+docs/docs/admin-journey/environments-and-zones.md
+  s_6c4ac2b434024d::t_7192cc505f66c6 43-64
+docs/docs/reference/api.md
+  s_6c4ac2b434024d::t_074711b1e0a7ed 169
+identity/README.md
+  s_6c4ac2b434024d::t_32ef98bf9af3fb 12,76-89
+identity/api/v1/externalidentityprovider_types.go
+  s_6c4ac2b434024d::t_0ea3b80f782ea3 1-104
+identity/config/certmanager/certificate-webhook.yaml
+  s_6c4ac2b434024d::t_bf23db55a724de 1-26
+identity/config/certmanager/kustomization.yaml
+  s_6c4ac2b434024d::t_82486a2204d258 1-5
+identity/config/crd/kustomization.yaml
+  s_6c4ac2b434024d::t_0cb93cf7e5b777 10
+identity/config/default/kustomization.yaml
+  s_6c4ac2b434024d::t_7e3cc55c02089f 30-31,56-59,61-83
+identity/config/default/manager_webhook_patch.yaml
+  s_6c4ac2b434024d::t_7751a4ace75404 1-23
+identity/config/default/webhookcainjection_patch.yaml
+  s_6c4ac2b434024d::t_20f92f19cc19d6 1-9
+identity/config/rbac/externalidentityprovider_editor_role.yaml
+  s_6c4ac2b434024d::t_9f5c441d5f913a 1-29
+identity/config/rbac/externalidentityprovider_viewer_role.yaml
+  s_6c4ac2b434024d::t_cdb08e649fdd53 1-25
+identity/config/rbac/kustomization.yaml
+  s_6c4ac2b434024d::t_b1f4e5216d28b9 35-36
+identity/config/samples/identity_v1_externalidentityprovider.yaml
+  s_6c4ac2b434024d::t_51227b1b47a381 1-17
+identity/config/samples/kustomization.yaml
+  s_6c4ac2b434024d::t_231ca34da3ee49 8
+identity/config/webhook/kustomization.yaml
+  s_6c4ac2b434024d::t_6fe8718f3a014d 1-6
+identity/config/webhook/service.yaml
+  s_6c4ac2b434024d::t_544e9485cf539a 1-14
+identity/internal/controller/externalidentityprovider_controller.go
+  s_6c4ac2b434024d::t_50d81ccc78d6c8 1-43
+identity/internal/controller/suite_test.go
+  s_6c4ac2b434024d::t_4a67c0ef423546 27,30,94-96,122,125-129,137,159-161,171,173-174
+identity/internal/handler/externalidentityprovider/handler.go
+  s_6c4ac2b434024d::t_d45da895faea80 1-49
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "22c920877241739e60b9700c49eb38c219ad1fe1",
+  "prompts": {},
+  "sessions": {
+    "s_1d26d4188bc483": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_dc2f0b86effew2gVafM2OPM1Fx",
+        "model": "gemini-4-neon"
+      },
+      "human_author": "Niklas Beilmann <niklas.beilmann@telekom.de>"
+    },
+    "s_6c4ac2b434024d": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d80af81eeffei2s6trPQ4G5Kdk",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Niklas Beilmann <niklas.beilmann@telekom.de>"
+    },
+    "s_d661ab4f284fa7": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d7b898e08ffebqUcdSNueHAZ33",
+        "model": "claude-opus-5.5"
+      },
+      "human_author": "Niklas Beilmann <niklas.beilmann@telekom.de>"
+    }
+  }
+}

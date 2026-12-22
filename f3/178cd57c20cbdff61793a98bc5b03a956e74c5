@@ -1,0 +1,27 @@
+common/pkg/controller/controller.go
+  s_e3f9846bb67e9a::t_c0318bdded71cc 298,317,330
+  s_e3f9846bb67e9a::t_db113e19f1e18b 333
+  s_e3f9846bb67e9a::t_a628238bd1d965 318
+  s_e3f9846bb67e9a::t_f841dd38ed7733 299-300,319-321,331-332,334
+  s_e3f9846bb67e9a::t_3fc2a04c016732 335-336
+common/pkg/changeset/gate.go
+  s_e3f9846bb67e9a::t_b4f3052d8c7d79 270,273,326-340
+common/pkg/controller/controller_test.go
+  s_e3f9846bb67e9a::t_4e13e3630f8d13 28,112-121
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.14",
+  "base_commit_sha": "f3178cd57c20cbdff61793a98bc5b03a956e74c5",
+  "prompts": {},
+  "sessions": {
+    "s_e3f9846bb67e9a": {
+      "agent_id": {
+        "tool": "github-copilot-cli",
+        "id": "6135ab7c-3768-46a6-a628-b05f2bc71750",
+        "model": "claude-opus-5.5"
+      },
+      "human_author": "Ron Gummich <ron.gummich@telekom.de>"
+    }
+  }
+}

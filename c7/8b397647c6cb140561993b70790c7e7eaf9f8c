@@ -1,0 +1,21 @@
+common/pkg/changeset/changeset_test.go
+  s_e3f9846bb67e9a::t_14643acd893415 17,151-152
+common/pkg/changeset/gate.go
+  s_e3f9846bb67e9a::t_54f937ef6ef479 338-342
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.14",
+  "base_commit_sha": "c78b397647c6cb140561993b70790c7e7eaf9f8c",
+  "prompts": {},
+  "sessions": {
+    "s_e3f9846bb67e9a": {
+      "agent_id": {
+        "tool": "github-copilot-cli",
+        "id": "6135ab7c-3768-46a6-a628-b05f2bc71750",
+        "model": "unknown"
+      },
+      "human_author": "Ron Gummich <ron.gummich@telekom.de>"
+    }
+  }
+}

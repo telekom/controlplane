@@ -1,0 +1,20 @@
+docs/docs/decisions/0009-environments-on-a-shared-kong-share-one-consumer-per-client.md
+  s_033aec6d1b74eb::t_1125c3b4534bbc 1-6,13-17,19,22,33,38-40,45-47
+  s_033aec6d1b74eb::t_805aaeba900bf8 7-12,18,20-21,23-32,34-37,41-44,48-51
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.14",
+  "base_commit_sha": "8120fa46d87bb48946c2f573da92f10b1803ceca",
+  "prompts": {},
+  "sessions": {
+    "s_033aec6d1b74eb": {
+      "agent_id": {
+        "tool": "github-copilot-cli",
+        "id": "257df88f-d561-4596-a1fc-f30af7f86ed7",
+        "model": "unknown"
+      },
+      "human_author": "Ron Gummich <ron.gummich@telekom.de>"
+    }
+  }
+}

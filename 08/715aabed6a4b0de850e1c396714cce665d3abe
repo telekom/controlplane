@@ -1,0 +1,198 @@
+rover-server/internal/mapper/rover/in/exposure.go
+  s_1d26d4188bc483::t_2b53ad1ef998e6 198-204,207-230,232-236,239-246,250-251,253-256
+rover-server/internal/mapper/rover/out/subscription.go
+  s_1d26d4188bc483::t_9e0ff2f9986bce 188,192-203,205-206,209-222,224-229,231-234,236-238,240-246,248-255,258-259
+api/internal/handler/util/external_inbound_idp.go
+  s_1d26d4188bc483::t_94d37f0aeca528 1-20,23-35,37-49
+  s_1d26d4188bc483::t_7780a3250abec3 21-22,36
+rover-server/internal/mapper/rover/out/security_characterization_test.go
+  s_2ee839cda7e824::t_a9baeca2693617 1-7,10-12,14-207,293-294
+  s_1d26d4188bc483::t_34ada2ce501fc0 208-292
+  s_1d26d4188bc483::t_9678ba6ace41f3 8-9,13
+rover/api/v1/rover_types.go
+  s_1d26d4188bc483::t_0da95664be38ed 358-359,500
+  s_1d26d4188bc483::t_abfd2b681455bc 425
+  s_1d26d4188bc483::t_0d49226f023311 539
+  s_1d26d4188bc483::t_99394fd702b00c 430
+rover/docs/external-inbound-idp-legacy-fields.md
+  s_1d26d4188bc483::t_89feb33d661396 46
+  s_1d26d4188bc483::t_394beb8fd7df35 1-45,47-74
+rover-server/internal/mapper/rover/in/subscription_security_test.go
+  s_1d26d4188bc483::t_5779d8675103e8 70,74,215,220
+  s_1d26d4188bc483::t_c7377c99cbc1dd 39-41,43-44,50-52,98,104
+  s_1d26d4188bc483::t_8a195a0b2414a1 182
+  s_1d26d4188bc483::t_01cdbd1692615a 130,134
+  s_1d26d4188bc483::t_533b200f2e25c3 158,161
+  s_1d26d4188bc483::t_1deb64824e3b9c 21,23
+  s_1d26d4188bc483::t_2f6c0faaab0eec 243,250
+rover-server/internal/mapper/rover/out/exposure.go
+  s_1d26d4188bc483::t_9931d30d84457c 299,303-312,314-315,318-330,332-337,339-341,343-348,350-353,355-357,359-373,375-378
+.gitleaksignore
+  s_1d26d4188bc483::t_d2a04d5a3aff8e 12-14
+rover/internal/handler/rover/api/subscription.go
+  s_1d26d4188bc483::t_d5401958792624 107-117
+api/internal/handler/apisubscription/util.go
+  s_1d26d4188bc483::t_615d41ed26f415 141-143,145,147,150,153-154,157-158,162-167
+  s_1d26d4188bc483::t_e085c8ee6b6423 130,132,134,136,138-139
+  s_1d26d4188bc483::t_97a4bcd0b249a4 119,179
+  s_1d26d4188bc483::t_e142fa93041ef8 151
+  s_1d26d4188bc483::t_85ce613f1fc092 125-127,131,133,135,137,140,144,168-178
+  s_1d26d4188bc483::t_c8ec6ecd74a629 10-11,120-124,128-129,146,148-149,152,155-156,159-161
+rover/internal/webhook/v1/external_inbound_idp_test.go
+  s_1d26d4188bc483::t_11b9105e410514 1-7,17-21,60,385-386
+  s_1d26d4188bc483::t_ba6096f1d5c7ab 99,116,129-130,135,177
+  s_1d26d4188bc483::t_224518d8444321 314
+  s_1d26d4188bc483::t_958cc3add1ef6d 8-14,22,55-59,61-67,70,72-73,77-82,84,86,88-96,100-102,104-115,117-128,131-132,136-141,143-145,149,151-155,157-161,165,168,171,174,178-188,199-213,216-223,225,227-229,232-242,245-249,252-263,265-288,290-301,303-313,315,318-319,321-328,330-335,338-339,342-347,349-377,379-384
+  s_1d26d4188bc483::t_509ee6f89b7e50 68-69,71,74-76,83,85,97-98,133-134,142,146-148,150,156,162-164,166-167,169-170,172-173,175-176,189-198,214-215,224,226,243-244,250-251,264,289,302,316-317,320,329,336-337,340-341,378
+  s_1d26d4188bc483::t_b9493f4fef58cb 47
+  s_1d26d4188bc483::t_f99466d40c4ffa 230-231
+  s_1d26d4188bc483::t_345ceabb1192dc 87
+  s_1d26d4188bc483::t_bccf9a904c56b0 15-16,23-46,48-54,103
+  s_1d26d4188bc483::t_a45c73b9ac1156 348
+rover/internal/handler/rover/api/exposure.go
+  s_1d26d4188bc483::t_3c1a16251002b0 166-173
+api/internal/handler/apiexposure/external_inbound_idp_test.go
+  s_1d26d4188bc483::t_6b775e2656401c 18,32,38,56
+  s_1d26d4188bc483::t_aae32100f5e533 1-17,19-31,33-37,39-55,57-61
+rover/config/crd/bases/rover.cp.ei.telekom.de_rovers.yaml
+  s_1d26d4188bc483::t_8a09bbab7dd56e 1920-1922,1924-1929
+  s_1d26d4188bc483::t_0c61560352f63b 1923
+  s_1d26d4188bc483::t_c29f1f29d5ab3b 1733
+  s_1d26d4188bc483::t_8ceb3498c9b3f9 145-156,560-564,618-629,1025-1041,1548-1580,1720-1726,1745-1777,1917-1919,1930-1933
+rover/internal/controller/rover_controller_test.go
+  s_1d26d4188bc483::t_e53ea5ee51a991 577
+  s_1d26d4188bc483::t_5fa83e33254fb9 12,536-576,578-613
+  s_1d26d4188bc483::t_9740e6a4e8e8ad 614-616
+  s_1d26d4188bc483::t_091260822626d3 617
+api/api/v1/security_types.go
+  s_1d26d4188bc483::t_9998461e44ebeb 27,32-45,48-66,71-74,78
+  s_1d26d4188bc483::t_2a7bf259e50128 75-77
+rover-server/internal/mapper/rover/in/security_characterization_test.go
+  s_1d26d4188bc483::t_9f947c1acf633a 97-130,213-256
+  s_2ee839cda7e824::t_e40d32a02a1c25 1-27,42-44,46-56,58-89,91-96,131-175,177-182,184-191,193-212,257-305
+  s_1d26d4188bc483::t_03c1ace2feceb3 28-41,45,57,90,176,183,192
+rover-server/internal/mapper/rover/in/exposure_security_test.go
+  s_1d26d4188bc483::t_87d326c41146dc 239,243
+  s_1d26d4188bc483::t_44b46d1bacea96 158,165
+  s_1d26d4188bc483::t_a4c0fdc866b4fc 121,130
+  s_1d26d4188bc483::t_80aa260b9f0af9 213,216
+  s_1d26d4188bc483::t_627d92431da703 23,25-26,29-30
+  s_1d26d4188bc483::t_56eb3bcfa17b5a 190,193
+  s_1d26d4188bc483::t_bafc7b499cd468 284
+  s_1d26d4188bc483::t_d4f5aff044378a 97,265-266
+  s_1d26d4188bc483::t_958ea172695e94 93
+rover-server/internal/api/security.go
+  s_1d26d4188bc483::t_65119a9e7b3616 1-34
+admin/internal/webhook/v1/zone_validator_test.go
+  s_1d26d4188bc483::t_2a13809e10a7a1 454-455,457-458
+  s_1d26d4188bc483::t_165b4d2f46085a 456,459
+rover-ctl/pkg/handlers/v0/rover_test.go
+  s_1d26d4188bc483::t_9663a8f16af547 568-663
+rover-server/internal/server/external_inbound_idp_test.go
+  s_1d26d4188bc483::t_7e632e47c66041 49,291
+  s_1d26d4188bc483::t_a4a290b9557b3a 61-70,101,133,178
+  s_1d26d4188bc483::t_038ce61434470e 1-10,12-47,50-52,59-60,71-83,85-96,99-100,102-112,114-128,131-132,134-144,146-173,176-177,179-197,202-204,206-215,217,219-228,230,232-237,239,241-251,253,255-264,266-276,278-290,292-293,299,302-304
+  s_1d26d4188bc483::t_a0fc66598bd350 11,48,53-58,84,97-98,113,129-130,145,174-175,198-201,205,216,218,229,231,238,240,252,254,265,277,294-298,300-301
+rover/internal/handler/rover/api/security_mapping_test.go
+  s_2ee839cda7e824::t_8e45b5e3b46c0b 1-7,10-98,135-192,231
+  s_1d26d4188bc483::t_45bd35bfeba33a 8-9,193-230
+  s_1d26d4188bc483::t_b1cc8e5339c7e4 99-134
+rover-server/internal/api/server.gen.go
+  s_1d26d4188bc483::t_b357496c641f53 861-868,881-888,894-903,1014-1017,1022-1028,1034-1042,1368-1373,1379-1387,2189-2432,3123-3325
+rover/api/v1/security_types.go
+  s_1d26d4188bc483::t_7e20f554418898 27,32-63
+  s_1d26d4188bc483::t_70bc49b821f037 97,102-105,109
+  s_1d26d4188bc483::t_fe53a7a4dd089b 106-108
+api/internal/handler/apiexposure/util.go
+  s_1d26d4188bc483::t_aae32100f5e533 106-126
+admin/api/v1/zone_types_test.go
+  s_1d26d4188bc483::t_2a13809e10a7a1 224-226,229,231,235-236,238-239
+  s_1d26d4188bc483::t_dde2346eef29c4 227-228,230,232-234,237,240-241
+rover/internal/webhook/v1/rover_webhook.go
+  s_1d26d4188bc483::t_0f28ee65468d4e 220-221,223
+rover-server/api/openapi.yaml
+  s_1d26d4188bc483::t_915a8a7fda07b8 2464
+  s_1d26d4188bc483::t_c630a1ed310367 3258-3320
+  s_1d26d4188bc483::t_42ede93793dc64 3390
+admin/api/v1/zz_generated.deepcopy.go
+  s_1d26d4188bc483::t_a2a430fd839548 129-163,669-673
+api/internal/handler/util/external_inbound_idp_test.go
+  s_1d26d4188bc483::t_e1e9a960d2954c 22,26,30
+  s_1d26d4188bc483::t_1293ff2a68c6c0 1-21,23-25,27-29,31-68
+api/config/crd/bases/api.cp.ei.telekom.de_apisubscriptions.yaml
+  s_1d26d4188bc483::t_ff9a158db8b5b9 57-59
+  s_1d26d4188bc483::t_c29f1f29d5ab3b 60
+  s_1d26d4188bc483::t_8a09bbab7dd56e 252-258
+  s_1d26d4188bc483::t_54ae61ad2fb3cf 89-90,92-124,249-251,259-262
+api/internal/handler/apisubscription/external_inbound_idp_test.go
+  s_1d26d4188bc483::t_11b9105e410514 1-7,86
+  s_1d26d4188bc483::t_e085c8ee6b6423 8,25,28-29,85
+  s_1d26d4188bc483::t_8d4ee4f3dc29e6 10,16,19-21,26-27,35-36,39-40,42-43,45-56,58-65,68-71,73-84
+  s_1d26d4188bc483::t_86a6a93ea527f8 22-24,30-34,37-38,41,44,57,72
+  s_1d26d4188bc483::t_ce529424c993ba 9,11-15,17-18
+  s_1d26d4188bc483::t_e6dd42ecb78897 66-67
+admin/api/v1/zone_types.go
+  s_1d26d4188bc483::t_f71b214d1a4e5d 437,444
+  s_1d26d4188bc483::t_2a13809e10a7a1 853,855,861
+  s_1d26d4188bc483::t_29dccaa29537b3 852
+  s_1d26d4188bc483::t_a2a430fd839548 420-436,438,442-443
+  s_1d26d4188bc483::t_ffad028bb984c5 439-441
+  s_1d26d4188bc483::t_3b797ed3380e3c 854
+rover-server/internal/mapper/rover/in/subscription_test.go
+  s_1d26d4188bc483::t_610b68d22776cc 39,41
+api/api/v1/apiexposure_types.go
+  s_1d26d4188bc483::t_379d4cc1e4b774 22-23
+api/api/v1/apisubscription_types.go
+  s_1d26d4188bc483::t_4219795bd83745 14
+  s_1d26d4188bc483::t_e84413359d2b0c 16-17
+  s_1d26d4188bc483::t_bf28389972b514 18
+admin/config/crd/bases/admin.cp.ei.telekom.de_zones.yaml
+  s_1d26d4188bc483::t_ec58fe53667ecc 111-113
+  s_1d26d4188bc483::t_a2a430fd839548 97-110,114-116
+rover-server/internal/mapper/rover/in/subscription.go
+  s_1d26d4188bc483::t_528c33cf2e0a8f 29-32,39-48,54,58-62,64-70
+  s_1d26d4188bc483::t_302dc1f5d154ee 144-151,153-173,176,178-186,189-190,192-195
+docs/docs/decisions/0015-consuming-domains-guard-in-use-removals-behind-a-generic-override.md
+  s_1d26d4188bc483::t_8f1477d24b4d98 1-18,20,22-24,26-35,40-42,47-49
+  s_1d26d4188bc483::t_daddaabd2e80c8 19,21,25,36-39,43-46,50-52
+api/api/v1/zz_generated.deepcopy.go
+  s_1d26d4188bc483::t_ffe3c9433ac3ca 629-648,674-688,1104-1108,1215-1219
+api/config/crd/bases/api.cp.ei.telekom.de_apiexposures.yaml
+  s_1d26d4188bc483::t_3de5b38a24201f 88-89,91-102,491-506
+api/config/crd/bases/api.cp.ei.telekom.de_remoteapisubscriptions.yaml
+  s_1d26d4188bc483::t_2e4463a8dc8e70 82-114
+rover-server/internal/mapper/rover/in/__snapshots__/exposure_security_test.snap
+  s_1d26d4188bc483::t_62d803270e3526 10,28,46,58,72
+rover-server/internal/mapper/rover/in/__snapshots__/subscription_security_test.snap
+  s_1d26d4188bc483::t_4b4f19fd37eb19 11,24,37,50,63,76,89,102
+rover-server/internal/mapper/rover/out/__snapshots__/exposure_test.snap
+  s_1d26d4188bc483::t_76a2563e35d60e 11,32
+rover-server/internal/mapper/rover/out/__snapshots__/subscription_test.snap
+  s_1d26d4188bc483::t_052182b02fb24c 6
+rover/api/v1/zz_generated.deepcopy.go
+  s_1d26d4188bc483::t_82fc2dbf7fc256 904-923,964-978,1995-1999,2065-2069
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "08715aabed6a4b0de850e1c396714cce665d3abe",
+  "prompts": {},
+  "sessions": {
+    "s_1d26d4188bc483": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_dc2f0b86effew2gVafM2OPM1Fx",
+        "model": "gemini-4-neon"
+      },
+      "human_author": null
+    },
+    "s_2ee839cda7e824": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_dc2ebd7baffe0EhKWIRZ2UjaYu",
+        "model": "claude-opus-5.5"
+      },
+      "human_author": "Niklas Beilmann <niklas.beilmann@telekom.de>"
+    }
+  }
+}

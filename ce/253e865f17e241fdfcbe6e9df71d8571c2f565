@@ -1,0 +1,36 @@
+admin/api/v1/zone_types.go
+  s_0715d6a78f0fc4::t_6c338da05d8dfb 714-715
+admin/internal/handler/zone/identity_routes.go
+  s_0715d6a78f0fc4::t_6c338da05d8dfb 68,83-84,87,105,154-155,157
+  s_0715d6a78f0fc4::t_ef336f6a432ea7 75-76,146
+  s_0715d6a78f0fc4::t_676a668f02cc9d 77
+admin/config/crd/bases/admin.cp.ei.telekom.de_zones.yaml
+  s_0715d6a78f0fc4::t_12f7d129719b49 735-757
+docs/docs/admin-journey/environments-and-zones.md
+  s_0715d6a78f0fc4::t_676a668f02cc9d 464
+  s_0715d6a78f0fc4::t_3e37caa863cafa 465
+admin/api/v1/zz_generated.deepcopy.go
+  s_0715d6a78f0fc4::t_12f7d129719b49 693-699
+admin/internal/handler/zone/links.go
+  s_0715d6a78f0fc4::t_ef336f6a432ea7 70-73,99-107
+  s_0715d6a78f0fc4::t_b6643728d180bf 108
+admin/internal/handler/zone/handler_test.go
+  s_0715d6a78f0fc4::t_0cc58bdc9f82cf 196,231,246-247,251-252
+  s_0715d6a78f0fc4::t_12f7d129719b49 167-170
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.14",
+  "base_commit_sha": "ce253e865f17e241fdfcbe6e9df71d8571c2f565",
+  "prompts": {},
+  "sessions": {
+    "s_0715d6a78f0fc4": {
+      "agent_id": {
+        "tool": "github-copilot-cli",
+        "id": "28f8f52f-f8fd-4699-9179-b03d01fbf5d0",
+        "model": "unknown"
+      },
+      "human_author": "Ron Gummich <ron.gummich@telekom.de>"
+    }
+  }
+}

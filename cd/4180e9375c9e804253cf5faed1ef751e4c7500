@@ -1,0 +1,26 @@
+identity/internal/controller/realm_controller_test.go
+  s_6c4ac2b434024d::t_67d65efe152c93 114-116,118-119
+  s_6c4ac2b434024d::t_efc53ca87310a0 112-113,117
+identity/internal/controller/externalidentityprovider_controller.go
+  s_6c4ac2b434024d::t_84553f29e219ae 9-10,13,30-31,59,67-69,73-74,78-79,86,88
+identity/internal/controller/externalidentityprovider_controller_test.go
+  s_6c4ac2b434024d::t_84553f29e219ae 64-75,132-141,300,321
+docs/docs/architecture/identity.mdx
+  s_6c4ac2b434024d::t_84553f29e219ae 25-27
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.9",
+  "base_commit_sha": "cd4180e9375c9e804253cf5faed1ef751e4c7500",
+  "prompts": {},
+  "sessions": {
+    "s_6c4ac2b434024d": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d80af81eeffei2s6trPQ4G5Kdk",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Niklas Beilmann <niklas.beilmann@telekom.de>"
+    }
+  }
+}

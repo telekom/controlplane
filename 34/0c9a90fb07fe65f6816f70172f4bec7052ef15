@@ -1,0 +1,21 @@
+.agents/skills/check-deadlocks/EXAMPLES.md
+  s_0e661bd9ff3140::t_10fe00604117c8 1-98
+.agents/skills/check-deadlocks/SKILL.md
+  s_0e661bd9ff3140::t_8048a12047bd5b 1-146
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.14",
+  "base_commit_sha": "340c9a90fb07fe65f6816f70172f4bec7052ef15",
+  "prompts": {},
+  "sessions": {
+    "s_0e661bd9ff3140": {
+      "agent_id": {
+        "tool": "github-copilot-cli",
+        "id": "7e07e8f7-fe3b-473c-8281-aa6ca63efeea",
+        "model": "unknown"
+      },
+      "human_author": "Ron Gummich <ron.gummich@telekom.de>"
+    }
+  }
+}

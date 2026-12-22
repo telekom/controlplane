@@ -1,0 +1,54 @@
+identity/internal/controller/externalidentityprovider_controller_test.go
+  s_6c4ac2b434024d::t_bc2dd2b4cc79d1 135-136,142-156,243-264,267,270-271,274-277,280-281
+docs/docs/admin-journey/environments-and-zones.md
+  s_6c4ac2b434024d::t_115f822c91e3bb 47-51
+  s_6c4ac2b434024d::t_4a93e0abe89652 52
+identity/internal/controller/externalidentityprovider_controller.go
+  s_6c4ac2b434024d::t_832c7c35a43169 45
+  s_6c4ac2b434024d::t_06e8d1711a2ebb 10,13,15,17,20,27,36-37,42-44,47-50,74,76
+  s_6c4ac2b434024d::t_3eb45ef39c3be0 9,38-41,46,54-70
+  s_6c4ac2b434024d::t_4bc3eb8106dcc4 71-72
+identity/config/network-policy/kustomization.yaml
+  s_6c4ac2b434024d::t_4a93e0abe89652 7
+identity/internal/handler/externalidentityprovider/handler.go
+  s_6c4ac2b434024d::t_3eb45ef39c3be0 26-27
+identity/internal/webhook/v1/externalidentityprovider_webhook.go
+  s_6c4ac2b434024d::t_f815fac09cef39 15,27,36-38,54-57,60-64
+  s_6c4ac2b434024d::t_832c7c35a43169 16,58-59
+  s_6c4ac2b434024d::t_d50df27b386928 52
+identity/config/certmanager/kustomization.yaml
+  s_6c4ac2b434024d::t_4a93e0abe89652 6-8
+identity/config/default/kustomization.yaml
+  s_6c4ac2b434024d::t_4a93e0abe89652 38
+identity/README.md
+  s_6c4ac2b434024d::t_4a93e0abe89652 83-85
+identity/config/certmanager/kustomizeconfig.yaml
+  s_6c4ac2b434024d::t_4a93e0abe89652 1-10
+identity/api/v1/externalidentityprovider_types.go
+  s_6c4ac2b434024d::t_3eb45ef39c3be0 83
+identity/internal/controller/suite_test.go
+  s_6c4ac2b434024d::t_bc2dd2b4cc79d1 98-99,101-104
+identity/config/network-policy/allow-webhook-traffic.yaml
+  s_6c4ac2b434024d::t_6691b29f1663d1 22-26
+  s_6c4ac2b434024d::t_4a93e0abe89652 1-21,27-29
+docs/docs/architecture/identity.mdx
+  s_6c4ac2b434024d::t_4a93e0abe89652 22-29
+identity/config/webhook/manifests.yaml
+  s_6c4ac2b434024d::t_755c39cffd4a97 26
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.9",
+  "base_commit_sha": "37528313f51a8659991d7caf3db4fe0375007a98",
+  "prompts": {},
+  "sessions": {
+    "s_6c4ac2b434024d": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d80af81eeffei2s6trPQ4G5Kdk",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Niklas Beilmann <niklas.beilmann@telekom.de>"
+    }
+  }
+}

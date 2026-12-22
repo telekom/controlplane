@@ -1,0 +1,25 @@
+pubsub/internal/service/service.go
+  s_0e661bd9ff3140::t_f3c60f5e4fdf45 26-28,30,68-97
+  s_0e661bd9ff3140::t_16696e81f47b27 98-99
+pubsub/internal/service/service_test.go
+  s_0e661bd9ff3140::t_f3c60f5e4fdf45 73-126
+pubsub/test/mocks/mock_ConfigService.go
+  s_0e661bd9ff3140::t_7c2f5c3925956a 77-131,133-134
+  s_0e661bd9ff3140::t_e371560f2b79b8 132,135
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.14",
+  "base_commit_sha": "26c2883a417bdb142b9ebb883702a8cf04d82b93",
+  "prompts": {},
+  "sessions": {
+    "s_0e661bd9ff3140": {
+      "agent_id": {
+        "tool": "github-copilot-cli",
+        "id": "7e07e8f7-fe3b-473c-8281-aa6ca63efeea",
+        "model": "unknown"
+      },
+      "human_author": "Ron Gummich <ron.gummich@telekom.de>"
+    }
+  }
+}

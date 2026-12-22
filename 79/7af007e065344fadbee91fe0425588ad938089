@@ -1,0 +1,19 @@
+docs/docs/architecture/gateway-realm-migration.mdx
+  s_e3f9846bb67e9a::t_a9b3f01a3f61c1 253
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.14",
+  "base_commit_sha": "797af007e065344fadbee91fe0425588ad938089",
+  "prompts": {},
+  "sessions": {
+    "s_e3f9846bb67e9a": {
+      "agent_id": {
+        "tool": "github-copilot-cli",
+        "id": "6135ab7c-3768-46a6-a628-b05f2bc71750",
+        "model": "unknown"
+      },
+      "human_author": "Ron Gummich <ron.gummich@telekom.de>"
+    }
+  }
+}
