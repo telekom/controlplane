@@ -35,6 +35,17 @@ spec:
 | `zone` | The deployment zone where your application runs. Must match a zone defined by the platform administrator. |
 | `metadata.name` | The logical application identifier used by downstream resources. |
 
+### Application Names
+
+A name has 2 to 90 characters: lowercase letters, digits, and `-`. It starts and ends with a letter or digit.
+
+A Rover name may contain consecutive hyphens, for example `checkout--service`. Keep in mind:
+
+- Older `roverctl` versions reject such names. Upgrade `roverctl` first. This applies to Rover files only: in names of other files, such as API specifications, `roverctl` still rejects `--`.
+- The application ID is `<group>--<team>--<name>`. Everything after the second `--` is the name.
+- A listener `consumer` or `provider` must use the full application ID for such a name.
+- In rare cases, two applications in one team clash. Say `checkout--service` and `service` use the same API, and `service` sets `organization: checkout`. Their subscriptions then get the same name. The Rover applied second reports an error. Rename one of the applications to solve this.
+
 ## IP Restrictions
 
 Configure [IP restrictions](./features/security.mdx#ip-restrictions) in the consumer application's Rover to limit the source IP addresses it can use to call the gateway.

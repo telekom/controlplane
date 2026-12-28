@@ -15,6 +15,7 @@ import (
 	"github.com/telekom/controlplane/common-server/pkg/problems"
 	"github.com/telekom/controlplane/common-server/pkg/server/middleware/security"
 	"github.com/telekom/controlplane/common/pkg/util/labelutil"
+	cregexp "github.com/telekom/controlplane/common/pkg/util/regexp"
 )
 
 const (
@@ -29,12 +30,6 @@ const (
 
 // nsRE matches a namespace in the format <env>--<group>--<team>.
 var nsRE = regexp.MustCompile(`^([a-z0-9-]+)--([a-z0-9-]+)--([a-z0-9-]+)$`)
-
-// appIdRE matches an applicationId in the format <group>--<team>--<appName>.
-var appIdRE = regexp.MustCompile(`^([a-z0-9-]+)--([a-z0-9-]+)--([a-z0-9-]+)$`)
-
-// resourceIdRE matches a resourceId in the format <group>--<team>--<resourceName>.
-var resourceIdRE = regexp.MustCompile(`^([a-z0-9-]+)--([a-z0-9-]+)--([a-z0-9-]+)$`)
 
 // NamespaceInfo holds parsed components of a Kubernetes namespace.
 type NamespaceInfo struct {
@@ -81,7 +76,7 @@ func ParseApplicationId(ctx context.Context, applicationId string) (ApplicationI
 		return ApplicationIdInfo{}, problems.InternalServerError("Invalid Context", "Security context not found")
 	}
 
-	parts := appIdRE.FindStringSubmatch(applicationId)
+	parts := cregexp.ResourceID.FindStringSubmatch(applicationId)
 	if len(parts) != 4 {
 		return ApplicationIdInfo{}, problems.BadRequest("Invalid applicationId format, expected <group>--<team>--<appName>")
 	}
@@ -101,7 +96,7 @@ func ParseResourceId(ctx context.Context, resourceId string) (ResourceIdInfo, er
 		return ResourceIdInfo{}, problems.InternalServerError("Invalid Context", "Security context not found")
 	}
 
-	parts := resourceIdRE.FindStringSubmatch(resourceId)
+	parts := cregexp.ResourceID.FindStringSubmatch(resourceId)
 	if len(parts) != 4 {
 		return ResourceIdInfo{}, problems.BadRequest("Invalid resourceId format, expected <group>--<team>--<resourceName>")
 	}

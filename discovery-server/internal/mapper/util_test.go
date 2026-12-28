@@ -155,6 +155,16 @@ func TestParseIds(t *testing.T) {
 					id:        tt.invalidID,
 					expectErr: true,
 				},
+				{
+					name:   "name containing double hyphens",
+					id:     "eni--hyperion--my--app",
+					expect: parseIDResult{namespace: "poc--eni--hyperion", name: "my--app"},
+				},
+				{
+					name:      "empty team",
+					id:        "eni----my-app",
+					expectErr: true,
+				},
 			}, tt.parseFn)
 		})
 	}
