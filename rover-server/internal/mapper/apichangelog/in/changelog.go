@@ -23,7 +23,6 @@ var versionSuffixRe = regexp.MustCompile(`-v\d+$`)
 // MakeChangelogName generates the changelog name from an API basePath.
 // The name is the normalized basePath with the major version suffix removed.
 // Example: "/eni/my-api/v1" → "eni-my-api"
-// Note: the name must NOT contain "--" since that is used as a separator in resource IDs.
 func MakeChangelogName(basePath string) string {
 	normalized := labelutil.NormalizeValue(basePath)
 	specialName := versionSuffixRe.ReplaceAllString(normalized, "")
