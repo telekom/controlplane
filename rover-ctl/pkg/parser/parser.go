@@ -220,7 +220,7 @@ func (p *ObjectParser) parseFile(filePath string) error {
 	case ".json":
 		return p.parseJSON(reader, filePath)
 	default:
-		return errors.New("unsupported file extension " + ext)
+		return errors.Errorf("unsupported file extension %q for %s: use .yaml, .yml or .json", ext, filePath)
 	}
 }
 
