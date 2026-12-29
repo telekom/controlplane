@@ -9,8 +9,11 @@ import (
 	"context"
 	"fmt"
 
+	apiv1 "github.com/telekom/controlplane/api/api/v1"
+	"github.com/telekom/controlplane/common-server/pkg/problems"
 	"github.com/telekom/controlplane/common-server/pkg/server/middleware/security"
 	"github.com/telekom/controlplane/common-server/pkg/store"
+	"github.com/telekom/controlplane/common/pkg/util/labelutil"
 	"github.com/telekom/controlplane/discovery-server/internal/api"
 	"github.com/telekom/controlplane/discovery-server/internal/mapper"
 	subscriptionmapper "github.com/telekom/controlplane/discovery-server/internal/mapper/apisubscription"
@@ -38,14 +41,8 @@ func (c *apiSubscriptionController) Get(ctx context.Context, applicationId, apiS
 		return api.ApiSubscriptionResponse{}, err
 	}
 
-	apiSubscriptionFullName := fmt.Sprintf("%s--%s", appInfo.AppName, apiSubscriptionName)
-
-	sub, err := c.stores.APISubscriptionSecretStore.Get(ctx, appInfo.Namespace, apiSubscriptionFullName)
+	sub, err := findApiSubscription(ctx, c.stores.APISubscriptionSecretStore, appInfo.Namespace, appInfo.AppName, apiSubscriptionName)
 	if err != nil {
-		return api.ApiSubscriptionResponse{}, err
-	}
-
-	if err := mapper.VerifyApplicationLabel(sub, appInfo.AppName); err != nil {
 		return api.ApiSubscriptionResponse{}, err
 	}
 
@@ -93,16 +90,48 @@ func (c *apiSubscriptionController) GetStatus(ctx context.Context, applicationId
 		return api.ResourceStatusResponse{}, err
 	}
 
-	apiSubscriptionFullName := fmt.Sprintf("%s--%s", appInfo.AppName, apiSubscriptionName)
-
-	sub, err := c.stores.APISubscriptionStore.Get(ctx, appInfo.Namespace, apiSubscriptionFullName)
+	sub, err := findApiSubscription(ctx, c.stores.APISubscriptionStore, appInfo.Namespace, appInfo.AppName, apiSubscriptionName)
 	if err != nil {
 		return api.ResourceStatusResponse{}, err
 	}
 
-	if err := mapper.VerifyApplicationLabel(sub, appInfo.AppName); err != nil {
-		return api.ResourceStatusResponse{}, err
+	return statusmapper.MapResponse(sub), nil
+}
+
+// findApiSubscription returns the application's ApiSubscription with the given name.
+// Its Kubernetes name is usually <appName>--<name>. With an organization it is
+// <organization>--<appName>--<name>, which is only found by listing.
+func findApiSubscription(ctx context.Context, objStore store.ObjectStore[*apiv1.ApiSubscription],
+	namespace, appName, name string,
+) (*apiv1.ApiSubscription, error) {
+	sub, err := objStore.Get(ctx, namespace, appName+"--"+name)
+	if err == nil {
+		err = mapper.VerifyApplicationLabel(sub, appName)
+	}
+	if err == nil {
+		return sub, nil
+	}
+	if !problems.IsNotFound(err) {
+		return nil, err
 	}
 
-	return statusmapper.MapResponse(sub), nil
+	listOpts := store.NewListOpts()
+	store.EnforcePrefix(security.PrefixFromContext(ctx), &listOpts)
+	listOpts.Prefix = namespace + "/"
+	listOpts.Filters = append(listOpts.Filters, store.Filter{
+		Path:  mapper.ApplicationLabelPath,
+		Op:    store.OpEqual,
+		Value: labelutil.NormalizeLabelValue(appName),
+	})
+
+	items, listErr := pagination.FetchAll(ctx, objStore, listOpts)
+	if listErr != nil {
+		return nil, fmt.Errorf("listing api subscriptions: %w", listErr)
+	}
+	for _, item := range items {
+		if mapper.MakeApiName(item, item.Spec.ApiBasePath) == name && mapper.VerifyApplicationLabel(item, appName) == nil {
+			return item, nil
+		}
+	}
+	return nil, err
 }

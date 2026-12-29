@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
+//nolint:dupl // parallel structure with eventsubscription.go; controllers use different API types and stores
 package controller
 
 import (
