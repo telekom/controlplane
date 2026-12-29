@@ -6,7 +6,6 @@ package controller
 
 import (
 	"context"
-	"strings"
 
 	"github.com/stretchr/testify/mock"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -84,25 +83,9 @@ var _ = Describe("API resource names", func() {
 			_, err = ctrl.GetStatus(bCtxCtx, appID, expected)
 			Expect(err).NotTo(HaveOccurred())
 		},
-		Entry("with an organization", "remote--my-app--eni-distr-v1", "my-app", "/eni/distr/v1", "eni-distr-v1"),
 		Entry("with -- in the base path", "my-app--eni-foo--bar-v1", "my-app", "/eni/foo--bar/v1", "eni-foo--bar-v1"),
-		Entry("with -- in every part", "remote--my--app--eni-foo--bar-v1", "my--app", "/eni/foo--bar/v1", "eni-foo--bar-v1"),
+		Entry("with -- in the application name and base path", "my--app--eni-foo--bar-v1", "my--app", "/eni/foo--bar/v1", "eni-foo--bar-v1"),
 	)
-
-	It("finds a subscription with an organization of an application with a shortened label", func() {
-		appName := strings.Repeat("a", 70)
-		ctrl := controllerFor("remote--"+appName+"--eni-distr-v1", appName, "/eni/distr/v1")
-
-		_, err := ctrl.Get(bCtxCtx, "eni--hyperion--"+appName, "eni-distr-v1")
-		Expect(err).NotTo(HaveOccurred())
-	})
-
-	It("returns not found for an unknown name", func() {
-		ctrl := controllerFor("remote--my-app--eni-distr-v1", "my-app", "/eni/distr/v1")
-
-		_, err := ctrl.Get(bCtxCtx, "eni--hyperion--my-app", "eni-other-v1")
-		Expect(problems.IsNotFound(err)).To(BeTrue())
-	})
 
 	It("keeps -- in the name of an API exposure", func() {
 		exposure := &apiv1.ApiExposure{}

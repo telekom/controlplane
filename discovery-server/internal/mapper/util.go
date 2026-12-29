@@ -120,8 +120,8 @@ func MakeResourceId(obj client.Object) string {
 }
 
 // MakeApiName returns the name of an ApiExposure or ApiSubscription within its application.
-// It is stored as <appName>--<basePath>, or with an organization in front. Each part may
-// contain "--", so the base path is matched instead of splitting the stored name.
+// It is stored as <appName>--<basePath>. Both parts may contain "--", so the base path
+// is matched instead of splitting the stored name.
 // Other stored names are handled like in MakeResourceName.
 func MakeApiName(obj client.Object, basePath string) string {
 	name := labelutil.NormalizeValue(basePath)
