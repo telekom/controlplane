@@ -23,6 +23,7 @@ var versionSuffixRe = regexp.MustCompile(`-v\d+$`)
 // MakeRoadmapName generates the roadmap name from an API basePath.
 // The name is the normalized basePath with the major version suffix removed.
 // Example: "/eni/my-api/v1" → "eni-my-api"
+// Note: the name must NOT contain "--" since that is used as a separator in resource IDs.
 func MakeRoadmapName(basePath string) string {
 	normalized := labelutil.NormalizeValue(basePath)
 	specialName := versionSuffixRe.ReplaceAllString(normalized, "")
