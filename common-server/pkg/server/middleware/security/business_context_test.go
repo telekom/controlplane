@@ -168,6 +168,30 @@ var _ = Describe("BusinessContext scope resolution", func() {
 			"openid tardis:admin:all", security.ClientTypeTeam, security.AccessTypeReadOnly),
 	)
 
+	DescribeTable("derives group and team from the clientId",
+		func(clientID string) {
+			status, _, bCtx := call(newToken(jwt.MapClaims{"env": "test", "clientId": clientID}), withDefault)
+			Expect(status).To(Equal(http.StatusOK))
+			Expect(bCtx).NotTo(BeNil())
+			Expect(bCtx.Group).To(Equal("eni"))
+			Expect(bCtx.Team).To(Equal("hyperion"))
+		},
+		Entry("of a client", "eni--hyperion--my-app"),
+		Entry("of a client whose name contains --", "eni--hyperion--my--app"),
+	)
+
+	DescribeTable("rejects a malformed clientId",
+		func(clientID string) {
+			status, body, bCtx := call(newToken(jwt.MapClaims{"env": "test", "clientId": clientID}), withDefault)
+			Expect(status).To(Equal(http.StatusForbidden))
+			Expect(body).To(ContainSubstring("Invalid authorization context"))
+			Expect(bCtx).To(BeNil())
+		},
+		Entry("without a name part", "eni--hyperion"),
+		Entry("with an empty group", "--hyperion--my-app"),
+		Entry("with an empty team", "eni----my--app"),
+	)
+
 	DescribeTable("rejects requests",
 		func(token func() string, options []security.Option[*security.BusinessContextOpts], expectedDetail string) {
 			status, body, bCtx := call(token(), options)

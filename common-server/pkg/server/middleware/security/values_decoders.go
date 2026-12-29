@@ -15,34 +15,26 @@ type ValueDecoder func(map[string]any, string) (string, problems.Problem)
 
 // ValuesDecoders is a map of custom decoders for values in the claims map
 var defaultValuesDecoders = map[string]ValueDecoder{
-	"group": func(m map[string]any, s string) (string, problems.Problem) {
-		client, ok := util.NotNilOfType[string](m["clientId"])
-		if !ok {
-			return "", invalidCtx
-		}
-		parts := strings.Split(client, "--")
-		if len(parts) != 3 {
-			return "", invalidCtx
-		}
-		if parts[0] == "" {
-			return "", invalidCtx
-		}
-		return parts[0], nil
+	"group": func(m map[string]any, _ string) (string, problems.Problem) {
+		return clientIdPart(m, 0)
 	},
-	"team": func(m map[string]any, s string) (string, problems.Problem) {
-		client, ok := util.NotNilOfType[string](m["clientId"])
-		if !ok {
-			return "", invalidCtx
-		}
-		parts := strings.Split(client, "--")
-		if len(parts) != 3 {
-			return "", invalidCtx
-		}
-		if parts[1] == "" {
-			return "", invalidCtx
-		}
-		return parts[1], nil
+	"team": func(m map[string]any, _ string) (string, problems.Problem) {
+		return clientIdPart(m, 1)
 	},
+}
+
+// clientIdPart returns the group (0) or team (1) of a "<group>--<team>--<name>" clientId.
+// Only the name may contain "--".
+func clientIdPart(claims map[string]any, index int) (string, problems.Problem) {
+	client, ok := util.NotNilOfType[string](claims["clientId"])
+	if !ok {
+		return "", invalidCtx
+	}
+	parts := strings.SplitN(client, "--", 3)
+	if len(parts) != 3 || parts[index] == "" {
+		return "", invalidCtx
+	}
+	return parts[index], nil
 }
 
 // DecodeValue decodes a value from the claims map using a custom decoder if available

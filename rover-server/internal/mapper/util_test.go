@@ -103,6 +103,24 @@ func TestParseResourceId_ValidResourceId(t *testing.T) {
 	assert.Equal(t, "my-resource", info.Name)
 }
 
+func TestParseResourceId_NameWithDoubleHyphens(t *testing.T) {
+	ctx := securityContext("prod")
+
+	info, err := ParseResourceId(ctx, "group--team--my--app")
+
+	assert.NoError(t, err)
+	assert.Equal(t, "group--team", info.Namespace)
+	assert.Equal(t, "my--app", info.Name)
+}
+
+func TestParseResourceId_EmptyTeam(t *testing.T) {
+	ctx := securityContext("prod")
+
+	_, err := ParseResourceId(ctx, "group----my-app")
+
+	assert.ErrorContains(t, err, "Invalid resourceId format")
+}
+
 func TestParseResourceId_InvalidFormat(t *testing.T) {
 	ctx := securityContext("prod")
 

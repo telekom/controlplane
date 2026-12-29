@@ -27,10 +27,28 @@ var (
 )
 
 // ValidateObjectName checks if the name follows the naming convention of Kubernetes resources, see https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#dns-subdomain-names
-// This is the generic version that can be used by all handlers
+// It additionally rejects consecutive '-' characters.
 func ValidateObjectName(obj types.Object) error {
 	name := obj.GetName()
 
+	fields := nameFieldErrors(name)
+	if strings.Contains(name, "--") {
+		fields = append(fields, FieldError{
+			Field:  "name",
+			Detail: "name must not contain consecutive '-' characters",
+		})
+	}
+
+	return nameValidationError(obj, fields)
+}
+
+// ValidateRoverName is like ValidateObjectName but allows consecutive '-' characters,
+// which application names may contain.
+func ValidateRoverName(obj types.Object) error {
+	return nameValidationError(obj, nameFieldErrors(obj.GetName()))
+}
+
+func nameFieldErrors(name string) []FieldError {
 	fields := []FieldError{}
 	if len(name) > MaxLength || len(name) < MinLength {
 		fields = append(fields, FieldError{
@@ -45,13 +63,10 @@ func ValidateObjectName(obj types.Object) error {
 		})
 	}
 
-	if strings.Contains(name, "--") {
-		fields = append(fields, FieldError{
-			Field:  "name",
-			Detail: "name must not contain consecutive '-' characters",
-		})
-	}
+	return fields
+}
 
+func nameValidationError(obj types.Object, fields []FieldError) error {
 	if len(fields) > 0 {
 		return ValidationError(obj, fields...)
 	}

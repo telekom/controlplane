@@ -12,6 +12,7 @@ import (
 	"github.com/pkg/errors"
 	"github.com/telekom/controlplane/common-server/pkg/problems"
 	"github.com/telekom/controlplane/common-server/pkg/server/middleware/security"
+	cregexp "github.com/telekom/controlplane/common/pkg/util/regexp"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 )
 
@@ -22,9 +23,6 @@ const (
 
 // <env>--<group>--<team>
 var nsRE = regexp.MustCompile(`^([a-z0-9-]+)--([a-z0-9-]+)--([a-z0-9-]+)$`)
-
-// <namespace>(<group>--<team>)--<resourceName>
-var idRE = regexp.MustCompile(`^([a-z0-9-]+--[a-z0-9-]+)--([a-z0-9-]+)$`)
 
 func CopyFromTo[S any, T any](from S, to T) error {
 	jsonBytes, err := json.Marshal(from)
@@ -65,16 +63,16 @@ func ParseResourceId(ctx context.Context, resourceId string) (i ResourceIdInfo, 
 		return i, problems.InternalServerError("Invalid Context", "Security context not found")
 	}
 
-	parts := idRE.FindStringSubmatch(resourceId)
-	if len(parts) != 3 {
+	parts := cregexp.ResourceID.FindStringSubmatch(resourceId)
+	if len(parts) != 4 {
 		return i, problems.BadRequest("Invalid resourceId format")
 	}
 
 	i = ResourceIdInfo{
 		ResourceId:  resourceId,
 		Environment: bCtx.Environment,
-		Namespace:   parts[1],
-		Name:        parts[2],
+		Namespace:   parts[1] + "--" + parts[2],
+		Name:        parts[3],
 	}
 	return i, ValidateResourceIdInfo(i)
 }

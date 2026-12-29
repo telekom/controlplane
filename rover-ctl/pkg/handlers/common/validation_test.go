@@ -226,6 +226,21 @@ var _ = Describe("ValidateObjectName", func() {
 		})
 	})
 
+	Context("for Rover names", func() {
+		It("should accept names with consecutive hyphens", func() {
+			Expect(common.ValidateRoverName(createTestObject("my--app"))).To(Succeed())
+		})
+
+		It("should still apply the other naming rules", func() {
+			err := common.ValidateRoverName(createTestObject("-invalid--name"))
+
+			apiErr, ok := common.AsApiError(err)
+			Expect(ok).To(BeTrue())
+			Expect(apiErr.Fields).To(HaveLen(1))
+			Expect(apiErr.Fields[0].Detail).To(Equal("name must consist of lower case alphanumeric characters or '-', start and end with an alphanumeric character"))
+		})
+	})
+
 	Context("with multiple validation errors", func() {
 		It("should return all validation errors for a name that violates multiple rules", func() {
 			// Name that is too long AND has consecutive hyphens
