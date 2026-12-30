@@ -176,7 +176,11 @@ func (f *ClientFactory) ClientFor(ctx context.Context, gw *gatewayv1.Gateway) (k
 	migratorMutex.RLock()
 	m, g := migrator, gate
 	migratorMutex.RUnlock()
-	return kongclient.NewKongClient(apiClient, kongclient.WithMigrator(m), kongclient.WithGate(g)), lease.Release, nil
+	return kongclient.NewKongClient(apiClient,
+		kongclient.WithMigrator(m),
+		kongclient.WithGate(g),
+		kongclient.WithServer(lease.Client().APIURL()),
+	), lease.Release, nil
 }
 
 func (f *ClientFactory) acquire(ctx context.Context, gw *gatewayv1.Gateway) (*tlsclient.Lease, error) {

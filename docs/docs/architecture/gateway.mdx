@@ -194,6 +194,24 @@ For a Route `R` in environment `E` with `namePrefix` `P`:
 - With a circuit breaker, the service host is the upstream name `P--R`.
 - `ei__telekom__de--*` tags are written by the legacy operator. They are kept on adopted entities, never added or removed.
 
+### Shared consumers
+
+The prefix does not apply to consumers. Kong finds the consumer of a request by comparing the `azp` claim of the token, the client ID, with the consumer's `custom_id`, so a consumer is always named after the client ID alone. All environments on a shared Kong use the same consumer for a client ID, and each marks its use with its `env--E` tag.
+
+| Action in environment `E` | Effect on the Kong consumer |
+| ------------------------- | --------------------------- |
+| Create or update | Adds `env--E` and keeps all other tags, including those of the legacy operator. |
+| Delete, another `env--*` tag is present | Removes `env--E` and the plugins `E` bound to the consumer alone. The consumer, its group and the plugins of other environments stay. |
+| Delete, no other `env--*` tag is present | Deletes the consumer. Kong also removes its plugins and group membership. |
+
+Kong has no conditional write, so the operator serializes its writes per consumer name and admin API URL (`Gateway.spec.admin.url`). All Gateways on one Kong must therefore use the same URL. Writers outside the operator process, such as a second operator on the same Kong, are not covered.
+
+:::warning Before deleting consumers on a shared Kong
+Only tagged environments are protected. An environment whose Consumer is still blocked by [Migration Mode](./gateway-realm-migration.mdx#migration-mode), or that is still served by the legacy operator, uses the consumer without an `env--*` tag, and loses access when the last tagged environment deletes it. Let every environment add its tag first.
+:::
+
+The IP restriction plugin is still bound to the consumer alone, so the allowlist of one environment also applies to requests in the others.
+
 ### Status properties
 
 The Gateway operator records the Kong names and IDs of a Route in `status.properties`:
