@@ -191,6 +191,39 @@ var _ = Describe("Migration mode", func() {
 		Expect(kongFake.get("consumers", "consumer-id")).To(BeNil())
 	})
 
+	It("plans the tag and plugin removal on a consumer another environment uses", func() {
+		kongFake.add("consumers", map[string]any{"id": "consumer-id", "username": "eni--team", "custom_id": "eni--team", "tags": []any{"env--bond", "env--cit2"}})
+		kongFake.add("plugins", map[string]any{
+			"id": "plugin-id", "name": "ip-restriction", "consumer": map[string]any{"id": "consumer-id"},
+			"tags": []any{"env--bond", "plugin--ip-restriction", "consumer--eni--team"},
+		})
+		consumer := &v1.Consumer{Spec: v1.ConsumerSpec{Name: "eni--team"}}
+
+		Expect(client.DeleteConsumer(planCtx, consumer)).To(Succeed())
+		Expect(kinds()).To(Equal([]string{"plugin delete", "consumer update"}))
+		Expect(isBlocked(client.DeleteConsumer(ctx, consumer))).To(BeTrue())
+		Expect(kongFake.writes()).To(BeEmpty())
+
+		Expect(client.DeleteConsumer(changeset.WithApply(ctx), consumer)).To(Succeed())
+		Expect(kongFake.writes()).To(Equal([]string{"DELETE /plugins/plugin-id", "PUT /consumers/eni--team"}))
+	})
+
+	It("plans to add the env tag to a consumer another environment uses", func() {
+		kongFake.add("consumers", map[string]any{"id": "consumer-id", "username": "eni--team", "custom_id": "eni--team", "tags": []any{"consumer--eni--team", "env--cit2"}})
+		kongFake.add("acls", map[string]any{"group": "eni--team", "consumer": map[string]any{"id": "consumer-id"}})
+
+		Expect(client.CreateOrReplaceConsumer(planCtx, &v1.Consumer{Spec: v1.ConsumerSpec{Name: "eni--team"}})).Error().NotTo(HaveOccurred())
+
+		Expect(kongFake.writes()).To(BeEmpty())
+		Expect(plan.Changes()).To(ConsistOf(SatisfyAll(
+			HaveField("Operation", "update"),
+			HaveField("Diffs", ConsistOf(SatisfyAll(
+				HaveField("Path", "$.tags"),
+				HaveField("Desired", ConsistOf("consumer--eni--team", "env--bond", "env--cit2")),
+			))),
+		)))
+	})
+
 	It("plans the deletion of an upstream with its Kong name and ID", func() {
 		upstreamID := kongFake.add("upstreams", map[string]any{"name": "bond--eni-example-v1", "tags": []any{"env--bond", "route--eni-example-v1"}})
 

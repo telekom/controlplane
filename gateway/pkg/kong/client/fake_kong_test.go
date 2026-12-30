@@ -24,7 +24,8 @@ import (
 	. "github.com/onsi/gomega"
 )
 
-// fakeKong is an in-memory Kong Admin API for routes, services, upstreams and targets.
+// fakeKong is an in-memory Kong Admin API for routes, services, upstreams, targets, plugins
+// and consumers with their groups.
 type fakeKong struct {
 	mu       sync.Mutex
 	server   *httptest.Server
@@ -35,7 +36,7 @@ type fakeKong struct {
 
 func newFakeKong() *fakeKong {
 	f := &fakeKong{entities: map[string]map[string]map[string]any{
-		"routes": {}, "services": {}, "upstreams": {}, "targets": {}, "plugins": {}, "consumers": {},
+		"routes": {}, "services": {}, "upstreams": {}, "targets": {}, "plugins": {}, "consumers": {}, "acls": {},
 	}}
 	f.server = httptest.NewServer(http.HandlerFunc(f.serve))
 	DeferCleanup(f.server.Close)
@@ -145,6 +146,11 @@ func (f *fakeKong) serve(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if len(parts) == 3 && collection == "consumers" && parts[2] == "acls" {
+		f.serveConsumerGroups(w, r, parts[1])
+		return
+	}
+
 	switch {
 	case len(parts) == 1 && r.Method == http.MethodGet:
 		var data []any
@@ -184,6 +190,9 @@ func (f *fakeKong) serve(w http.ResponseWriter, r *http.Request) {
 	case len(parts) == 2 && r.Method == http.MethodDelete:
 		if e := f.find(collection, parts[1]); e != nil {
 			delete(f.entities[collection], e["id"].(string))
+			if collection == "consumers" {
+				f.cascadeConsumer(e["id"])
+			}
 		}
 		w.WriteHeader(http.StatusNoContent)
 	case len(parts) == 4 && collection == "upstreams" && parts[2] == "targets" && r.Method == http.MethodDelete:
@@ -192,6 +201,42 @@ func (f *fakeKong) serve(w http.ResponseWriter, r *http.Request) {
 	default:
 		w.WriteHeader(http.StatusTeapot)
 	}
+}
+
+// cascadeConsumer deletes the plugins and groups of a deleted consumer, as Kong does.
+func (f *fakeKong) cascadeConsumer(consumerID any) {
+	for _, collection := range []string{"plugins", "acls"} {
+		for id, e := range f.entities[collection] {
+			if ref, _ := e["consumer"].(map[string]any); ref["id"] == consumerID {
+				delete(f.entities[collection], id)
+			}
+		}
+	}
+}
+
+func (f *fakeKong) serveConsumerGroups(w http.ResponseWriter, r *http.Request, consumer string) {
+	owner := f.find("consumers", consumer)
+	if owner == nil {
+		writeJSON(w, http.StatusNotFound, map[string]any{"message": "Not found"})
+		return
+	}
+	if r.Method == http.MethodPost {
+		body := map[string]any{}
+		Expect(json.NewDecoder(r.Body).Decode(&body)).To(Succeed())
+		f.nextID++
+		body["id"] = fmt.Sprintf("acl-%d", f.nextID)
+		body["consumer"] = map[string]any{"id": owner["id"]}
+		f.entities["acls"][body["id"].(string)] = body
+		writeJSON(w, http.StatusCreated, body)
+		return
+	}
+	data := []any{}
+	for _, group := range f.entities["acls"] {
+		if ref, _ := group["consumer"].(map[string]any); ref["id"] == owner["id"] {
+			data = append(data, group)
+		}
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"data": data})
 }
 
 func (f *fakeKong) serveServiceRoutes(w http.ResponseWriter, service string) {

@@ -80,6 +80,8 @@ type kongClient struct {
 	// gate plans every write and delete and decides on them (see changeset.Run). Without a
 	// gate, writes go to Kong directly.
 	gate *changeset.Gate
+	// server identifies the Kong instance in the consumer locks.
+	server string
 }
 
 // Option configures a KongClient.
@@ -96,6 +98,14 @@ func WithMigrator(migrator legacy.Migrator) Option {
 func WithGate(gate *changeset.Gate) Option {
 	return func(c *kongClient) {
 		c.gate = gate
+	}
+}
+
+// WithServer sets the admin API URL of the Kong instance. Writes to a consumer are serialized
+// per URL, so all Gateways on one Kong must use the same one.
+func WithServer(url string) Option {
+	return func(c *kongClient) {
+		c.server = strings.TrimRight(url, "/")
 	}
 }
 

@@ -8,6 +8,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"sync"
 
 	"github.com/stretchr/testify/mock"
 
@@ -21,6 +22,115 @@ import (
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
 )
+
+var _ = Describe("Consumer shared by environments", func() {
+	const (
+		consumerName = "eni--team"
+		consumerTag  = "consumer--eni--team"
+		oldCPTag     = "ei__telekom__de--managed"
+	)
+
+	var (
+		av, rv   context.Context
+		kongFake *fakeKong
+		client   clientpkg.KongClient
+	)
+
+	newConsumer := func() *v1.Consumer {
+		return &v1.Consumer{Spec: v1.ConsumerSpec{Name: consumerName}}
+	}
+	addConsumer := func(tags ...any) {
+		kongFake.add("consumers", map[string]any{"id": "consumer-id", "username": consumerName, "custom_id": consumerName, "tags": tags})
+		kongFake.add("acls", map[string]any{"id": "group-id", "group": consumerName, "consumer": map[string]any{"id": "consumer-id"}})
+	}
+	addPlugin := func(id, name, env string) {
+		kongFake.add("plugins", map[string]any{
+			"id": id, "name": name, "consumer": map[string]any{"id": "consumer-id"},
+			"tags": []any{"env--" + env, "plugin--" + name, consumerTag},
+		})
+	}
+
+	BeforeEach(func() {
+		av = contextutil.WithEnv(context.Background(), "av")
+		rv = contextutil.WithEnv(context.Background(), "rv")
+		kongFake = newFakeKong()
+		client = clientpkg.NewKongClient(kongFake.api())
+	})
+
+	It("adds its env tag, keeps all other tags and then writes nothing", func() {
+		addConsumer(consumerTag, "env--rv", oldCPTag)
+
+		Expect(client.CreateOrReplaceConsumer(av, newConsumer())).Error().NotTo(HaveOccurred())
+		Expect(kongFake.get("consumers", "consumer-id")["tags"]).To(ConsistOf(consumerTag, "env--av", "env--rv", oldCPTag))
+
+		kongFake.resetCalls()
+		Expect(client.CreateOrReplaceConsumer(av, newConsumer())).Error().NotTo(HaveOccurred())
+		Expect(client.CreateOrReplaceConsumer(rv, newConsumer())).Error().NotTo(HaveOccurred())
+		Expect(kongFake.writes()).To(BeEmpty())
+	})
+
+	It("removes only its own tag and plugins while another environment is tagged", func() {
+		addConsumer(consumerTag, "env--av", "env--rv", oldCPTag)
+		addPlugin("plugin-av", "ip-restriction", "av")
+		addPlugin("plugin-rv", "request-termination", "rv")
+
+		Expect(client.DeleteConsumer(av, newConsumer())).To(Succeed())
+
+		Expect(kongFake.get("consumers", "consumer-id")).To(SatisfyAll(
+			HaveKeyWithValue("custom_id", consumerName),
+			HaveKeyWithValue("tags", ConsistOf(consumerTag, "env--rv", oldCPTag)),
+		))
+		Expect(kongFake.get("plugins", "plugin-av")).To(BeNil())
+		Expect(kongFake.get("plugins", "plugin-rv")).NotTo(BeNil())
+		Expect(kongFake.get("acls", "group-id")).NotTo(BeNil())
+	})
+
+	It("deletes the consumer with the last environment", func() {
+		addConsumer(consumerTag, "env--rv", oldCPTag)
+
+		Expect(client.DeleteConsumer(rv, newConsumer())).To(Succeed())
+
+		Expect(kongFake.get("consumers", "consumer-id")).To(BeNil())
+	})
+
+	It("does not delete the consumer if only another environment is tagged", func() {
+		addConsumer(consumerTag, "env--rv")
+
+		Expect(client.DeleteConsumer(av, newConsumer())).To(Succeed())
+
+		Expect(kongFake.writes()).To(BeEmpty())
+	})
+
+	It("does not lose a tag when environments add and remove theirs at the same time", func() {
+		bond := contextutil.WithEnv(context.Background(), "bond")
+		for range 20 {
+			kongFake = newFakeKong()
+			addConsumer(consumerTag, "env--bond")
+
+			wg := &sync.WaitGroup{}
+			// Each reconcile has its own client, as in the operator.
+			run := func(call func(clientpkg.KongClient) error) {
+				c := clientpkg.NewKongClient(kongFake.api(), clientpkg.WithServer("http://kong"))
+				wg.Go(func() {
+					defer GinkgoRecover()
+					Expect(call(c)).To(Succeed())
+				})
+			}
+			for _, ctx := range []context.Context{av, rv} {
+				run(func(c clientpkg.KongClient) error {
+					_, err := c.CreateOrReplaceConsumer(ctx, newConsumer())
+					return err
+				})
+			}
+			run(func(c clientpkg.KongClient) error { return c.DeleteConsumer(bond, newConsumer()) })
+			wg.Wait()
+
+			Expect(kongFake.find("consumers", consumerName)).To(
+				HaveKeyWithValue("tags", ConsistOf(consumerTag, "env--av", "env--rv")),
+			)
+		}
+	})
+})
 
 var _ = Describe("CreateOrReplaceConsumer", func() {
 	var (
